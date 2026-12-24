@@ -24,6 +24,7 @@ mod prefer_control_flow;
 mod prefer_static_string_properties;
 mod require_switch_default;
 mod role_has_required_aria;
+mod table_scope;
 #[cfg(test)]
 mod tests;
 
@@ -36,7 +37,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 19] = [
+pub(crate) const ALL: [RuleDefinition; 20] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -149,6 +150,11 @@ pub(crate) const ALL: [RuleDefinition; 19] = [
         name: "role-has-required-aria",
         is_recommended: false,
         build: |options| no_options(options, role_has_required_aria::RoleHasRequiredAria),
+    },
+    RuleDefinition {
+        name: "table-scope",
+        is_recommended: false,
+        build: |options| no_options(options, table_scope::TableScope),
     },
 ];
 
