@@ -1,9 +1,15 @@
 use serde_json::Value;
 
-use super::{known_options, selector::Selector, syntax_tree::Tree, text};
-use crate::{Context, Rule};
+use super::{
+    known_options,
+    selector::{Language, Selector},
+    syntax_tree::Tree,
+    text,
+};
+use crate::{Context, Rule, TypeScriptContext};
 
-/// The rule of ESLint, with selectors on the tree angular-eslint makes of a template.
+/// The rule of ESLint, with selectors on the tree angular-eslint makes of a template, or on the
+/// one typescript-eslint makes of a TypeScript file.
 #[derive(Debug)]
 pub(crate) struct NoRestrictedSyntax {
     restrictions: Vec<Restriction>,
@@ -11,7 +17,10 @@ pub(crate) struct NoRestrictedSyntax {
 
 #[derive(Debug)]
 struct Restriction {
-    selector: Selector,
+    /// Without it when the selector is only for TypeScript.
+    in_template: Option<Selector>,
+    /// Without it when the selector is only for templates.
+    in_typescript: Option<Selector>,
     message: String,
 }
 
@@ -35,29 +44,45 @@ impl Restriction {
             _ => return Err("takes selectors, or objects with a \"selector\"".to_owned()),
         };
         let message = message.unwrap_or_else(|| format!("Using '{selector}' is not allowed."));
-        let selector = Selector::parse(&selector)
-            .map_err(|problem| format!("the selector \"{selector}\": {problem}"))?;
-        Ok(Self { selector, message })
+        let parse = |language| Selector::parse(&selector, language);
+        let (in_template, in_typescript) = (parse(Language::Template), parse(Language::TypeScript));
+        if let (Err(template), Err(typescript)) = (&in_template, &in_typescript) {
+            let problem = if template == typescript {
+                template.clone()
+            } else {
+                format!("for a template, {template}; for TypeScript, {typescript}")
+            };
+            return Err(format!("the selector \"{selector}\": {problem}"));
+        }
+        Ok(Self { in_template: in_template.ok(), in_typescript: in_typescript.ok(), message })
     }
 }
 
 impl Rule for NoRestrictedSyntax {
     fn check_template(&self, context: &mut Context<'_, '_>) {
-        if self.restrictions.is_empty() {
+        if self.restrictions.iter().all(|restriction| restriction.in_template.is_none()) {
             return;
         }
         let tree = Tree::new(context);
         for restriction in &self.restrictions {
-            for (id, node) in tree.nodes.iter().enumerate() {
-                if let Some(span) = node.span
-                    && restriction.selector.matches(&tree, id)
-                {
+            for id in restriction.in_template.iter().flat_map(|selector| tree.select(selector)) {
+                if let Some(span) = tree.nodes.get(id).and_then(|node| node.span) {
                     context.report(
                         span,
                         restriction.message.as_str(),
                         "The configuration of this rule forbids it",
                     );
                 }
+            }
+        }
+    }
+
+    fn check_typescript(&self, context: &mut TypeScriptContext<'_>) {
+        for restriction in &self.restrictions {
+            let Some(selector) = &restriction.in_typescript else { continue };
+            let tree = context.tree();
+            for id in tree.select(selector) {
+                context.report(tree.span(id), restriction.message.as_str());
             }
         }
     }

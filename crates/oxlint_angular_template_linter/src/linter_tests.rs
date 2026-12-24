@@ -1,6 +1,9 @@
 use std::{fmt::Write as _, path::Path};
 
-use crate::{Config, Diagnostic, Linter, Severity};
+use crate::{
+    Config, Diagnostic, Linter, Severity,
+    rules::{Plugin, RuleDefinition},
+};
 
 fn describe(source: &str, diagnostics: &[Diagnostic]) -> String {
     let mut report = String::new();
@@ -142,7 +145,7 @@ fn refuses_expressions_the_compiler_does_not_read() {
 #[test]
 fn no_rule_checks_icu_messages() {
     // It counts characters, whatever they are
-    let rules = crate::rules::ALL.iter().filter(|rule| rule.name != "max-len");
+    let rules = crate::rules::all().filter(|rule| rule.name != "max-len");
     let names = rules.map(|rule| format!(r#""{}": "error""#, rule.name));
     let config = format!(r#"{{ "rules": {{ {} }} }}"#, names.collect::<Vec<_>>().join(", "));
     let linter = Linter::new(Config::from_json(&config).unwrap());
@@ -252,7 +255,10 @@ fn lints_inline_templates_with_escape_sequences_and_constants() {
 /// Every rule, on templates that only the value of `x` makes right or wrong.
 #[test]
 fn reports_nothing_that_depends_on_an_unknown_value() {
-    let names = crate::rules::ALL.iter().map(|rule| format!(r#""{}": "error""#, rule.name));
+    let is_for_templates = |rule: &&RuleDefinition| rule.plugin == Plugin::Template;
+    let names = crate::rules::all()
+        .filter(is_for_templates)
+        .map(|rule| format!(r#""{}": "error""#, rule.name));
     let config = format!(r#"{{ "rules": {{ {} }} }}"#, names.collect::<Vec<_>>().join(", "));
     for template in [
         "<button ${x}></button>",
@@ -396,7 +402,7 @@ fn survives_templates_cut_anywhere() {
         [class]="{ 'a b': c!, ...d }" [(ngModel)]="e" (click)="f($any(g))" style="top: 0">é &amp; {{ h?.[0] | i: 'j' }}</p>
         </ng-template>@for (k of l | async; track k; let m = $index) { {n, plural, =1 {o} other {p}} } @empty {}
         @let q = r + `s${t}`; @boundary {} @error (when $error | async; let u = $error) { <img [src]="u" /> }"#;
-    let names = crate::rules::ALL.iter().map(|rule| format!("\"{}\": \"error\"", rule.name));
+    let names = crate::rules::all().map(|rule| format!("\"{}\": \"error\"", rule.name));
     let json = format!("{{ \"rules\": {{ {} }} }}", names.collect::<Vec<_>>().join(", "));
     let linter = Linter::new(Config::from_json(&json).unwrap());
     for (index, _) in source.char_indices() {

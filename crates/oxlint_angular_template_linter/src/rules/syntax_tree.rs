@@ -79,6 +79,13 @@ pub(super) enum Value {
     Number(f64),
     Boolean(bool),
     Null,
+    /// The others are only in the tree of a TypeScript file.
+    Node(TreeId),
+    List(Vec<Value>),
+    /// An object that is not a node, such as the `regex` of a `Literal`.
+    Fields(Vec<(&'static str, Value)>),
+    /// An object JavaScript writes so, such as a regular expression.
+    Written(String),
 }
 
 pub(super) type TreeId = usize;
@@ -94,9 +101,9 @@ pub(super) struct TreeNode {
     pub(super) values: Vec<(&'static str, Value)>,
 }
 
-/// The nodes of a template, each before what is inside it.
+/// The nodes of a template or of a TypeScript file, each before what is inside it.
 #[derive(Debug, Default)]
-pub(super) struct Tree {
+pub(crate) struct Tree {
     pub(super) nodes: Vec<TreeNode>,
 }
 

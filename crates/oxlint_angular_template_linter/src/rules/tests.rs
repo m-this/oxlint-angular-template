@@ -19,7 +19,7 @@ fn lint(config: &str, source: &str) -> String {
 }
 
 pub(super) fn only(rule: &str, options: &str) -> String {
-    let rules = super::ALL.iter().map(|definition| {
+    let rules = super::all().map(|definition| {
         let level = if definition.name == rule { "error" } else { "off" };
         format!(
             r#""{}": ["{level}"{}]"#,

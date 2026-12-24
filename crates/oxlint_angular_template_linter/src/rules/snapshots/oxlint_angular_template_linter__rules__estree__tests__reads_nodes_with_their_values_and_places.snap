@@ -1,0 +1,22 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/estree_tests.rs
+expression: "nodes.collect::<String>()"
+---
+Program None..9 const a = 'b\n\'é"', c = [, /d/g];
+  [("body", List([Node(1)])), ("sourceType", Text("script"))]
+VariableDeclaration Some(0)..9 const a = 'b\n\'é"', c = [, /d/g];
+  [("kind", Text("const")), ("declarations", List([Node(2), Node(5)])), ("declare", Boolean(false))]
+VariableDeclarator Some(1)..5 a = 'b\n\'é"'
+  [("id", Node(3)), ("init", Node(4)), ("definite", Boolean(false))]
+Identifier Some(2)..4 a
+  [("decorators", List([])), ("name", Text("a")), ("optional", Boolean(false)), ("typeAnnotation", Null)]
+Literal Some(2)..5 'b\n\'é"'
+  [("value", Text("b\n'é\"")), ("raw", Text("'b\\n\\'é\"'"))]
+VariableDeclarator Some(1)..9 c = [, /d/g]
+  [("id", Node(6)), ("init", Node(7)), ("definite", Boolean(false))]
+Identifier Some(5)..7 c
+  [("decorators", List([])), ("name", Text("c")), ("optional", Boolean(false)), ("typeAnnotation", Null)]
+ArrayExpression Some(5)..9 [, /d/g]
+  [("elements", List([Null, Node(8)]))]
+Literal Some(7)..9 /d/g
+  [("raw", Text("/d/g")), ("regex", Fields([("pattern", Text("d")), ("flags", Text("g"))])), ("value", Written("/d/g"))]
