@@ -30,9 +30,17 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 | Rule | Default | Options |
 | --- | --- | --- |
+| `alt-text` | off | |
 | `banana-in-box` | error | |
 | `button-has-type` | off | `ignoreWithDirectives`, names only |
+| `click-events-have-key-events` | off | `ignoreWithDirectives` (names only), `requireKeyCode`, `allowedKeyCodes` |
+| `elements-content` | off | `allowList` |
 | `eqeqeq` | error | `allowNullOrUndefined` |
+| `interactive-supports-focus` | off | `allowList` |
+| `label-has-associated-control` | off | `controlComponents`, `labelComponents`, `checkIds` |
+| `mouse-events-have-key-events` | off | |
+| `no-autofocus` | off | |
+| `no-distracting-elements` | off | |
 | `no-interpolation-in-attributes` | off | `allowSubstringInterpolation` |
 | `no-negated-async` | error | |
 | `prefer-at-else` | off | |
@@ -40,6 +48,11 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 | `prefer-control-flow` | error | |
 | `prefer-static-string-properties` | off | `ignore` |
 | `require-switch-default` | off | |
+| `role-has-required-aria` | off | |
+| `table-scope` | off | |
+| `valid-aria` | off | |
+
+The accessibility rules are those of angular-eslint's `templateAccessibility` configuration. Their ARIA tables are generated from [`aria-query`](https://github.com/A11yance/aria-query) 5.3.2 and [`axobject-query`](https://github.com/A11yance/axobject-query) 4.1.0, the versions angular-eslint 22.9.0 uses, by `scripts/generate-aria-tables.mjs`. One difference: an element that `[ngStyle]="{ display: 'none' }"` or `{ visibility: 'hidden' }` hides is skipped, as angular-eslint means to but does not.
 
 `oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes them. The `@angular-eslint/template/` prefix is optional.
 
@@ -56,8 +69,8 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 ## What is missing
 
-- 34 of the 44 rules angular-eslint has in version 22.9.0, all the accessibility ones included.
-- Fixes and suggestions. angular-eslint has them for `banana-in-box`, `eqeqeq`, `no-negated-async` and the `prefer-` rules but `prefer-control-flow`, and for `no-interpolation-in-attributes`.
+- 23 of the 44 rules angular-eslint has in version 22.9.0.
+- Fixes and suggestions. angular-eslint has them for `banana-in-box`, `eqeqeq`, `no-negated-async` and the `prefer-` rules but `prefer-control-flow`, for `no-interpolation-in-attributes`, `no-autofocus`, `no-distracting-elements`, `role-has-required-aria`, `table-scope` and `valid-aria`.
 - Editor integration.
 - Regular expressions in `ignoreWithDirectives`.
 - `overrides`, `extends` and `ignorePatterns` in the configuration.
@@ -68,7 +81,7 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.
 
-Some reports cover a different range than angular-eslint's, from the same start: a missing button type marks the start tag instead of the whole element, and `prefer-control-flow` stops at the end of the expression.
+Some reports cover a different range than angular-eslint's, from the same start: a report on an element, such as a missing button type, marks the start tag instead of the whole element, and `prefer-control-flow` stops at the end of the expression.
 
 Three rules find a little less than angular-eslint's:
 

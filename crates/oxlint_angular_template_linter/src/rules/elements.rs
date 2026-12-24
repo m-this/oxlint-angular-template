@@ -309,3 +309,53 @@ pub(super) fn has_non_interactive_role<'a>(
         Some(Value::Text(role)) if NON_INTERACTIVE_ROLES.contains(&role)
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::rules::tests::{invalid, only};
+
+    const RULES: [&str; 11] = [
+        "alt-text",
+        "click-events-have-key-events",
+        "elements-content",
+        "interactive-supports-focus",
+        "label-has-associated-control",
+        "mouse-events-have-key-events",
+        "no-autofocus",
+        "no-distracting-elements",
+        "role-has-required-aria",
+        "table-scope",
+        "valid-aria",
+    ];
+
+    /// Deep enough for a rule that walks the tree from each element to never end.
+    #[test]
+    fn stays_linear_and_calm_on_hostile_templates() {
+        const DEPTH: usize = 20_000;
+        let open = r#"<label><a (click)="a()" (mouseover)="b()" autofocus>"#;
+        let nested = format!("{}{}", open.repeat(DEPTH), "</a></label>".repeat(DEPTH));
+        let broken = r#"<div role="{{" (click)="(" [aria-level]="a +" [ngStyle]="{" *x="(">"#;
+        for rule in RULES {
+            let linter = crate::Linter::new(crate::Config::from_json(&only(rule, "")).unwrap());
+            let _ = linter.lint_template(&nested);
+            let _ = linter.lint_template(broken);
+        }
+    }
+
+    #[test]
+    fn counts_blank_text_as_content_but_not_a_comment() {
+        let config = only("elements-content", "");
+        crate::rules::tests::assert_valid(&config, &["<a> </a>", "<a>\n</a>"]);
+        insta::assert_snapshot!(invalid(&config, &["<a><!-- icon --></a>"]));
+    }
+
+    /// angular-eslint means to skip it, but compares the syntax nodes of the object with strings.
+    #[test]
+    fn hides_what_ng_style_hides() {
+        let config = only("click-events-have-key-events", "");
+        crate::rules::tests::assert_valid(
+            &config,
+            &[r#"<div [ngStyle]="{ display: 'none' }" (click)="a()"></div>"#],
+        );
+    }
+}

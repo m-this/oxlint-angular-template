@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/elements.rs
+expression: "invalid(&config, &[\"<a><!-- icon --></a>\"])"
+---
+<a><!-- icon --></a>
+elements-content "<a> should have content"
+  at `<a>`
