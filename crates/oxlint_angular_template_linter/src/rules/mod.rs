@@ -27,6 +27,7 @@ mod role_has_required_aria;
 mod table_scope;
 #[cfg(test)]
 mod tests;
+mod valid_aria;
 
 type Options = Map<String, Value>;
 
@@ -37,7 +38,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 20] = [
+pub(crate) const ALL: [RuleDefinition; 21] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -155,6 +156,11 @@ pub(crate) const ALL: [RuleDefinition; 20] = [
         name: "table-scope",
         is_recommended: false,
         build: |options| no_options(options, table_scope::TableScope),
+    },
+    RuleDefinition {
+        name: "valid-aria",
+        is_recommended: false,
+        build: |options| no_options(options, valid_aria::ValidAria),
     },
 ];
 
