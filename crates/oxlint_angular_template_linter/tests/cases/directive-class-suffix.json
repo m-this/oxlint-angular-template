@@ -1,0 +1,16 @@
+[
+{"code":"\n    @Directive({\n      selector: 'sgBarFoo'\n    })\n    class TestDirective {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Directive({\n      selector: 'sgBarFoo'\n    })\n    class TestValidator implements Validator {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Directive({\n      selector: 'sgBarFoo'\n    })\n    class TestValidator implements AsyncValidator {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Directive\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Directive()\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Component({\n      selector: 'sg-bar-foo'\n    })\n    class TestComponent {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Pipe({\n      name: 'sgPipe'\n    })\n    class TestPipe {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Injectable()\n    class TestService {}\n    ","options":[],"reports":[]},
+{"code":"\n    class TestEmpty {}\n    ","options":[],"reports":[]},
+{"code":"\n        @Directive({\n          selector: 'sgBarFoo'\n        })\n        class TestDir {}\n      ","options":[{"suffixes":["Dir"]}],"reports":[]},
+{"code":"\n        @Directive({\n          selector: 'sgBarFoo'\n        })\n        class TestPage {}\n      ","options":[{"suffixes":["Page","View"]}],"reports":[]},
+{"code":"\n        @Directive({\n          selector: 'sg-foo-bar'\n        })\n        class Test {}\n              \n      ","options":[],"reports":[["Directive class names should end with one of these suffixes: \"Directive\"",80,84]]},
+{"code":"\n        @Directive({\n          selector: 'sg-foo-bar'\n        })\n        class TestDirectivePage implements AsyncValidator {}\n              \n      ","options":[],"reports":[["Directive class names should end with one of these suffixes: \"Directive\" or \"Validator\"",80,97]]},
+{"code":"\n        @Directive({\n          selector: 'sgBarFoo'\n        })\n        class TestPageDirective {}\n              \n      ","options":[{"suffixes":["Page"]}],"reports":[["Directive class names should end with one of these suffixes: \"Page\"",78,95]]}
+]
