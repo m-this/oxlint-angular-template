@@ -125,6 +125,19 @@ impl SourceText {
         Span::new(source_start, source_end)
     }
 
+    /// Where a change of the text from `start` to `end` is to be made in the source: `None` when
+    /// the source does not have that text as it is, in one piece.
+    pub(crate) fn editable_span(&self, start: u32, end: u32) -> Option<Span> {
+        let within = |at: u32| {
+            let segment = self.segment_at(at).filter(|segment| segment.is_copied)?;
+            let source_start = segment.source.start + (start - segment.text_start);
+            let source_end = segment.source.start + (end - segment.text_start);
+            (source_end <= segment.source.end).then(|| Span::new(source_start, source_end))
+        };
+        // An insertion also has its place after the character before it
+        within(start).or_else(|| if start == end { within(start.checked_sub(1)?) } else { None })
+    }
+
     fn segment_at(&self, text_offset: u32) -> Option<&Segment> {
         let after = self.segments.partition_point(|segment| segment.text_start <= text_offset);
         self.segments.get(after.checked_sub(1)?)

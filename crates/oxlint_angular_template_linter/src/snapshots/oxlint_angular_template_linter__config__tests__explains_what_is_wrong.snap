@@ -7,7 +7,21 @@ expression: "errors.join(\"\\n\")"
 {
   the configuration is not valid JSON: EOF while parsing an object at line 1 column 1
 { "plugins": [] }
-  unknown key "plugins", the only one supported is "rules"
+  unknown key "plugins"
+{ "extends": "a.json" }
+  "extends" must be an array of strings
+{ "extends": ["recommended"] }
+  cannot extend "recommended": named configurations are not supported, give a path
+{ "ignorePatterns": ["../dist"] }
+  invalid pattern "../dist": `..` is not supported
+{ "overrides": {} }
+  "overrides" must be an array
+{ "overrides": [{ "rules": {} }] }
+  an override must be given "files"
+{ "overrides": [{ "files": ["{a"] }] }
+  invalid pattern "{a": unclosed brace expansion at byte 0; missing '}' (to match a literal '{', escape it as '\{' or '[{]')
+{ "overrides": [{ "files": [], "env": {} }] }
+  unknown key "env"
 { "rules": [] }
   "rules" must be an object
 { "rules": { "alt-text": "error" } }
@@ -22,8 +36,13 @@ expression: "errors.join(\"\\n\")"
   rule "eqeqeq": "allowNullOrUndefined" must be true or false
 { "rules": { "banana-in-box": ["error", { "a": 1 }] } }
   rule "banana-in-box": unknown option "a"
-{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/^x/"] }] } }
-  rule "button-has-type": "ignoreWithDirectives" does not support regular expressions yet: /^x/
+{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/(?=x)/"] }] } }
+  rule "button-has-type": "ignoreWithDirectives": /(?=x)/: regex parse error:
+    (?=x)
+    ^^^
+error: look-around, including look-ahead and look-behind, is not supported
+{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/x/y"] }] } }
+  rule "button-has-type": "ignoreWithDirectives": /x/y: unsupported flag "y"
 { "rules": { "prefer-static-string-properties": ["error", { "ignore": [1] }] } }
   rule "prefer-static-string-properties": "ignore" must be an array of names
 { "rules": { "prefer-contextual-for-variables": ["error", { "allowedAliases": [] }] } }

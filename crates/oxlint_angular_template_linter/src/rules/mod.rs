@@ -4,8 +4,11 @@ use crate::Rule;
 
 mod banana_in_box;
 mod button_has_type;
+mod directive_names;
 mod eqeqeq;
 mod expressions;
+#[cfg(test)]
+mod fix_tests;
 mod no_interpolation_in_attributes;
 mod no_negated_async;
 mod prefer_at_else;

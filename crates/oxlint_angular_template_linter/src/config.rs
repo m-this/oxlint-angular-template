@@ -1,3 +1,11 @@
+use std::{
+    fs::File,
+    io::{self, Read},
+    path::{Path, PathBuf},
+};
+
+use ignore::gitignore::Gitignore;
+use oxlint_angular_template_syntax::limits::SOURCE_BYTES_MAX;
 use serde_json::{Map, Value};
 use thiserror::Error;
 
@@ -6,8 +14,14 @@ use crate::{
     rules::{self, RuleDefinition},
 };
 
+mod paths;
+
 /// Prefixes a rule name may be written with, ESLint's first.
 const RULE_PREFIXES: [&str; 2] = ["@angular-eslint/template/", "angular-template/"];
+/// How many configurations an `extends` chain may have below the first one.
+const EXTENDS_DEPTH_MAX: usize = 16;
+/// How many times a configuration may be read through `extends`, since two files may share a base.
+const EXTENDS_FILES_MAX: usize = 64;
 
 #[derive(Debug, Error)]
 pub enum ConfigError {
@@ -15,18 +29,37 @@ pub enum ConfigError {
     Json(#[from] serde_json::Error),
     #[error("{at} must be {expected}")]
     Shape { at: String, expected: &'static str },
-    #[error("unknown key \"{0}\", the only one supported is \"rules\"")]
+    #[error("unknown key \"{0}\"")]
     UnknownKey(String),
     #[error("unknown rule \"{0}\"")]
     UnknownRule(String),
     #[error("rule \"{rule}\": {problem}")]
     Options { rule: &'static str, problem: String },
+    #[error("invalid pattern \"{pattern}\": {problem}")]
+    Pattern { pattern: String, problem: String },
+    #[error("cannot read the file: {0}")]
+    Read(#[from] io::Error),
+    #[error("cannot extend \"{0}\": named configurations are not supported, give a path")]
+    NamedExtends(String),
+    #[error("\"extends\" goes back to {path}", path = .0.display())]
+    CircularExtends(PathBuf),
+    #[error("\"extends\" is nested more than {EXTENDS_DEPTH_MAX} levels deep")]
+    ExtendsTooDeep,
+    #[error("\"extends\" reads more than {EXTENDS_FILES_MAX} files")]
+    ExtendsTooMany,
+    #[error("in {path}: {source}", path = path.display())]
+    Extended { path: PathBuf, source: Box<ConfigError> },
 }
 
-/// The rules to run and their severity.
+/// The rules to run and their severity, and the files they apply to.
 #[derive(Debug)]
 pub struct Config {
-    pub(crate) rules: Vec<ConfiguredRule>,
+    /// The directory of the configuration file, which its patterns are relative to.
+    root: PathBuf,
+    /// One per rule of [`rules::ALL`], `None` when it is off.
+    rules: Vec<Option<ConfiguredRule>>,
+    overrides: Vec<Override>,
+    ignored: Gitignore,
 }
 
 #[derive(Debug)]
@@ -36,51 +69,250 @@ pub(crate) struct ConfiguredRule {
     pub(crate) rule: Box<dyn Rule>,
 }
 
+/// A rule's position in [`rules::ALL`] and what to set it to.
+type RuleSetting = (usize, Option<ConfiguredRule>);
+
+#[derive(Debug)]
+struct Override {
+    files: Vec<String>,
+    exclude_files: Vec<String>,
+    rules: Vec<RuleSetting>,
+}
+
+/// One configuration file, before it is merged with the ones it extends.
+#[derive(Debug)]
+struct Layer {
+    rules: Vec<RuleSetting>,
+    overrides: Vec<Override>,
+    ignore_patterns: Vec<String>,
+}
+
+/// The files being read through `extends`.
+#[derive(Debug, Default)]
+struct Loading {
+    /// Canonical paths, from the first configuration to the current one.
+    stack: Vec<PathBuf>,
+    files_count: usize,
+    /// From the lowest priority to the highest.
+    layers: Vec<Layer>,
+}
+
 impl Config {
     /// The rules of angular-eslint's `templateRecommended` that exist here, as errors.
     ///
     /// # Errors
     /// Never in practice: every rule accepts to have no options.
     pub fn recommended() -> Result<Self, ConfigError> {
-        Self::from_rules(&Map::new())
+        Self::from_json("{}")
     }
 
-    /// Reads `{"rules": {"eqeqeq": ["error", {…}]}}`. A rule it does not name keeps the severity it
-    /// has in [`Config::recommended`].
+    /// Reads `{"rules": {"eqeqeq": ["error", {…}]}}`, with `extends`, `overrides` and
+    /// `ignorePatterns` as in oxlint. A rule it does not name keeps the severity it has in
+    /// [`Config::recommended`]. Paths are relative to the current directory.
     ///
     /// # Errors
-    /// When the JSON, a rule's name, its severity or its options are not valid.
+    /// When the JSON, a rule's name, its severity, its options, a pattern or an extended file are
+    /// not valid.
     pub fn from_json(json: &str) -> Result<Self, ConfigError> {
-        let Value::Object(mut root) = serde_json::from_str(json)? else {
-            return Err(shape("the configuration", "an object"));
-        };
-        root.remove("$schema");
-        let rules = root.remove("rules").unwrap_or_else(|| Value::Object(Map::new()));
-        if let Some(key) = root.keys().next() {
-            return Err(ConfigError::UnknownKey(key.clone()));
-        }
-        let Value::Object(rules) = rules else { return Err(shape("\"rules\"", "an object")) };
-        Self::from_rules(&rules)
+        Self::load(Path::new(""), json, Loading::default())
     }
 
+    /// Like [`Config::from_json`] on a file, with paths relative to its directory.
+    ///
+    /// # Errors
+    /// When the file cannot be read, or as [`Config::from_json`].
+    pub fn from_file(path: &Path) -> Result<Self, ConfigError> {
+        let json = read(path)?;
+        let loading = Loading { stack: vec![path.canonicalize()?], ..Loading::default() };
+        Self::load(path, &json, loading)
+    }
+
+    /// How many rules run on a file that no override matches.
     #[must_use]
     pub fn rules_count(&self) -> usize {
-        self.rules.len()
+        self.rules.iter().flatten().count()
     }
 
-    fn from_rules(settings: &Map<String, Value>) -> Result<Self, ConfigError> {
-        for name in settings.keys() {
-            if rules::ALL.iter().all(|definition| definition.name != rule_name(name)) {
-                return Err(ConfigError::UnknownRule(name.clone()));
+    /// Whether `ignorePatterns` leaves a file out.
+    #[must_use]
+    pub fn is_ignored(&self, path: &Path) -> bool {
+        let path = paths::absolute(path);
+        path.starts_with(&self.root)
+            && self.ignored.matched_path_or_any_parents(&path, false).is_ignore()
+    }
+
+    /// The rules to run on a file, its overrides applied.
+    pub(crate) fn rules_for(&self, path: &Path) -> Vec<&ConfiguredRule> {
+        let mut rules = self.rules.iter().map(Option::as_ref).collect::<Vec<_>>();
+        if !self.overrides.is_empty() {
+            let path = paths::absolute(path);
+            let path = path.strip_prefix(&self.root).unwrap_or(&path).to_string_lossy();
+            let matches =
+                |globs: &[String]| globs.iter().any(|glob| fast_glob::glob_match(glob, &*path));
+            let overrides = self.overrides.iter();
+            for it in overrides.filter(|it| matches(&it.files) && !matches(&it.exclude_files)) {
+                for (index, rule) in &it.rules {
+                    if let Some(slot) = rules.get_mut(*index) {
+                        *slot = rule.as_ref();
+                    }
+                }
             }
         }
-        let mut rules = Vec::new();
-        for definition in &rules::ALL {
-            let setting = settings.iter().find(|(name, _)| rule_name(name) == definition.name);
-            rules.extend(configure(definition, setting.map(|(_, setting)| setting))?);
-        }
-        Ok(Self { rules })
+        rules.into_iter().flatten().collect()
     }
+
+    fn load(path: &Path, json: &str, mut loading: Loading) -> Result<Self, ConfigError> {
+        load_layer(path, json, &mut loading)?;
+        let directory = path.parent().unwrap_or(Path::new(""));
+        let root = paths::absolute(directory);
+
+        let mut rules = Vec::with_capacity(rules::ALL.len());
+        for definition in &rules::ALL {
+            rules.push(configure(definition, None)?);
+        }
+        // As in oxlint, the patterns of an extended configuration are not inherited.
+        let ignore_patterns = loading.layers.last().map(|layer| layer.ignore_patterns.as_slice());
+        let ignored = paths::ignore_matcher(&root, ignore_patterns.unwrap_or_default())?;
+        let mut overrides = Vec::new();
+        for layer in loading.layers {
+            for (index, rule) in layer.rules {
+                if let Some(slot) = rules.get_mut(index) {
+                    *slot = rule;
+                }
+            }
+            overrides.extend(layer.overrides);
+        }
+        Ok(Self { root, rules, overrides, ignored })
+    }
+}
+
+/// Reads a configuration, the ones it extends first.
+fn load_layer(path: &Path, json: &str, loading: &mut Loading) -> Result<(), ConfigError> {
+    let Value::Object(mut root) = serde_json::from_str(json)? else {
+        return Err(shape("the configuration", "an object"));
+    };
+    root.remove("$schema");
+    let extends = strings(root.remove("extends"), "\"extends\"")?;
+    let layer = Layer {
+        rules: rule_settings(root.remove("rules"))?,
+        overrides: overrides(root.remove("overrides"))?,
+        ignore_patterns: strings(root.remove("ignorePatterns"), "\"ignorePatterns\"")?,
+    };
+    if let Some(key) = root.keys().next() {
+        return Err(ConfigError::UnknownKey(key.clone()));
+    }
+    let directory = path.parent().unwrap_or(Path::new(""));
+    for name in extends {
+        if !name.contains('.') {
+            return Err(ConfigError::NamedExtends(name));
+        }
+        extend(&directory.join(name), loading)?;
+    }
+    loading.layers.push(layer);
+    Ok(())
+}
+
+fn extend(path: &Path, loading: &mut Loading) -> Result<(), ConfigError> {
+    let in_file = |source: ConfigError| match source {
+        ConfigError::Extended { .. }
+        | ConfigError::CircularExtends(_)
+        | ConfigError::ExtendsTooDeep
+        | ConfigError::ExtendsTooMany => source,
+        source => ConfigError::Extended { path: path.to_path_buf(), source: Box::new(source) },
+    };
+    let canonical = path.canonicalize().map_err(|error| in_file(error.into()))?;
+    if loading.stack.contains(&canonical) {
+        return Err(ConfigError::CircularExtends(path.to_path_buf()));
+    }
+    // The first configuration is in the stack and is not an extension.
+    if loading.stack.len() > EXTENDS_DEPTH_MAX {
+        return Err(ConfigError::ExtendsTooDeep);
+    }
+    loading.files_count += 1;
+    if loading.files_count > EXTENDS_FILES_MAX {
+        return Err(ConfigError::ExtendsTooMany);
+    }
+    let json = read(path).map_err(|error| in_file(error.into()))?;
+    loading.stack.push(canonical);
+    let result = load_layer(path, &json, loading).map_err(in_file);
+    loading.stack.pop();
+    result
+}
+
+fn read(path: &Path) -> Result<String, io::Error> {
+    let mut json = String::new();
+    File::open(path)?.take(SOURCE_BYTES_MAX as u64 + 1).read_to_string(&mut json)?;
+    if json.len() > SOURCE_BYTES_MAX {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "the file is too large"));
+    }
+    Ok(json)
+}
+
+fn rule_settings(value: Option<Value>) -> Result<Vec<RuleSetting>, ConfigError> {
+    let settings = match value {
+        None => Map::new(),
+        Some(Value::Object(settings)) => settings,
+        Some(_) => return Err(shape("\"rules\"", "an object")),
+    };
+    for name in settings.keys() {
+        if rules::ALL.iter().all(|definition| definition.name != rule_name(name)) {
+            return Err(ConfigError::UnknownRule(name.clone()));
+        }
+    }
+    let mut rules = Vec::new();
+    for (index, definition) in rules::ALL.iter().enumerate() {
+        let setting = settings.iter().find(|(name, _)| rule_name(name) == definition.name);
+        if let Some((_, setting)) = setting {
+            rules.push((index, configure(definition, Some(setting))?));
+        }
+    }
+    Ok(rules)
+}
+
+fn overrides(value: Option<Value>) -> Result<Vec<Override>, ConfigError> {
+    let items = match value {
+        None => Vec::new(),
+        Some(Value::Array(items)) => items,
+        Some(_) => return Err(shape("\"overrides\"", "an array")),
+    };
+    let mut overrides = Vec::with_capacity(items.len());
+    for item in items {
+        let Value::Object(mut item) = item else {
+            return Err(shape("an override", "an object"));
+        };
+        if !item.contains_key("files") {
+            return Err(shape("an override", "given \"files\""));
+        }
+        overrides.push(Override {
+            files: paths::globs(&strings(item.remove("files"), "\"files\"")?)?,
+            exclude_files: paths::globs(&strings(
+                item.remove("excludeFiles"),
+                "\"excludeFiles\"",
+            )?)?,
+            rules: rule_settings(item.remove("rules"))?,
+        });
+        if let Some(key) = item.keys().next() {
+            return Err(ConfigError::UnknownKey(key.clone()));
+        }
+    }
+    Ok(overrides)
+}
+
+/// The array of strings at `at`, empty without it.
+fn strings(value: Option<Value>, at: &str) -> Result<Vec<String>, ConfigError> {
+    let invalid = || shape(at, "an array of strings");
+    let items = match value {
+        None => Vec::new(),
+        Some(Value::Array(items)) => items,
+        Some(_) => return Err(invalid()),
+    };
+    items
+        .into_iter()
+        .map(|item| match item {
+            Value::String(item) => Ok(item),
+            _ => Err(invalid()),
+        })
+        .collect()
 }
 
 /// The rule as set, or `None` when it is off.
@@ -136,7 +368,11 @@ mod tests {
 
     fn enabled(json: &str) -> Vec<(&'static str, Severity)> {
         let config = Config::from_json(json).unwrap();
-        config.rules.iter().map(|rule| (rule.name, rule.severity)).collect()
+        rules_of(&config, "a.html")
+    }
+
+    fn rules_of(config: &Config, path: &str) -> Vec<(&'static str, Severity)> {
+        config.rules_for(Path::new(path)).iter().map(|rule| (rule.name, rule.severity)).collect()
     }
 
     #[test]
@@ -162,11 +398,57 @@ mod tests {
     }
 
     #[test]
+    fn applies_overrides_in_order_to_the_files_they_match() {
+        let json = r#"{ "overrides": [
+            { "files": ["*.html"], "excludeFiles": ["legacy/**"], "rules": {
+                "banana-in-box": "off",
+                "button-has-type": "warn"
+            } },
+            { "files": ["./src/*.html"], "rules": { "banana-in-box": "warn" } }
+        ] }"#;
+        let config = Config::from_json(json).unwrap();
+        let names = |path| {
+            let rules = rules_of(&config, path);
+            let rules = rules
+                .into_iter()
+                .filter(|(name, _)| matches!(*name, "banana-in-box" | "button-has-type"));
+            rules.collect::<Vec<_>>()
+        };
+        let banana = |severity| ("banana-in-box", severity);
+        let button = ("button-has-type", Severity::Warning);
+        assert_eq!(names("app/a.html"), [button]);
+        assert_eq!(names("src/a.html"), [banana(Severity::Warning), button]);
+        assert_eq!(names("./src/a.html"), [banana(Severity::Warning), button]);
+        assert_eq!(names("legacy/a.html"), [banana(Severity::Error)]);
+        assert_eq!(names("app/a.component.ts"), [banana(Severity::Error)]);
+    }
+
+    #[test]
+    fn ignores_files_as_gitignore_does() {
+        let json =
+            r#"{ "ignorePatterns": ["dist", "*.min.html", "!kept.min.html", "/root.html"] }"#;
+        let config = Config::from_json(json).unwrap();
+        for path in ["dist/a.html", "src/dist/a.html", "src/a.min.html", "root.html"] {
+            assert!(config.is_ignored(Path::new(path)), "{path}");
+        }
+        for path in ["src/a.html", "kept.min.html", "src/root.html", "../dist/a.html"] {
+            assert!(!config.is_ignored(Path::new(path)), "{path}");
+        }
+    }
+
+    #[test]
     fn explains_what_is_wrong() {
         let cases = [
             "[]",
             "{",
             r#"{ "plugins": [] }"#,
+            r#"{ "extends": "a.json" }"#,
+            r#"{ "extends": ["recommended"] }"#,
+            r#"{ "ignorePatterns": ["../dist"] }"#,
+            r#"{ "overrides": {} }"#,
+            r#"{ "overrides": [{ "rules": {} }] }"#,
+            r#"{ "overrides": [{ "files": ["{a"] }] }"#,
+            r#"{ "overrides": [{ "files": [], "env": {} }] }"#,
             r#"{ "rules": [] }"#,
             r#"{ "rules": { "alt-text": "error" } }"#,
             r#"{ "rules": { "eqeqeq": "fatal" } }"#,
@@ -174,7 +456,8 @@ mod tests {
             r#"{ "rules": { "eqeqeq": ["error", { "allowNull": true }] } }"#,
             r#"{ "rules": { "eqeqeq": ["error", { "allowNullOrUndefined": 1 }] } }"#,
             r#"{ "rules": { "banana-in-box": ["error", { "a": 1 }] } }"#,
-            r#"{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/^x/"] }] } }"#,
+            r#"{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/(?=x)/"] }] } }"#,
+            r#"{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/x/y"] }] } }"#,
             r#"{ "rules": { "prefer-static-string-properties": ["error", { "ignore": [1] }] } }"#,
             r#"{ "rules": { "prefer-contextual-for-variables": ["error", { "allowedAliases": [] }] } }"#,
             r#"{ "rules": { "prefer-contextual-for-variables": ["error", { "allowedAliases": { "$i": ["i"] } }] } }"#,

@@ -21,6 +21,8 @@ pub(crate) struct StaticText {
     pub(crate) text: SourceText,
     /// Where `text` has a placeholder for a value that is not known.
     pub(crate) holes: Vec<Span>,
+    /// The literals `text` is copied from, with their quote. None is inside another one.
+    literals: Vec<(Span, char)>,
     /// The expression behind each kind of placeholder.
     unknown: Vec<Span>,
 }
@@ -59,9 +61,12 @@ impl<'p, 'a> Evaluator<'p, 'a> {
         match expression.get_inner_expression() {
             Expression::StringLiteral(literal) => {
                 let inside_quotes = Span::new(literal.span.start + 1, literal.span.end - 1);
+                let quote = self.source.get(literal.span.start as usize..)?.chars().next()?;
+                to.literals.push((from_oxc(literal.span), quote));
                 cook(self.source, inside_quotes, &mut to.text)?;
             }
             Expression::TemplateLiteral(literal) => {
+                to.literals.push((from_oxc(literal.span), '`'));
                 let mut expressions = literal.expressions.iter();
                 let mut end = None;
                 for quasi in &literal.quasis {
@@ -191,6 +196,16 @@ impl StaticText {
         let start = offset(self.text.text.len());
         self.text.replace(whole, &format!("oxlint{index}"));
         self.holes.push(Span::new(start, offset(self.text.text.len())));
+    }
+
+    /// Where a change of a part of the text is to be made in the file, and the quote of the literal
+    /// it is in. `None` when that part is not written as it is in one literal.
+    pub(crate) fn editable_span(&self, part: Span) -> Option<(Span, char)> {
+        let span = self.text.editable_span(part.start, part.end)?;
+        let mut literals = self.literals.iter();
+        let (_, quote) =
+            literals.find(|(literal, _)| literal.start < span.start && span.end < literal.end)?;
+        Some((span, *quote))
     }
 
     fn is_unknown(&self) -> bool {

@@ -107,6 +107,24 @@ fn button_has_type_ignores_directives() {
 }
 
 #[test]
+fn button_has_type_ignores_directives_by_regular_expression() {
+    let config = only("button-has-type", r#", { "ignoreWithDirectives": ["/^tui/", "/BAR$/i"] }"#);
+    assert_valid(
+        &config,
+        &[
+            "<button tuiButton></button>",
+            r#"<button [tuiOption]="option"></button>"#,
+            "<button toolbar></button>",
+        ],
+    );
+    for source in ["<button myButton></button>", "<button myTui></button>"] {
+        assert_ne!(lint(&config, source), "", "{source}");
+    }
+    let exact = only("button-has-type", r#", { "ignoreWithDirectives": ["tui"] }"#);
+    assert_ne!(lint(&exact, "<button tuiButton></button>"), "");
+}
+
+#[test]
 fn eqeqeq() {
     let config = only("eqeqeq", "");
     assert_valid(

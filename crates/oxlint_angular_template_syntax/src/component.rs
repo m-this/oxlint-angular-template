@@ -57,6 +57,13 @@ impl InlineTemplate {
             _ => Span::empty(self.span.start),
         }
     }
+
+    /// Where to change a part of [`InlineTemplate::source`] in the file, and the quote of the
+    /// literal it is in. `None` for a part with an escape sequence or a `${}`, or in two literals.
+    #[must_use]
+    pub fn editable_span(&self, part: Span) -> Option<(Span, char)> {
+        self.text.as_ref()?.editable_span(part)
+    }
 }
 
 /// Reads the templates written in the components of a TypeScript file.
@@ -232,6 +239,34 @@ mod tests {
         assert_eq!(at("== c"), "${é}");
         assert_eq!(at("oxlint0"), "${d}");
         assert_eq!(at("\">{{"), "\">' + `{{");
+    }
+
+    #[test]
+    fn edits_only_what_one_literal_has_as_it_is() {
+        let source = r"
+            const b = 'x == y';
+            @Component({ template: '\t<p>it\'s</p>' + `<i>${b}</i>` }) class A {}
+        ";
+        let templates = component_file(source).unwrap().templates;
+        let [template] = templates.as_slice() else { panic!("one template") };
+        let text = template.source().unwrap();
+        assert_eq!(text, "\t<p>it's</p><i>x == y</i>");
+        let at = |part: &str| {
+            let start = u32::try_from(text.find(part).unwrap()).unwrap();
+            let end = start + u32::try_from(part.len()).unwrap();
+            let (span, quote) = template.editable_span(Span::new(start, end))?;
+            Some((span.slice(source), quote))
+        };
+        assert_eq!(at("<p>it"), Some(("<p>it", '\'')));
+        assert_eq!(at("<i>"), Some(("<i>", '`')));
+        for part in ["\t<p>", "it's", "</p><i>", "x == y", "==", "y</i>"] {
+            assert_eq!(at(part), None, "{part}");
+        }
+        // Between an escape sequence and the text next to it, on both sides
+        for (at, before) in [(1, "<p>it"), (6, r"\'s</p>")] {
+            let (span, _) = template.editable_span(Span::empty(at)).unwrap();
+            assert!(source[span.start as usize..].starts_with(before), "{at}");
+        }
     }
 
     #[test]

@@ -31,7 +31,7 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 | Rule | Default | Options |
 | --- | --- | --- |
 | `banana-in-box` | error | |
-| `button-has-type` | off | `ignoreWithDirectives`, names only |
+| `button-has-type` | off | `ignoreWithDirectives` |
 | `eqeqeq` | error | `allowNullOrUndefined` |
 | `no-interpolation-in-attributes` | off | `allowSubstringInterpolation` |
 | `no-negated-async` | error | |
@@ -51,6 +51,31 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
   }
 }
 ```
+
+`extends`, `overrides` and `ignorePatterns` work as in [oxlint's configuration](https://oxc.rs/docs/guide/usage/linter/config.html):
+
+```json
+{
+  "extends": ["./config/angular-template.json"],
+  "ignorePatterns": ["dist", "src/generated/**"],
+  "overrides": [
+    {
+      "files": ["src/legacy/**"],
+      "excludeFiles": ["src/legacy/new/**"],
+      "rules": { "prefer-control-flow": "off" }
+    }
+  ]
+}
+```
+
+- `extends` takes paths, relative to the file that has it. Extended files apply from the first to the last, then the file itself. A rule's severity and options are replaced together. Names such as `recommended` are refused.
+- `overrides` apply in order, those of extended files first. A glob without a `/` matches in every directory. Globs are relative to the directory of the first configuration file.
+- `ignorePatterns` follows the `.gitignore` syntax, from the same directory, also for files named on the command line. As in oxlint, extended files do not pass theirs on.
+- Unlike oxlint, which only refuses cycles, a chain of more than 16 extensions or more than 64 extended files is refused too.
+
+The configuration files of nested directories are not looked for, and `overrides` takes `files`, `excludeFiles` and `rules` only.
+
+An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression, with the flags of JavaScript. It runs on the [`regex`](https://docs.rs/regex) crate, so look-around and backreferences are refused, as is the `y` flag.
 
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
@@ -80,13 +105,41 @@ The other values are not known, imported constants included. A warning, `uncheck
 
 This assumes that a value is whole: one that opens a comment or a quote closed by another `${}` is misread.
 
+## Fixes
+
+`--fix` writes the fixes that keep the meaning of a template, `--fix-suggestions` the changes that may not. Both report what is left. The split is angular-eslint's:
+
+| Rule | `--fix` | `--fix-suggestions` |
+| --- | --- | --- |
+| `banana-in-box` | yes | |
+| `eqeqeq` | against a string that is not a number | otherwise |
+| `no-interpolation-in-attributes` | a value that is one interpolation | |
+| `no-negated-async` | | `!a \| async` only |
+| `prefer-at-else` | yes | |
+| `prefer-contextual-for-variables` | yes | |
+| `prefer-static-string-properties` | yes | |
+
+What a comment disables is not fixed either.
+
+`!(a | async)` has three suggestions, comparing with `false`, `null` or `undefined`: none of them is picked.
+
+As in ESLint, fixes that overlap or touch are not made together: the file is linted again, at most 10 times. A pass that would leave something unreadable is dropped.
+
+No fix is made, unlike in angular-eslint, when it would:
+
+- end the string literal of an inline template, with its quote, a `\`, a `${` or a new line;
+- replace an escape sequence, a `${}` or the join of two literals in an inline template;
+- change an inline template with a value that is not known, since nothing tells whether it can still be read;
+- drop what surrounds the brackets in `(a[b])`;
+- turn a `{{` in a string literal into an interpolation;
+- use a `@for` variable where it does not exist: in `@empty`, or other than `$index` in `track`;
+- replace an alias that the loop declares again, with `@let` or `#name`, say.
+
 ## What is missing
 
 - 34 of the 44 rules angular-eslint has in version 22.9.0, all the accessibility ones included.
-- Fixes and suggestions. angular-eslint has them for `banana-in-box`, `eqeqeq`, `no-negated-async` and the `prefer-` rules but `prefer-control-flow`, and for `no-interpolation-in-attributes`.
 - Editor integration.
-- Regular expressions in `ignoreWithDirectives`.
-- `overrides`, `extends` and `ignorePatterns` in the configuration.
+- Configuration files in nested directories.
 - What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate, and the expressions it refuses but TypeScript accepts, such as `a = b` in a binding. The build reports those, and all that takes types.
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.

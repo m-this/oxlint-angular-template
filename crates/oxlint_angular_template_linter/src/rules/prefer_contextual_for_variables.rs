@@ -17,7 +17,9 @@ use super::{
     expressions::{are_equivalent, is_number},
     known_options, names,
 };
-use crate::{Context, Rule};
+use crate::{Context, Fix, Rule};
+
+mod alias_fix;
 
 const VARIABLES: [&str; 6] = ["$count", "$index", "$first", "$last", "$even", "$odd"];
 
@@ -49,14 +51,16 @@ impl PreferContextualForVariables {
 
     fn check_aliases(&self, loops: &[ForLoop<'_, '_>], context: &mut Context<'_, '_>) {
         for each in loops.iter().filter(|each| !each.is_nested && !each.has_nested) {
-            for alias in &each.aliases {
+            for (index, alias) in each.aliases.iter().enumerate() {
                 let variable = context.text(alias.value);
                 if VARIABLES.contains(&variable) && !self.allows(context.text(alias.name), variable)
                 {
-                    context.report(
+                    let fix = alias_fix::remove(context, each, index);
+                    context.report_fix(
                         Span::new(alias.name.start, alias.value.end),
                         format!("Use the '{variable}' contextual variable instead of aliasing it."),
                         "Only nested `@for` blocks need an alias, to read the variable of the outer one",
+                        fix,
                     );
                 }
             }
@@ -79,7 +83,9 @@ impl Rule for PreferContextualForVariables {
             }
             while open.pop_if(|it| it.span.end <= code.span.start).is_some() {}
             let Some(innermost) = open.last() else { continue };
-            let mut visitor = Visitor { source: innermost.source, code, context };
+            let in_body =
+                innermost.body.start <= code.span.start && code.span.end <= innermost.body.end;
+            let mut visitor = Visitor { source: innermost.source, code, context, in_body };
             if conditions.binary_search(&code.span.start).is_ok() {
                 visitor.check_truthy(code.expression());
             }
@@ -88,9 +94,11 @@ impl Rule for PreferContextualForVariables {
     }
 }
 
-struct ForLoop<'t, 'a> {
+pub(super) struct ForLoop<'t, 'a> {
     /// With its `@empty`.
     span: Span,
+    /// Between its braces, the only place where its variables exist.
+    body: Span,
     /// What it goes through, when it has no pipes.
     source: Option<&'t Expression<'a>>,
     aliases: Vec<AngularLetVariable>,
@@ -110,8 +118,15 @@ fn for_loops<'t, 'a>(template: &'t Template<'a>) -> Vec<ForLoop<'t, 'a>> {
             previous.has_nested = span.start < previous.span.end;
         }
         end_max = end_max.max(span.end);
-        let mut each =
-            ForLoop { span, source: None, aliases: Vec::new(), is_nested, has_nested: false };
+        let close = block.close.map_or(block.open.end, |close| close.start);
+        let mut each = ForLoop {
+            span,
+            body: Span::new(block.open.end, close),
+            source: None,
+            aliases: Vec::new(),
+            is_nested,
+            has_nested: false,
+        };
         for parameter in &block.parameters {
             match &parameter.kind {
                 AngularBlockParameterKind::ForOf { expression, .. } => {
@@ -158,15 +173,21 @@ fn if_conditions(template: &Template<'_>) -> Vec<u32> {
 struct Replacement {
     variable: &'static str,
     help: &'static str,
+    /// What to write.
+    code: &'static str,
 }
 
-const COUNT: Replacement = Replacement { variable: "$count", help: "Write `$count`" };
-const FIRST: Replacement = Replacement { variable: "$first", help: "Write `$first`" };
-const NOT_FIRST: Replacement = Replacement { variable: "$first", help: "Write `!$first`" };
-const LAST: Replacement = Replacement { variable: "$last", help: "Write `$last`" };
-const NOT_LAST: Replacement = Replacement { variable: "$last", help: "Write `!$last`" };
-const EVEN: Replacement = Replacement { variable: "$even", help: "Write `$even`" };
-const ODD: Replacement = Replacement { variable: "$odd", help: "Write `$odd`" };
+const COUNT: Replacement =
+    Replacement { variable: "$count", help: "Write `$count`", code: "$count" };
+const FIRST: Replacement =
+    Replacement { variable: "$first", help: "Write `$first`", code: "$first" };
+const NOT_FIRST: Replacement =
+    Replacement { variable: "$first", help: "Write `!$first`", code: "!$first" };
+const LAST: Replacement = Replacement { variable: "$last", help: "Write `$last`", code: "$last" };
+const NOT_LAST: Replacement =
+    Replacement { variable: "$last", help: "Write `!$last`", code: "!$last" };
+const EVEN: Replacement = Replacement { variable: "$even", help: "Write `$even`", code: "$even" };
+const ODD: Replacement = Replacement { variable: "$odd", help: "Write `$odd`", code: "$odd" };
 
 /// The sides of the comparisons that a variable replaces.
 #[derive(Clone, Copy)]
@@ -185,6 +206,7 @@ struct Visitor<'v, 't, 'a> {
     source: Option<&'v Expression<'a>>,
     code: &'v Code<'a>,
     context: &'v mut Context<'t, 'a>,
+    in_body: bool,
 }
 
 impl<'a> Visitor<'_, '_, 'a> {
@@ -192,7 +214,8 @@ impl<'a> Visitor<'_, '_, 'a> {
         let span = self.code.source_span(expression);
         let text = self.context.text(span);
         let message = format!("Use '{}' instead of '{text}'.", replacement.variable);
-        self.context.report(span, message, replacement.help);
+        let fix = self.in_body.then(|| Fix::replace(span, replacement.code));
+        self.context.report_fix(span, message, replacement.help, fix);
     }
 
     /// `$index % 2` is a number: only where its truth alone counts is it `$odd`.

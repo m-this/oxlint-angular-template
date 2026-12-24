@@ -1,13 +1,18 @@
+use std::path::Path;
+
 use oxlint_angular_template_syntax::{
     Allocator, InlineTemplate, Span, SyntaxError, Template, component_file,
 };
 
-use crate::{Config, Context, Diagnostic, Severity, compiler, suppression};
+use crate::{
+    Config, Context, Diagnostic, Edit, Fix, Remedy, Severity, Suggestion, compiler,
+    config::ConfiguredRule, suppression,
+};
 
 /// Reported when a file or a template could not be parsed, or the compiler refuses it.
-const SYNTAX: &str = "syntax";
+pub(crate) const SYNTAX: &str = "syntax";
 /// Reported for a binding or a template that no rule could check.
-const UNCHECKED: &str = "unchecked";
+pub(crate) const UNCHECKED: &str = "unchecked";
 
 /// Runs the configured rules on files.
 ///
@@ -29,107 +34,133 @@ impl Linter {
         self.config.rules_count()
     }
 
-    /// Lints a template file.
+    /// Whether `ignorePatterns` leaves a file out.
     #[must_use]
-    pub fn lint_template(&self, source: &str) -> Vec<Diagnostic> {
-        self.lint(source, &[])
+    pub fn is_ignored(&self, path: &Path) -> bool {
+        self.config.is_ignored(path)
     }
 
-    /// Lints a template that has placeholders in its `holes`. What could be right or wrong
-    /// depending on their values is not reported.
-    fn lint(&self, source: &str, holes: &[Span]) -> Vec<Diagnostic> {
-        let has_hole = |span: Span| {
-            let first = holes.partition_point(|hole| hole.end <= span.start);
-            holes.get(first).is_some_and(|hole| hole.start < span.end)
-        };
-        let allocator = Allocator::default();
-        let template = match Template::parse(&allocator, source) {
-            Ok(template) => template,
-            Err(error) if holes.is_empty() => return vec![syntax_diagnostic(&error)],
-            // A value may close what is open around it
-            Err(_) => return Vec::new(),
-        };
-        let mut diagnostics = Vec::new();
-        let rules = self.config.rules.iter();
-        for configured in rules.filter(|it| holes.is_empty() || it.rule.is_local()) {
-            let mut context = Context {
-                template: &template,
-                rule: configured.name,
-                severity: configured.severity,
-                diagnostics: &mut diagnostics,
-            };
-            configured.rule.check_template(&mut context);
-            for element in template.elements().filter(|element| !has_hole(element.start_tag)) {
-                configured.rule.check_element(element, &mut context);
-            }
-            for code in template.codes.iter().filter(|code| !has_hole(code.span)) {
-                configured.rule.check_code(code, &mut context);
-            }
-        }
-        let rejected = template.rejected.iter().filter(|span| !has_hole(**span));
-        diagnostics.extend(rejected.map(|&span| Diagnostic {
-            rule: UNCHECKED,
-            severity: Severity::Warning,
-            message: "This expression could not be parsed, no rule checked it".to_owned(),
-            help: None,
-            span,
-        }));
-        if holes.is_empty() {
-            let refusals = compiler::check(&template).into_iter();
-            diagnostics.extend(refusals.map(|refusal| Diagnostic {
-                rule: SYNTAX,
-                severity: Severity::Error,
-                message: refusal.message,
-                help: None,
-                span: refusal.span,
-            }));
-        }
-        diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
-        suppression::apply(&template, &mut diagnostics);
-        diagnostics
+    /// Lints a template file that no override matches by its path.
+    #[must_use]
+    pub fn lint_template(&self, source: &str) -> Vec<Diagnostic> {
+        self.lint_template_at(Path::new(""), source)
+    }
+
+    /// Lints a template file, with the rules the configuration has for its path.
+    #[must_use]
+    pub fn lint_template_at(&self, path: &Path, source: &str) -> Vec<Diagnostic> {
+        lint(&self.config.rules_for(path), source, &[])
     }
 
     /// Lints the templates written in the components of a TypeScript file.
     #[must_use]
     pub fn lint_component(&self, source: &str) -> Vec<Diagnostic> {
+        self.lint_component_at(Path::new(""), source)
+    }
+
+    /// Like [`Linter::lint_component`], with the rules the configuration has for its path.
+    #[must_use]
+    pub fn lint_component_at(&self, path: &Path, source: &str) -> Vec<Diagnostic> {
         let file = match component_file(source) {
             Ok(file) => file,
             Err(error) => return vec![syntax_diagnostic(&error)],
         };
+        let rules = self.config.rules_for(path);
         let templates = file.templates.iter();
         let mut diagnostics =
-            templates.flat_map(|it| self.lint_inline_template(it)).collect::<Vec<_>>();
+            templates.flat_map(|it| lint_inline_template(&rules, it)).collect::<Vec<_>>();
         diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
         suppression::apply_component(source, &file, &mut diagnostics);
         diagnostics
     }
+}
 
-    fn lint_inline_template(&self, template: &InlineTemplate) -> Vec<Diagnostic> {
-        let Some(source) = template.source() else {
-            return vec![Diagnostic {
-                rule: UNCHECKED,
-                severity: Severity::Warning,
-                message: "This template is not known here, no rule checked it".to_owned(),
-                help: Some("Write it as a literal, or as a `const` of this file"),
-                span: template.span,
-            }];
+/// Lints a template that has placeholders in its `holes`. What could be right or wrong
+/// depending on their values is not reported.
+fn lint(rules: &[&ConfiguredRule], source: &str, holes: &[Span]) -> Vec<Diagnostic> {
+    let has_hole = |span: Span| {
+        let first = holes.partition_point(|hole| hole.end <= span.start);
+        holes.get(first).is_some_and(|hole| hole.start < span.end)
+    };
+    let allocator = Allocator::default();
+    let template = match Template::parse(&allocator, source) {
+        Ok(template) => template,
+        Err(error) if holes.is_empty() => return vec![syntax_diagnostic(&error)],
+        // A value may close what is open around it
+        Err(_) => return Vec::new(),
+    };
+    let mut diagnostics = Vec::new();
+    for configured in rules.iter().filter(|it| holes.is_empty() || it.rule.is_local()) {
+        let mut context = Context {
+            template: &template,
+            rule: configured.name,
+            severity: configured.severity,
+            diagnostics: &mut diagnostics,
         };
-        let mut diagnostics = self.lint(source, template.holes());
-        for diagnostic in &mut diagnostics {
-            diagnostic.span = template.source_span(diagnostic.span);
+        configured.rule.check_template(&mut context);
+        for element in template.elements().filter(|element| !has_hole(element.start_tag)) {
+            configured.rule.check_element(element, &mut context);
         }
-        if let Some(hole) = template.holes().first() {
-            diagnostics.push(Diagnostic {
-                rule: UNCHECKED,
-                severity: Severity::Warning,
-                message: "This value is not known here, what may depend on it was not checked"
-                    .to_owned(),
-                help: Some("Only literals and the string `const` of this file are known"),
-                span: template.source_span(*hole),
-            });
+        for code in template.codes.iter().filter(|code| !has_hole(code.span)) {
+            configured.rule.check_code(code, &mut context);
         }
-        diagnostics
     }
+    let rejected = template.rejected.iter().filter(|span| !has_hole(**span));
+    diagnostics.extend(rejected.map(|&span| Diagnostic {
+        rule: UNCHECKED,
+        severity: Severity::Warning,
+        message: "This expression could not be parsed, no rule checked it".to_owned(),
+        help: None,
+        span,
+        remedy: None,
+    }));
+    if holes.is_empty() {
+        let refusals = compiler::check(&template).into_iter();
+        diagnostics.extend(refusals.map(|refusal| Diagnostic {
+            rule: SYNTAX,
+            severity: Severity::Error,
+            message: refusal.message,
+            help: None,
+            span: refusal.span,
+            remedy: None,
+        }));
+    }
+    diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
+    suppression::apply(&template, &mut diagnostics);
+    diagnostics
+}
+
+fn lint_inline_template(rules: &[&ConfiguredRule], template: &InlineTemplate) -> Vec<Diagnostic> {
+    let Some(source) = template.source() else {
+        return vec![Diagnostic {
+            rule: UNCHECKED,
+            severity: Severity::Warning,
+            message: "This template is not known here, no rule checked it".to_owned(),
+            help: Some("Write it as a literal, or as a `const` of this file"),
+            span: template.span,
+            remedy: None,
+        }];
+    };
+    let hole = template.holes().first();
+    let mut diagnostics = lint(rules, source, template.holes());
+    for diagnostic in &mut diagnostics {
+        diagnostic.span = template.source_span(diagnostic.span);
+        // Next to an unknown value, nothing tells whether the template can still be read after it
+        let remedy = diagnostic.remedy.take().filter(|_| hole.is_none());
+        diagnostic.remedy = remedy.and_then(|remedy| inline_remedy(remedy, template));
+    }
+    if let Some(hole) = hole {
+        diagnostics.push(Diagnostic {
+            rule: UNCHECKED,
+            severity: Severity::Warning,
+            message: "This value is not known here, what may depend on it was not checked"
+                .to_owned(),
+            help: Some("Only literals and the string `const` of this file are known"),
+            span: template.source_span(*hole),
+            remedy: None,
+        });
+    }
+    diagnostics
 }
 
 fn syntax_diagnostic(error: &SyntaxError) -> Diagnostic {
@@ -139,6 +170,32 @@ fn syntax_diagnostic(error: &SyntaxError) -> Diagnostic {
         message: error.to_string(),
         help: None,
         span: error.span(),
+        remedy: None,
+    }
+}
+
+/// The remedy of an inline template in its file, without the changes that would break the literal
+/// it is in.
+fn inline_remedy(remedy: Remedy, template: &InlineTemplate) -> Option<Remedy> {
+    let in_file = |fix: Fix| {
+        let edits = fix.0.into_iter().map(|edit| {
+            let (span, delimiter) = template.editable_span(edit.span)?;
+            let is_breaking = edit.text.contains(['\\', delimiter])
+                || (delimiter == '`' && edit.text.contains("${"))
+                || (delimiter != '`' && edit.text.contains(['\n', '\r']));
+            (!is_breaking).then_some(Edit { span, ..edit })
+        });
+        edits.collect::<Option<Vec<_>>>().map(Fix)
+    };
+    match remedy {
+        Remedy::Fix(fix) => in_file(fix).map(Remedy::Fix),
+        Remedy::Suggestions(suggestions) => {
+            let suggestions = suggestions.into_iter();
+            let suggestions = suggestions
+                .filter_map(|it| Some(Suggestion { fix: in_file(it.fix)?, ..it }))
+                .collect::<Vec<_>>();
+            (!suggestions.is_empty()).then_some(Remedy::Suggestions(suggestions))
+        }
     }
 }
 

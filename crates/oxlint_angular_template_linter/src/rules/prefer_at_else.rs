@@ -1,11 +1,11 @@
 use oxc_ast::ast::{BinaryOperator, Expression, UnaryOperator};
 use oxlint_angular_template_syntax::{
     Span,
-    ast::{AngularBlock, AngularBlockKind, NodeId, NodeKind},
+    ast::{AngularBlock, AngularBlockKind, AngularBlockParameterKind, NodeId, NodeKind},
 };
 
 use super::expressions::{are_equivalent, is_number};
-use crate::{Context, Rule};
+use crate::{Context, Edit, Fix, Rule};
 
 /// `@if (a) {} @if (!a) {}`, where the second is the `@else` of the first.
 #[derive(Debug)]
@@ -17,6 +17,9 @@ impl Rule for PreferAtElse {
         let parents = template.root.nodes.iter().enumerate();
         for (index, _) in parents.filter(|(_, node)| node.first_child.is_some()) {
             let siblings = siblings(context, NodeId::from_index(index));
+            // The second of the last pair that was fixed: merging it into the next `@if` too would
+            // give two `@else`
+            let mut turned_into_else = None;
             for pair in siblings.windows(2) {
                 if let [Some(previous), Some(current)] = pair
                     && !previous.has_else_if
@@ -24,10 +27,17 @@ impl Rule for PreferAtElse {
                     && let (Some(first), Some(second)) = (&previous.condition, &current.condition)
                     && are_opposite(first, second)
                 {
-                    context.report(
+                    let fix = (turned_into_else != Some(previous.block.id))
+                        .then(|| merge(context, previous, current))
+                        .flatten();
+                    if fix.is_some() {
+                        turned_into_else = Some(current.block.id);
+                    }
+                    context.report_fix(
                         current.name,
                         "Prefer using `@else` instead of a second `@if` clause.",
                         "This condition is the opposite of the one just before",
+                        fix,
                     );
                 }
             }
@@ -38,15 +48,25 @@ impl Rule for PreferAtElse {
 /// An `@if` and the blocks connected to it.
 struct IfChain<'t, 'a> {
     name: Span,
+    block: Block<'t, 'a>,
+    else_block: Option<Block<'t, 'a>>,
     /// `None` when it has pipes, or could not be parsed.
     condition: Option<Condition<'t, 'a>>,
     has_else_if: bool,
 }
 
+#[derive(Clone, Copy)]
+struct Block<'t, 'a> {
+    id: NodeId,
+    /// From `@` to `}`.
+    span: Span,
+    node: &'t AngularBlock<'a>,
+}
+
 /// The children of `parent` that render something: its `@if`s, and `None` for the others.
 fn siblings<'t, 'a>(context: &Context<'t, 'a>, parent: NodeId) -> Vec<Option<IfChain<'t, 'a>>> {
     let mut siblings = Vec::<Option<IfChain<'t, 'a>>>::new();
-    for (_, node) in context.template.root.children(parent) {
+    for (id, node) in context.template.root.children(parent) {
         match &node.kind {
             NodeKind::Comment(_)
             | NodeKind::ConditionalComment(_)
@@ -55,22 +75,83 @@ fn siblings<'t, 'a>(context: &Context<'t, 'a>, parent: NodeId) -> Vec<Option<IfC
             NodeKind::Text(text) if text.is_whitespace_only() => {}
             NodeKind::AngularBlock(block) if block.kind == AngularBlockKind::If => {
                 siblings.push(Some(IfChain {
+                    block: Block { id, span: node.span, node: block },
+                    else_block: None,
                     name: Span::new(block.open.start, block.name.end),
                     condition: condition(context, block),
                     has_else_if: false,
                 }));
             }
             NodeKind::AngularBlock(block) if block.connected => {
-                if block.kind == AngularBlockKind::ElseIf
-                    && let Some(Some(chain)) = siblings.last_mut()
-                {
-                    chain.has_else_if = true;
+                if let Some(Some(chain)) = siblings.last_mut() {
+                    if block.kind == AngularBlockKind::ElseIf {
+                        chain.has_else_if = true;
+                    } else if block.kind == AngularBlockKind::Else {
+                        chain.else_block = Some(Block { id, span: node.span, node: block });
+                    }
                 }
             }
             _ => siblings.push(None),
         }
     }
     siblings
+}
+
+/// The edits that make `current` the `@else` of `previous`, when both are complete.
+fn merge(
+    context: &Context<'_, '_>,
+    previous: &IfChain<'_, '_>,
+    current: &IfChain<'_, '_>,
+) -> Option<Fix> {
+    let parameters = &current.block.node.parameters;
+    // An `as` alias would not exist in the `@else`
+    if parameters.iter().any(|it| matches!(it.kind, AngularBlockParameterKind::As { .. })) {
+        return None;
+    }
+    if previous.else_block.is_some_and(|it| prevents_projection(context, [it, current.block]))
+        || current.else_block.is_some_and(|it| prevents_projection(context, [previous.block, it]))
+    {
+        return None;
+    }
+    let body = |block: Block<'_, '_>| Some(Span::new(block.node.open.end, block.node.close?.start));
+    let end_of_body = |block: Block<'_, '_>| {
+        let close = block.node.close?;
+        Some(Span::new(close.start, close.start))
+    };
+    let mut edits = Vec::new();
+    if let Some(else_block) = current.else_block {
+        // Rendered with `previous`, whose condition is the opposite
+        let contents = context.text(body(else_block)?);
+        edits.push(Edit::new(end_of_body(previous.block)?, contents));
+        edits.push(Edit::new(Span::new(current.block.span.end, else_block.span.end), ""));
+    }
+    if let Some(else_block) = previous.else_block {
+        let contents = context.text(body(current.block)?);
+        edits.push(Edit::new(end_of_body(else_block)?, contents));
+        edits.push(Edit::new(current.block.span, ""));
+    } else {
+        edits.push(Edit::new(current.block.node.open, "@else {"));
+    }
+    edits.sort_by_key(|edit| edit.span.start);
+    Some(Fix(edits))
+}
+
+/// Content is only projected from a block with one root node, which two blocks in one may not be.
+fn prevents_projection(context: &Context<'_, '_>, blocks: [Block<'_, '_>; 2]) -> bool {
+    let root = &context.template.root;
+    let mut nodes_count = 0;
+    let mut has_element = false;
+    for (_, node) in blocks.iter().flat_map(|block| root.children(block.id)) {
+        match &node.kind {
+            NodeKind::Comment(_) => {}
+            NodeKind::Text(text) if text.is_whitespace_only() => {}
+            kind => {
+                nodes_count += 1;
+                has_element |= matches!(kind, NodeKind::Element(_));
+            }
+        }
+    }
+    nodes_count > 1 && has_element
 }
 
 /// `left operator right`, or `left` and `!left` without a right side.

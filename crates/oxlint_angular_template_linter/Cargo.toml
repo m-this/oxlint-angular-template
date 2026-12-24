@@ -11,10 +11,13 @@ publish = false
 workspace = true
 
 [dependencies]
+fast-glob.workspace = true
+ignore.workspace = true
 oxlint_angular_template_syntax.workspace = true
 oxc_ast.workspace = true
 oxc_ast_visit.workspace = true
 oxc_span.workspace = true
+regex.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 
