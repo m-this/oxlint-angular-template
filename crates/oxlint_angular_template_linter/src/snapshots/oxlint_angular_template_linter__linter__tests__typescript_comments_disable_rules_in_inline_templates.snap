@@ -1,0 +1,109 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "reports.join(\"\\n\")"
+---
+@Component({
+  // eslint-disable-next-line @angular-eslint/template/eqeqeq -- why
+  template: `
+  {{ a == b }}
+  {{ !(c | async) }}
+`,
+}) class A {}
+=> Error no-negated-async at `!(c | async)`
+
+@Component({
+  /* oxlint-disable-next-line */
+  template: `
+  {{ a == b }}
+  {{ !(c | async) }}
+`,
+}) class A {}
+=> 
+@Component({
+  // eslint-disable-next-line eqeqeq
+  template: `
+  {{ a == b }}
+  {{ !(c | async) }}
+`,
+}) class A {}
+=> Error eqeqeq at `a == b`
+Error no-negated-async at `!(c | async)`
+
+@Component({
+  // eslint-disable-next-line angular-template/eqeqeq, no-negated-async
+  template: `
+  {{ a == b }}
+  {{ !(c | async) }}
+`,
+}) class A {}
+=> Error no-negated-async at `!(c | async)`
+
+@Component({
+  // eslint-disable-next-line
+  selector: 'a',
+  template: `
+  {{ a == b }}
+  {{ !(c | async) }}
+`,
+}) class A {}
+=> Error eqeqeq at `a == b`
+Error no-negated-async at `!(c | async)`
+
+@Component({
+  /* eslint-disable-line */ template: '{{ a == b }}',
+}) class A {}
+=> 
+@Component({
+  /* eslint-disable-line */ template: `
+  {{ a == b }}
+  {{ !(c | async) }}
+`,
+}) class A {}
+=> Error eqeqeq at `a == b`
+Error no-negated-async at `!(c | async)`
+
+/* eslint-disable @angular-eslint/template/eqeqeq */
+@Component({
+  template: `
+  {{ a == b }}
+  {{ !(c | async) }}
+`,
+}) class A {}
+=> Error no-negated-async at `!(c | async)`
+
+/* eslint-disable */
+@Component({
+  template: `
+  {{ a == b }}
+  {{ !(c | async) }}
+`,
+}) class A {}
+/* eslint-enable */
+@Component({
+  template: '{{ d == e }}',
+}) class A {}
+=> Error eqeqeq at `d == e`
+
+@Component({
+  template: '<!-- eslint-disable -->{{ a == b }}',
+}) class A {}
+@Component({
+  template: '{{ d == e }}',
+}) class A {}
+=> Error eqeqeq at `d == e`
+
+// eslint-disable-next-line
+const text = `
+  {{ a == b }}
+  {{ !(c | async) }}
+`;
+@Component({
+  template: text,
+}) class A {}
+=> 
+@Component({
+  // eslint-disable-next-line
+  template: `{{ a == b }}
+${unknown}`,
+}) class A {}
+=>

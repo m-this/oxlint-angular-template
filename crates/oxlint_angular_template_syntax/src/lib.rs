@@ -12,11 +12,13 @@ mod component;
 mod error;
 pub mod limits;
 mod pipes;
+mod rewrite;
 mod source_text;
+mod static_text;
 mod template;
 
 pub use code::{Code, Pipe, Pipeline};
-pub use component::{InlineTemplate, InlineTemplateContent, inline_templates};
+pub use component::{ComponentFile, InlineTemplate, TypeScriptComment, component_file};
 pub use error::SyntaxError;
 pub use oxc_allocator::Allocator;
 pub use oxc_htmlish_parser::{Span, ast};

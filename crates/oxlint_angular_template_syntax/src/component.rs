@@ -1,35 +1,71 @@
 use oxc_allocator::Allocator;
-use oxc_ast::ast::{Argument, Decorator, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, Decorator, Expression, ObjectProperty, ObjectPropertyKind};
 use oxc_ast_visit::{Visit, walk};
 use oxc_parser::Parser;
 use oxc_span::{GetSpan, SourceType};
 
-use crate::{Span, SyntaxError, limits};
+use crate::{
+    Span, SyntaxError, limits,
+    source_text::from_oxc,
+    static_text::{Evaluator, StaticText},
+};
+
+/// What a TypeScript file has for the linter.
+#[derive(Debug, Default)]
+pub struct ComponentFile {
+    pub templates: Vec<InlineTemplate>,
+    pub comments: Vec<TypeScriptComment>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct TypeScriptComment {
+    pub span: Span,
+    /// Without the `//`, or the `/*` and `*/`.
+    pub content: Span,
+}
 
 /// The `template` of an `@Component()`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct InlineTemplate {
+    /// The value of `template` in the file.
     pub span: Span,
-    pub content: InlineTemplateContent,
+    /// The whole `template` property, or the value of the constant it names.
+    pub definition: Span,
+    text: Option<StaticText>,
 }
 
-/// Whether the text of a `template` is the template itself, character for character.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum InlineTemplateContent {
-    /// [`InlineTemplate::span`] is the template, inside the quotes.
-    Verbatim,
-    /// An escape sequence, a `${}` or something other than a literal: the template is not in the
-    /// file as such.
-    Computed,
+impl InlineTemplate {
+    /// The template: escape sequences are decoded, and constants of the file are in place of the
+    /// `${}` they are in. `None` when it is not made of literals.
+    #[must_use]
+    pub fn source(&self) -> Option<&str> {
+        self.text.as_ref().map(|text| text.text.text.as_str())
+    }
+
+    /// Where [`InlineTemplate::source`] has a placeholder, because the value of a `${}` is not
+    /// known. In source order.
+    #[must_use]
+    pub fn holes(&self) -> &[Span] {
+        self.text.as_ref().map_or(&[], |text| &text.holes)
+    }
+
+    /// Where a part of [`InlineTemplate::source`] is in the file. A part of a `${}` is all of it.
+    #[must_use]
+    pub fn source_span(&self, part: Span) -> Span {
+        match &self.text {
+            Some(text) if !text.text.text.is_empty() => text.text.source_span(part.start, part.end),
+            _ => Span::empty(self.span.start),
+        }
+    }
 }
 
-/// The templates written in the components of a TypeScript file.
+/// Reads the templates written in the components of a TypeScript file.
 ///
 /// # Errors
 /// When a limit is exceeded, or the file is not TypeScript.
-pub fn inline_templates(source: &str) -> Result<Vec<InlineTemplate>, SyntaxError> {
+pub fn component_file(source: &str) -> Result<ComponentFile, SyntaxError> {
     if !source.contains("Component") {
-        return Ok(Vec::new());
+        return Ok(ComponentFile::default());
     }
     limits::check(source)?;
     let allocator = Allocator::default();
@@ -41,26 +77,36 @@ pub fn inline_templates(source: &str) -> Result<Vec<InlineTemplate>, SyntaxError
             span: Span::empty(0),
         });
     }
-    let mut finder = TemplateFinder { source, templates: Vec::new() };
+    let evaluator = Evaluator::new(source, &parsed.program);
+    let mut finder = TemplateFinder { evaluator, templates: Vec::new() };
     finder.visit_program(&parsed.program);
-    Ok(finder.templates)
+    let comments = parsed.program.comments.iter().map(|comment| TypeScriptComment {
+        span: from_oxc(comment.span),
+        content: from_oxc(comment.content_span()),
+    });
+    Ok(ComponentFile { templates: finder.templates, comments: comments.collect() })
 }
 
-struct TemplateFinder<'s> {
-    source: &'s str,
+struct TemplateFinder<'p, 'a> {
+    evaluator: Evaluator<'p, 'a>,
     templates: Vec<InlineTemplate>,
 }
 
-impl<'a> Visit<'a> for TemplateFinder<'_> {
+impl<'a> Visit<'a> for TemplateFinder<'_, 'a> {
     fn visit_decorator(&mut self, decorator: &Decorator<'a>) {
-        self.templates.extend(
-            component_template(decorator).map(|template| inline_template(self.source, template)),
-        );
+        if let Some(property) = component_template(decorator) {
+            let constant = self.evaluator.constant(&property.value);
+            self.templates.push(InlineTemplate {
+                span: from_oxc(property.value.span()),
+                definition: from_oxc(constant.map_or(property.span, GetSpan::span)),
+                text: self.evaluator.text(constant.unwrap_or(&property.value)),
+            });
+        }
         walk::walk_decorator(self, decorator);
     }
 }
 
-fn component_template<'d, 'a>(decorator: &'d Decorator<'a>) -> Option<&'d Expression<'a>> {
+fn component_template<'d, 'a>(decorator: &'d Decorator<'a>) -> Option<&'d ObjectProperty<'a>> {
     let Expression::CallExpression(call) = &decorator.expression else { return None };
     let Expression::Identifier(callee) = &call.callee else { return None };
     if callee.name != "Component" {
@@ -71,67 +117,126 @@ fn component_template<'d, 'a>(decorator: &'d Decorator<'a>) -> Option<&'d Expres
         ObjectPropertyKind::ObjectProperty(property)
             if property.key.static_name().is_some_and(|name| name == "template") =>
         {
-            Some(&property.value)
+            Some(&**property)
         }
         _ => None,
     })
 }
 
-fn inline_template(source: &str, template: &Expression<'_>) -> InlineTemplate {
-    let node = template.span();
-    let is_literal = match template {
-        Expression::StringLiteral(_) => true,
-        Expression::TemplateLiteral(literal) => literal.expressions.is_empty(),
-        _ => false,
-    };
-    let inside_quotes = Span::new(node.start + 1, node.end - 1);
-    if is_literal && !inside_quotes.slice(source).contains('\\') {
-        InlineTemplate { span: inside_quotes, content: InlineTemplateContent::Verbatim }
-    } else {
-        InlineTemplate {
-            span: Span::new(node.start, node.end),
-            content: InlineTemplateContent::Computed,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use std::fmt::Write as _;
+
     use super::*;
 
-    fn templates(source: &str) -> Vec<(&str, InlineTemplateContent)> {
-        inline_templates(source)
-            .unwrap()
-            .iter()
-            .map(|template| (template.span.slice(source), template.content))
-            .collect()
+    fn templates(source: &str) -> Vec<Option<String>> {
+        let templates = component_file(source).unwrap().templates;
+        templates.iter().map(|template| template.source().map(str::to_owned)).collect()
+    }
+
+    /// The template of a component, after `before`.
+    fn template(before: &str, template: &str) -> Option<String> {
+        let source = format!("{before}\n@Component({{ template: {template} }}) class A {{}}");
+        templates(&source).pop().unwrap()
     }
 
     #[test]
     fn finds_templates_of_components() {
-        use InlineTemplateContent::{Computed, Verbatim};
         let source = r#"
             @Component({ selector: 'a-b', template: `<p>{{ a }}</p>` }) class A {}
             @Component({ 'template': "<b></b>" }) export class B {}
             @Component({ template: '<i title="it\'s"></i>' }) class C {}
-            @Component({ template: `<p>${text}</p>` }) class D {}
+            @Component({ template: read('d.html') }) class D {}
             @Component({ templateUrl: './e.html' }) class E {}
             @Directive({ template: 'no' }) class F {}
         "#;
-        assert_eq!(
-            templates(source),
-            [
-                ("<p>{{ a }}</p>", Verbatim),
-                ("<b></b>", Verbatim),
-                (r#"'<i title="it\'s"></i>'"#, Computed),
-                ("`<p>${text}</p>`", Computed),
-            ]
-        );
+        let expected =
+            [Some("<p>{{ a }}</p>"), Some("<b></b>"), Some("<i title=\"it's\"></i>"), None];
+        assert_eq!(templates(source), expected.map(|template| template.map(str::to_owned)));
+    }
+
+    #[test]
+    fn inserts_the_constants_of_the_file() {
+        let cases = [
+            ("const a = 'x';", "`<p>${a}</p>`", "<p>x</p>"),
+            ("export const a = `x` as const;", "`-${a}`", "-x"),
+            ("const a = 'x', b = `${a}-${12}`;", "`${b}${b}`", "x-12x-12"),
+            ("const a = `<p>\\n</p>`;", "a", "<p>\n</p>"),
+            ("const a = 'x';", "'<p>' + a + (\n '</p>')", "<p>x</p>"),
+            ("", "`${'a'}${'\\''}`", "a'"),
+            ("", "''", ""),
+        ];
+        for (before, written, expected) in cases {
+            assert_eq!(template(before, written).as_deref(), Some(expected), "{before} {written}");
+        }
+    }
+
+    #[test]
+    fn leaves_a_hole_for_what_is_not_known() {
+        for before in [
+            "",
+            "import { a } from './a';",
+            "let a = 'x';",
+            "const a = read();",
+            "const a = 0x10;",
+            "const a = `${a}`;",
+            "const a = `${c}`, c = `${a}`;",
+            "const a = 'x'; function f(a: string) {}",
+            "const a = 'x'; class B<T> { b(c = (a) => a) {} }",
+            "const { a } = { a: 'x' };",
+        ] {
+            let source = template(before, "`<p>${a}</p>${b}${a}`");
+            assert_eq!(source.as_deref(), Some("<p>oxlint0</p>oxlint1oxlint0"), "{before}");
+        }
+        let sum = template("const a = 1;", "a + 2 + '3'");
+        assert_eq!(sum.as_deref(), Some("oxlint0oxlint13"));
+        for unknown in ["a", "a + b", "`${a}`", "html`<p></p>`", "['a'].join('')", "a ? 'b' : 'c'"]
+        {
+            assert_eq!(template("", unknown), None, "{unknown}");
+        }
+    }
+
+    #[test]
+    fn constants_made_of_constants_stay_small() {
+        let mut source = "const a0 = 'aaaaaaaaaaaaaaaa';\n".to_owned();
+        for index in 1..200 {
+            let before = index - 1;
+            writeln!(source, "const a{index} = `${{a{before}}}${{a{before}}}`;").unwrap();
+        }
+        for name in ["a30", "a199"] {
+            let source = template(&source, &format!("`<p>${{{name}}}</p>`"));
+            assert_eq!(source.as_deref(), Some("<p>oxlint0</p>"));
+        }
+    }
+
+    #[test]
+    fn maps_positions_to_the_file() {
+        let source = r#"
+            const é = 'b == c';
+            @Component({ template: '\t<p title="it\'s {{ a == b }}">' + `{{ ${é} }}</p>${d}` })
+            class A {}
+        "#;
+        let templates = component_file(source).unwrap().templates;
+        let [template] = templates.as_slice() else { panic!("one template") };
+        let text = template.source().unwrap();
+        assert_eq!(text, "\t<p title=\"it's {{ a == b }}\">{{ b == c }}</p>oxlint0");
+        let at = |part: &str| {
+            let start = u32::try_from(text.find(part).unwrap()).unwrap();
+            let end = start + u32::try_from(part.len()).unwrap();
+            template.source_span(Span::new(start, end)).slice(source)
+        };
+        assert_eq!(at("a == b"), "a == b");
+        assert_eq!(at("it's"), r"it\'s");
+        assert_eq!(at("\t<p"), r"\t<p");
+        assert_eq!(at("b == c"), "${é}");
+        assert_eq!(at("== c"), "${é}");
+        assert_eq!(at("oxlint0"), "${d}");
+        assert_eq!(at("\">{{"), "\">' + `{{");
     }
 
     #[test]
     fn rejects_what_is_not_typescript() {
-        let error = inline_templates("@Component({ class").unwrap_err();
+        let error = component_file("@Component({ class").unwrap_err();
         assert!(matches!(error, SyntaxError::TypeScript { .. }));
     }
 }

@@ -152,11 +152,11 @@ fn remove_nested_in_arguments(mut runs: Vec<PipeRun>) -> Vec<PipeRun> {
 }
 
 /// A `/` after one of these starts a regular expression, not a division.
-fn precedes_operand(byte: u8) -> bool {
+pub(crate) fn precedes_operand(byte: u8) -> bool {
     b"(,=:[!&|?{};+-*%<>~^".contains(&byte)
 }
 
-fn quoted_end(bytes: &[u8], open: usize) -> usize {
+pub(crate) fn quoted_end(bytes: &[u8], open: usize) -> usize {
     let quote = bytes.get(open);
     let mut at = open + 1;
     while let Some(byte) = bytes.get(at) {
@@ -169,7 +169,7 @@ fn quoted_end(bytes: &[u8], open: usize) -> usize {
     bytes.len()
 }
 
-fn regex_end(bytes: &[u8], open: usize) -> usize {
+pub(crate) fn regex_end(bytes: &[u8], open: usize) -> usize {
     let mut in_class = false;
     let mut at = open + 1;
     while let Some(byte) = bytes.get(at) {

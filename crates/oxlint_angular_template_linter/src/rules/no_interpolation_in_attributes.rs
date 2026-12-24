@@ -23,6 +23,10 @@ impl NoInterpolationInAttributes {
 }
 
 impl Rule for NoInterpolationInAttributes {
+    fn is_local(&self) -> bool {
+        true
+    }
+
     fn check_element<'a>(&self, element: &Element<'a>, context: &mut Context<'_, 'a>) {
         for attribute in &element.attributes {
             let AttributeKind::Angular(AngularAttribute::Interpolation(interpolations)) =

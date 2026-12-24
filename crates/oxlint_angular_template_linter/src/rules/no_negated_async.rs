@@ -10,6 +10,10 @@ use crate::{Context, Rule};
 pub(crate) struct NoNegatedAsync;
 
 impl Rule for NoNegatedAsync {
+    fn is_local(&self) -> bool {
+        true
+    }
+
     fn check_code<'a>(&self, code: &Code<'a>, context: &mut Context<'_, 'a>) {
         if code.pipelines.iter().all(|pipeline| pipeline.pipes.iter().all(|it| it.name != "async"))
         {

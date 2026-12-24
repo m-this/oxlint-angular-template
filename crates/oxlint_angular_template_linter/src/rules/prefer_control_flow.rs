@@ -10,6 +10,10 @@ use crate::{Context, Rule};
 pub(crate) struct PreferControlFlow;
 
 impl Rule for PreferControlFlow {
+    fn is_local(&self) -> bool {
+        true
+    }
+
     fn check_element<'a>(&self, element: &Element<'a>, context: &mut Context<'_, 'a>) {
         for attribute in &element.attributes {
             let AttributeKind::Angular(kind) = &attribute.kind else { continue };

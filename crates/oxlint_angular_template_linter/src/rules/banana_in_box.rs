@@ -7,6 +7,10 @@ use crate::{Context, Rule};
 pub(crate) struct BananaInBox;
 
 impl Rule for BananaInBox {
+    fn is_local(&self) -> bool {
+        true
+    }
+
     fn check_element<'a>(&self, element: &Element<'a>, context: &mut Context<'_, 'a>) {
         for attribute in &element.attributes {
             let AttributeKind::Angular(kind @ AngularAttribute::Event(..)) = &attribute.kind else {

@@ -245,6 +245,9 @@ fn expression_span(expression: &AngularExpression<'_>) -> Span {
 
 #[cfg(test)]
 mod tests {
+    use oxc_ast::ast::Expression;
+    use oxc_span::GetSpan;
+
     use super::*;
 
     fn codes(source: &str) -> Vec<String> {
@@ -276,6 +279,21 @@ mod tests {
         for (source, expected) in cases {
             assert_eq!(codes(source), expected, "{source}");
         }
+    }
+
+    #[test]
+    fn finds_code_only_angular_accepts() {
+        let source = "{{ { `a b`: delete(c) } | p:class }}<p [x]=\"a ?? &quot;b&quot; || c\"></p>";
+        assert_eq!(
+            codes(source),
+            ["{ `a b`: delete(c) } | p:class", "class", "a ?? &quot;b&quot; || c"]
+        );
+        let allocator = Allocator::default();
+        let template = Template::parse(&allocator, source).unwrap();
+        let expression = template.codes.last().unwrap().expression();
+        let Expression::LogicalExpression(or) = expression else { panic!("{expression:?}") };
+        let left = template.codes.last().unwrap().source_span(or.left.span());
+        assert_eq!(left.slice(source), "a ?? &quot;b&quot;");
     }
 
     #[test]
@@ -329,6 +347,8 @@ mod tests {
             format!("{{{{a{}}}}}", "?a:a".repeat(bytes / 4 - 1)),
             format!("{{{{a{}}}}}", ".a".repeat(bytes / 2 - 1)),
             format!("{{{{{}a{}}}}}", "(".repeat(nested), "|p)".repeat(nested)),
+            format!("{{{{a{}}}}}", "??a||a".repeat(bytes / 6 - 1)),
+            format!("{{{{do{}}}}}", "+do".repeat(bytes / 3 - 1)),
             format!("{}a{}", "<b>".repeat(100_000), "</b>".repeat(100_000)),
         ];
         let lint = move || {
