@@ -81,6 +81,10 @@ fn check(text: &str, kind: ExpressionKind) -> Result<(), TextError> {
     }
     let code = text.get(..comment_start(text)).unwrap_or(text);
     if kind == ExpressionKind::Interpolation {
+        // The compiler shows `{{ don&#39;t }}` as it is: the `}}` is in a string
+        if !has_interpolation_end(&format!("{text}}}}}")) {
+            return Ok(());
+        }
         if text.trim().is_empty() {
             return whole("Blank expressions are not allowed in interpolated strings");
         }
@@ -111,7 +115,7 @@ fn comment_start(text: &str) -> usize {
     text.len()
 }
 
-/// Whether a `}}` outside of strings closes the `{{` that `text` starts with.
+/// Whether `text` has a `}}` outside of strings.
 fn has_interpolation_end(text: &str) -> bool {
     let mut quote = None;
     let mut is_escaped = false;

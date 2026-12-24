@@ -57,6 +57,8 @@ fn accepts_what_the_compiler_does() {
         ("a ? b : c | d", ExpressionKind::Interpolation),
         ("(a | b).c", ExpressionKind::Interpolation),
         ("a // }", ExpressionKind::Interpolation),
+        ("don't", ExpressionKind::Interpolation),
+        ("'l'eau'", ExpressionKind::Interpolation),
         ("", ExpressionKind::Binding),
         ("// a", ExpressionKind::Binding),
         ("a = b; c.d += 1; e++; --f[g];", ExpressionKind::Action),
