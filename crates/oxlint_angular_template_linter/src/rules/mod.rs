@@ -13,6 +13,7 @@ mod eqeqeq;
 mod expressions;
 mod interactive_supports_focus;
 mod label_has_associated_control;
+mod mouse_events_have_key_events;
 mod no_interpolation_in_attributes;
 mod no_negated_async;
 mod prefer_at_else;
@@ -32,7 +33,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 15] = [
+pub(crate) const ALL: [RuleDefinition; 16] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -77,6 +78,13 @@ pub(crate) const ALL: [RuleDefinition; 15] = [
         is_recommended: false,
         build: |options| {
             Ok(Box::new(label_has_associated_control::LabelHasAssociatedControl::new(options)?))
+        },
+    },
+    RuleDefinition {
+        name: "mouse-events-have-key-events",
+        is_recommended: false,
+        build: |options| {
+            no_options(options, mouse_events_have_key_events::MouseEventsHaveKeyEvents)
         },
     },
     RuleDefinition {
