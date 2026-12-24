@@ -1,8 +1,12 @@
-//! `<!-- eslint-disable-next-line eqeqeq -->` and its variants, in templates and in TypeScript.
+//! `<!-- eslint-disable-next-line eqeqeq -->` and its variants, in templates, among the attributes of
+//! a start tag too (`// eslint-disable-next-line eqeqeq`), and in TypeScript.
 
 use std::collections::BTreeMap;
 
-use oxlint_angular_template_syntax::{ComponentFile, Span, Template, ast::NodeKind};
+use oxlint_angular_template_syntax::{
+    ComponentFile, Span, Template,
+    ast::{Attribute, AttributeKind, NodeKind, StartTagComment},
+};
 
 use crate::{
     Diagnostic, Severity,
@@ -328,14 +332,33 @@ fn disabling(
 fn directives<'a>(template: &Template<'a>) -> Vec<Directive<'a>> {
     let mut directives = Vec::new();
     for node in &template.root.nodes {
-        if let NodeKind::Comment(comment) = &node.kind
-            && !comment.bogus
-        {
-            let content = comment.content.slice(template.source);
-            read(content, comment.content.start, node.span, &mut directives);
+        match &node.kind {
+            NodeKind::Comment(comment) if !comment.bogus => {
+                let content = comment.content.slice(template.source);
+                read(content, comment.content.start, node.span, &mut directives);
+            }
+            NodeKind::Element(element) => {
+                for attribute in &element.attributes {
+                    if let Some(content) = start_tag_comment(attribute) {
+                        let text = content.slice(template.source);
+                        read(text, content.start, attribute.name, &mut directives);
+                    }
+                }
+            }
+            _ => {}
         }
     }
     directives
+}
+
+/// The content of a `//` or `/* */` comment among the attributes, which its name is all of.
+fn start_tag_comment(attribute: &Attribute<'_>) -> Option<Span> {
+    let AttributeKind::StartTagComment(kind) = attribute.kind else { return None };
+    let end_length = match kind {
+        StartTagComment::Line => 0,
+        StartTagComment::Block => 2,
+    };
+    Some(Span::new(attribute.name.start + 2, attribute.name.end - end_length))
 }
 
 /// Reads the directives of a comment, whose `content` starts at `start`.

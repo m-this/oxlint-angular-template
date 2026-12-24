@@ -1,0 +1,33 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "reports.join(\"\\n\")"
+---
+<p
+// eslint-disable-next-line eqeqeq -- why
+[a]='b'></p>
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'eqeqeq'). at `// eslint-disable-next-line eqeqeq -- why`
+
+<p /* eslint-disable-line */ [a]='b'></p>
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported). at `/* eslint-disable-line */`
+
+<p
+// eslint-disable-next-line eqeqeq
+[a]='b == c'></p>
+=> 
+<p
+/* eslint-disable-next-line eqeqeq, alt-text */
+[a]='b == c'></p>
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'alt-text'). at `alt-text`
+
+<p
+[a]='b == c'
+// eslint-disable-next-line eqeqeq
+></p>
+=> eqeqeq Expected `===` but received `==` at `b == c`
+unused-disable-directive Unused eslint-disable directive (no problems were reported from 'eqeqeq'). at `// eslint-disable-next-line eqeqeq`
+
+<p /* eslint-enable eqeqeq */></p>
+=> unused-disable-directive Unused eslint-enable directive (no matching eslint-disable directives were found for 'eqeqeq'). at `/* eslint-enable eqeqeq */`
+
+<p title='// eslint-disable-line'></p>
+=>

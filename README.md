@@ -215,6 +215,19 @@ An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression,
 
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
+They also work in the `//` and `/* */` comments that Angular accepts between the attributes of a start tag, since 22.0:
+
+```html
+<button
+  // eslint-disable-next-line eqeqeq -- the API sends numbers as strings
+  [disabled]="count == 0"
+  /* eslint-disable-next-line no-call-expression */
+  [title]="label()"
+></button>
+```
+
+They cover what they do in HTML comments: `eslint-disable-next-line` the line after the comment, not the whole attribute, and `eslint-disable` everything up to an `eslint-enable`, past the end of the tag. A report on the element itself, such as that of `button-has-type`, is where its tag starts. To disable it, put `eslint-disable-line` on the line of the `<`, or an HTML comment before the tag. As in HTML comments, `eslint-disable` and `eslint-enable` work after `//` too, where ESLint only takes them in `/* */`.
+
 They work in the TypeScript comments of a component as well, for its inline template. `eslint-disable-next-line` above the `template` property, or above the `const` it names, covers the whole template. The rules need their prefix there, `@angular-eslint/template/` or `angular-template/`: `eqeqeq` alone is the rule for TypeScript code.
 
 The rules for TypeScript code go by the names ESLint has for them, such as `max-len`, `@angular-eslint/prefer-inject` or `@typescript-eslint/naming-convention`. When both `max-len` rules are on, `max-len` in such a comment covers both.
