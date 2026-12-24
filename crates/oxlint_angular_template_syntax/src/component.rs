@@ -1,7 +1,7 @@
 use oxc_allocator::Allocator;
-use oxc_ast::ast::{Argument, Decorator, Expression, ObjectProperty, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, Decorator, Expression, ObjectProperty, ObjectPropertyKind, Program};
 use oxc_ast_visit::{Visit, walk};
-use oxc_parser::Parser;
+use oxc_parser::{ParseOptions, Parser};
 use oxc_span::{GetSpan, SourceType};
 
 use crate::{
@@ -11,10 +11,20 @@ use crate::{
 };
 
 /// What a TypeScript file has for the linter.
-#[derive(Debug, Default)]
-pub struct ComponentFile {
+#[derive(Debug)]
+pub struct ComponentFile<'a> {
     pub templates: Vec<InlineTemplate>,
     pub comments: Vec<TypeScriptComment>,
+    program: Program<'a>,
+}
+
+impl ComponentFile<'_> {
+    /// The file as the JSON of an [ESTree](https://github.com/estree/estree) with the nodes and
+    /// the names typescript-eslint has, on one line. Positions are in bytes.
+    #[must_use]
+    pub fn estree_json(&self) -> String {
+        self.program.to_estree_json(true, false)
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -66,17 +76,18 @@ impl InlineTemplate {
     }
 }
 
-/// Reads the templates written in the components of a TypeScript file.
+/// Reads a TypeScript file, and the templates written in its components.
 ///
 /// # Errors
 /// When a limit is exceeded, or the file is not TypeScript.
-pub fn component_file(source: &str) -> Result<ComponentFile, SyntaxError> {
-    if !source.contains("Component") {
-        return Ok(ComponentFile::default());
-    }
+pub fn component_file<'a>(
+    allocator: &'a Allocator,
+    source: &'a str,
+) -> Result<ComponentFile<'a>, SyntaxError> {
     limits::check(source)?;
-    let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    let parsed = Parser::new(allocator, source, SourceType::ts())
+        .with_options(ParseOptions { preserve_parens: false, ..ParseOptions::default() })
+        .parse();
     if parsed.fatal_error {
         let message = parsed.diagnostics.errors().next().map(ToString::to_string);
         return Err(SyntaxError::TypeScript {
@@ -91,7 +102,8 @@ pub fn component_file(source: &str) -> Result<ComponentFile, SyntaxError> {
         span: from_oxc(comment.span),
         content: from_oxc(comment.content_span()),
     });
-    Ok(ComponentFile { templates: finder.templates, comments: comments.collect() })
+    let (templates, comments) = (finder.templates, comments.collect());
+    Ok(ComponentFile { templates, comments, program: parsed.program })
 }
 
 struct TemplateFinder<'p, 'a> {
@@ -136,8 +148,12 @@ mod tests {
 
     use super::*;
 
+    fn read(source: &str) -> Result<Vec<InlineTemplate>, SyntaxError> {
+        component_file(&Allocator::default(), source).map(|file| file.templates)
+    }
+
     fn templates(source: &str) -> Vec<Option<String>> {
-        let templates = component_file(source).unwrap().templates;
+        let templates = read(source).unwrap();
         templates.iter().map(|template| template.source().map(str::to_owned)).collect()
     }
 
@@ -223,7 +239,7 @@ mod tests {
             @Component({ template: '\t<p title="it\'s {{ a == b }}">' + `{{ ${é} }}</p>${d}` })
             class A {}
         "#;
-        let templates = component_file(source).unwrap().templates;
+        let templates = read(source).unwrap();
         let [template] = templates.as_slice() else { panic!("one template") };
         let text = template.source().unwrap();
         assert_eq!(text, "\t<p title=\"it's {{ a == b }}\">{{ b == c }}</p>oxlint0");
@@ -247,7 +263,7 @@ mod tests {
             const b = 'x == y';
             @Component({ template: '\t<p>it\'s</p>' + `<i>${b}</i>` }) class A {}
         ";
-        let templates = component_file(source).unwrap().templates;
+        let templates = read(source).unwrap();
         let [template] = templates.as_slice() else { panic!("one template") };
         let text = template.source().unwrap();
         assert_eq!(text, "\t<p>it's</p><i>x == y</i>");
@@ -271,7 +287,7 @@ mod tests {
 
     #[test]
     fn rejects_what_is_not_typescript() {
-        let error = component_file("@Component({ class").unwrap_err();
+        let error = read("@Component({ class").unwrap_err();
         assert!(matches!(error, SyntaxError::TypeScript { .. }));
     }
 }

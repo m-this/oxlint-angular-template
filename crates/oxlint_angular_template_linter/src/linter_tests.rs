@@ -1,6 +1,9 @@
 use std::{fmt::Write as _, path::Path};
 
-use crate::{Config, Diagnostic, Linter, Severity};
+use crate::{
+    Config, Diagnostic, Linter, Severity,
+    rules::{Plugin, RuleDefinition},
+};
 
 fn describe(source: &str, diagnostics: &[Diagnostic]) -> String {
     let mut report = String::new();
@@ -33,6 +36,82 @@ fn comments_disable_rules() {
     ];
     let reports = cases.map(|source| format!("{source}\n=> {}", lint(source)));
     insta::assert_snapshot!(reports.join("\n"));
+}
+
+#[test]
+fn comments_in_start_tags_disable_rules() {
+    let two = "Error eqeqeq at `b == c`\nError eqeqeq at `e == f`\n";
+    let first = "Error eqeqeq at `b == c`\n";
+    let last = "Error eqeqeq at `e == f`\n";
+    let cases = [
+        // The next attribute
+        ("<p\n// eslint-disable-next-line eqeqeq\n[a]='b == c'\n[d]='e == f'></p>", last),
+        ("<p\n/* oxlint-disable-next-line */\n[a]='b == c'\n[d]='e == f'></p>", last),
+        (
+            "<p\n/* eslint-disable-next-line eqeqeq --\nwhy */\n[a]='b == c'\n[d]='e == f'></p>",
+            last,
+        ),
+        ("<p\n// eslint-disable-next-line alt-text\n[a]='b == c'\n[d]='e == f'></p>", two),
+        // Its line
+        ("<p\n[a]='b == c' // eslint-disable-line eqeqeq -- why\n[d]='e == f'></p>", last),
+        ("<p\n[a]='b == c'/* eslint-disable-line */\n[d]='e == f'></p>", last),
+        ("<p [a]='b == c'\n// eslint-disable-line >\n>{{ e == f }}</p>", two),
+        // What follows it, until a comment of any kind enables the rule
+        ("<p [a]='b == c' /* eslint-disable eqeqeq */ [d]='e == f'>{{ g == h }}</p>", first),
+        ("<p\n// eslint-disable\n[a]='b == c'\n// eslint-enable eqeqeq\n[d]='e == f'></p>", last),
+        ("<p /* eslint-disable */ [a]='b == c'><!-- eslint-enable -->{{ e == f }}</p>", last),
+        ("<!-- eslint-disable --><br [a]='b == c' /* eslint-enable */ [d]='e == f' />", last),
+    ];
+    for (source, expected) in cases {
+        assert_eq!(lint(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn a_report_on_a_tag_is_where_the_tag_starts() {
+    let json = r#"{ "rules": { "button-has-type": "error" } }"#;
+    let linter = Linter::new(Config::from_json(json).unwrap());
+    let is_reported = |source: &str| !linter.lint_template(source).is_empty();
+    assert!(!is_reported("<button // eslint-disable-line button-has-type\n[a]='b'></button>"));
+    assert!(!is_reported("<!-- eslint-disable-next-line -->\n<button\n[a]='b'></button>"));
+    assert!(is_reported("<button\n// eslint-disable-next-line button-has-type\n[a]='b'></button>"));
+    assert!(is_reported("<button\n/* eslint-disable button-has-type */></button>"));
+}
+
+#[test]
+fn only_comments_in_start_tags_hold_directives() {
+    for source in [
+        "<a title='// eslint-disable-line' [b]='a == b'></a>",
+        "<a title='/* eslint-disable */' [b]='a == b'></a>",
+        "<a href='https://a.b//eslint-disable-line' [b]='a == b'></a>",
+        "<a href='https://a.b/\n// eslint-disable-next-line\n' [b]='a == b'></a>",
+        "<a [/*eslint-disable*/]='c' [b]='a == b'></a>",
+        "<p // about eslint-disable\n[b]='a == b'></p>",
+        "<p>// eslint-disable-line {{ a == b }}</p>",
+        "<p>/* eslint-disable */ {{ a == b }}</p>",
+    ] {
+        assert_eq!(lint(source), "Error eqeqeq at `a == b`\n", "{source}");
+    }
+}
+
+#[test]
+fn a_comment_does_not_hide_that_a_tag_is_not_closed() {
+    for source in [
+        "<p // eslint-disable-line>{{ a == b }}</p>",
+        "<p /* eslint-disable [b]='a == b'></p>",
+        "<p /* eslint-disable */ [b]='a == b'",
+    ] {
+        let diagnostics = linter().lint_template(source);
+        let rules = diagnostics.iter().map(|it| it.rule).collect::<Vec<_>>();
+        assert_eq!(rules, ["syntax"], "{source}");
+    }
+}
+
+#[test]
+fn comments_in_start_tags_disable_rules_in_inline_templates() {
+    let source = "@Component({ template: `<p\n// eslint-disable-next-line eqeqeq\n[a]='b == c'\n[d]='e == f'></p>` }) class A {}";
+    let report = describe(source, &linter().lint_component(source));
+    assert_eq!(report, "Error eqeqeq at `e == f`\n");
 }
 
 /// The diagnostics of unused directives, with everything else off or on.
@@ -71,6 +150,22 @@ fn reports_unused_directives() {
 }
 
 #[test]
+fn reports_unused_directives_in_start_tags() {
+    let cases = [
+        "<p\n// eslint-disable-next-line eqeqeq -- why\n[a]='b'></p>",
+        "<p /* eslint-disable-line */ [a]='b'></p>",
+        "<p\n// eslint-disable-next-line eqeqeq\n[a]='b == c'></p>",
+        "<p\n/* eslint-disable-next-line eqeqeq, alt-text */\n[a]='b == c'></p>",
+        "<p\n[a]='b == c'\n// eslint-disable-next-line eqeqeq\n></p>",
+        "<p /* eslint-enable eqeqeq */></p>",
+        "<p title='// eslint-disable-line'></p>",
+    ];
+    let reports =
+        cases.map(|source| format!("{source}\n=> {}", unused(source, Linter::lint_template)));
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
+#[test]
 fn reports_unused_directives_in_components() {
     let cases = [
         "// eslint-disable-next-line angular-template/eqeqeq\n@Component({ template: '{{ a }}' }) class A {}",
@@ -83,6 +178,76 @@ fn reports_unused_directives_in_components() {
     ];
     let reports =
         cases.map(|source| format!("{source}\n=> {}", unused(source, Linter::lint_component)));
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
+#[test]
+fn checks_the_code_of_typescript_files() {
+    let config = r#"{ "rules": {
+        "@angular-eslint/prefer-inject": "warn",
+        "@typescript-eslint/naming-convention": ["error", { "selector": "variable", "format": ["camelCase"] }],
+        "eslint/max-len": ["error", 60],
+        "eslint/no-restricted-syntax": ["error", "AwaitExpression", "Program"],
+        "no-restricted-syntax": ["error", "Element[name='b']"]
+    } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let report = |source: &str| {
+        format!("{source}\n=>\n{}", describe(source, &linter.lint_component(source)))
+    };
+    insta::assert_snapshot!(
+        [
+            "const A_B = await c;",
+            "@Injectable() class A { constructor(private b: C) {} }",
+            "@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}",
+            "const a = (;",
+        ]
+        .map(report)
+        .join("\n")
+    );
+    assert_eq!(linter.lint_template("const A_B = await c;"), []);
+}
+
+#[test]
+fn rules_without_a_plugin_leave_typescript_code_alone() {
+    let config = r#"{ "options": { "reportUnusedDisableDirectives": "warn" }, "rules": {
+        "max-len": ["error", 20], "angular-template/no-restricted-syntax": ["error", "Element"]
+    } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let cases = [
+        "const a = await b('a line that is too long');",
+        "@Component({ template: '<b>a</b>' }) class ANameThatIsTooLong {}",
+        "@Component({ template: `\n<b>a line that is too long</b>` }) class A {}",
+        // Without its prefix, the name is that of the rule for TypeScript code
+        "// eslint-disable-next-line max-len\n@Component({ template: 'a line that is too long' }) class A {}",
+    ];
+    let report = |source: &str| {
+        format!("{source}\n=>\n{}", describe(source, &linter.lint_component(source)))
+    };
+    insta::assert_snapshot!(cases.map(report).join("\n"));
+}
+
+#[test]
+fn typescript_comments_disable_the_rules_for_code() {
+    let config = r#"{ "options": { "reportUnusedDisableDirectives": "warn" }, "rules": {
+        "prefer-output-emitter-ref": "error", "naming-convention": "error", "eslint/max-len": ["error", 30]
+    } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let cases = [
+        "// eslint-disable-next-line\nconst A_b = 1;",
+        "// eslint-disable-next-line @typescript-eslint/naming-convention\nconst A_b = 1;",
+        "// oxlint-disable-next-line typescript/naming-convention\nconst A_b = 1;",
+        "// oxlint-disable-next-line angular-template/naming-convention\nconst A_b = 1;",
+        "const a = 'a line that is too long'; // eslint-disable-line max-len",
+        "class A { /* eslint-disable-next-line @angular-eslint/prefer-output-emitter-ref */\n @Output() a = b; }",
+        // Without its plugin, it is not the name ESLint has
+        "// eslint-disable-next-line naming-convention\nconst A_b = 1;",
+        // Used, unused, and of a rule that is not enabled here
+        "/* eslint-disable @typescript-eslint/naming-convention, max-len, no-undef-init */\nconst A_b = 1;",
+    ];
+    let reports = cases.map(|source| {
+        let messages = linter.lint_component(source).into_iter().map(|it| it.message);
+        format!("{source}\n=> {}\n", messages.collect::<Vec<_>>().join("\n   "))
+    });
     insta::assert_snapshot!(reports.join("\n"));
 }
 
@@ -142,7 +307,7 @@ fn refuses_expressions_the_compiler_does_not_read() {
 #[test]
 fn no_rule_checks_icu_messages() {
     // It counts characters, whatever they are
-    let rules = crate::rules::ALL.iter().filter(|rule| rule.name != "max-len");
+    let rules = crate::rules::all().filter(|rule| rule.name != "max-len");
     let names = rules.map(|rule| format!(r#""{}": "error""#, rule.name));
     let config = format!(r#"{{ "rules": {{ {} }} }}"#, names.collect::<Vec<_>>().join(", "));
     let linter = Linter::new(Config::from_json(&config).unwrap());
@@ -252,7 +417,10 @@ fn lints_inline_templates_with_escape_sequences_and_constants() {
 /// Every rule, on templates that only the value of `x` makes right or wrong.
 #[test]
 fn reports_nothing_that_depends_on_an_unknown_value() {
-    let names = crate::rules::ALL.iter().map(|rule| format!(r#""{}": "error""#, rule.name));
+    let is_for_templates = |rule: &&RuleDefinition| rule.plugin == Plugin::Template;
+    let names = crate::rules::all()
+        .filter(is_for_templates)
+        .map(|rule| format!(r#""{}": "error""#, rule.name));
     let config = format!(r#"{{ "rules": {{ {} }} }}"#, names.collect::<Vec<_>>().join(", "));
     for template in [
         "<button ${x}></button>",
@@ -396,7 +564,7 @@ fn survives_templates_cut_anywhere() {
         [class]="{ 'a b': c!, ...d }" [(ngModel)]="e" (click)="f($any(g))" style="top: 0">é &amp; {{ h?.[0] | i: 'j' }}</p>
         </ng-template>@for (k of l | async; track k; let m = $index) { {n, plural, =1 {o} other {p}} } @empty {}
         @let q = r + `s${t}`; @boundary {} @error (when $error | async; let u = $error) { <img [src]="u" /> }"#;
-    let names = crate::rules::ALL.iter().map(|rule| format!("\"{}\": \"error\"", rule.name));
+    let names = crate::rules::all().map(|rule| format!("\"{}\": \"error\"", rule.name));
     let json = format!("{{ \"rules\": {{ {} }} }}", names.collect::<Vec<_>>().join(", "));
     let linter = Linter::new(Config::from_json(&json).unwrap());
     for (index, _) in source.char_indices() {

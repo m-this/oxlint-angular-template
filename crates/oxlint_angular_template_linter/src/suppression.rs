@@ -1,13 +1,18 @@
-//! `<!-- eslint-disable-next-line eqeqeq -->` and its variants, in templates and in TypeScript.
+//! `<!-- eslint-disable-next-line eqeqeq -->` and its variants, in templates, among the attributes of
+//! a start tag too (`// eslint-disable-next-line eqeqeq`), and in TypeScript.
 
 use std::collections::BTreeMap;
 
-use oxlint_angular_template_syntax::{ComponentFile, Span, Template, ast::NodeKind};
+use oxlint_angular_template_syntax::{
+    ComponentFile, Span, Template,
+    ast::{Attribute, AttributeKind, NodeKind, StartTagComment},
+};
 
 use crate::{
     Diagnostic, Severity,
-    config::rule_name,
+    config::{ConfiguredRule, rule_name},
     linter::{SYNTAX, UNCHECKED, UNUSED_DIRECTIVE},
+    rules,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,8 +23,8 @@ enum Action {
     DisableNextLine,
 }
 
-/// Stands for the rules for TypeScript code, which cover no diagnostic here.
-const NOT_OF_TEMPLATES: &str = "";
+/// Stands for the rules of other linters for TypeScript code, which cover no diagnostic here.
+const ELSEWHERE: &str = "";
 
 /// What a comment says about one rule, or about all of them.
 #[derive(Debug)]
@@ -40,9 +45,18 @@ struct RuleName<'a> {
     span: Span,
 }
 
-impl RuleName<'_> {
-    fn is_prefixed(&self) -> bool {
-        self.name.len() < self.written.len()
+impl<'a> RuleName<'a> {
+    /// The rule it names in TypeScript code. Without the prefix for templates, it is one of
+    /// `enabled` or of another linter.
+    fn in_typescript(&self, enabled: &[&ConfiguredRule]) -> &'a str {
+        if self.name.len() < self.written.len() {
+            return self.name;
+        }
+        let rule = rules::all().find(|rule| rule.is_named(self.written)).map(|rule| rule.name);
+        rule.filter(|name| {
+            enabled.iter().any(|it| it.plugin.is_for_typescript() && it.name == *name)
+        })
+        .unwrap_or(ELSEWHERE)
     }
 }
 
@@ -83,11 +97,12 @@ pub(crate) fn apply(
 
 /// [`apply`] for the TypeScript comments of `file`.
 ///
-/// A rule must have its prefix there: `eqeqeq` alone is the rule for TypeScript code. A directive
-/// for every rule may be for those too, so it is never reported.
+/// A rule for templates must have its prefix there: `eqeqeq` alone is the rule for TypeScript code.
+/// A directive for every rule may be for those of other linters, so it is never reported.
 pub(crate) fn apply_component(
     source: &str,
-    file: &ComponentFile,
+    file: &ComponentFile<'_>,
+    rules: &[&ConfiguredRule],
     diagnostics: &mut Vec<Diagnostic>,
     unused: Option<Severity>,
 ) {
@@ -100,16 +115,15 @@ pub(crate) fn apply_component(
         let content = comment.content.slice(source);
         read(content, comment.content.start, comment.span, &mut directives);
     }
-    let others = directives.iter_mut().filter_map(|directive| directive.rule.as_mut());
-    for rule in others.filter(|rule| !rule.is_prefixed()) {
-        rule.name = NOT_OF_TEMPLATES;
+    for rule in directives.iter_mut().filter_map(|directive| directive.rule.as_mut()) {
+        rule.name = rule.in_typescript(rules);
     }
     let lines = disabled_lines(source, &directives);
     let templates = disabled_templates(file, &directives, &lines);
     let mut used = suppress(&directives, &[lines, templates], diagnostics);
     if let Some(severity) = unused {
         for (directive, is_used) in directives.iter().zip(&mut used) {
-            *is_used |= directive.rule.is_none_or(|rule| rule.name == NOT_OF_TEMPLATES);
+            *is_used |= directive.rule.is_none_or(|rule| rule.name == ELSEWHERE);
         }
         report_unused(&directives, &used, severity, diagnostics);
     }
@@ -141,7 +155,7 @@ fn suppress(
     let mut for_rule = BTreeMap::new();
     diagnostics.retain(|diagnostic| {
         let at = diagnostic.span.start;
-        while let Some((index, directive)) = blocks.next_if(|(_, it)| it.comment.end <= at) {
+        while let Some((index, directive)) = blocks.next_if(|(_, it)| it.comment.start <= at) {
             let disabling = (directive.action == Action::Disable).then_some(index);
             if let Some(rule) = directive.rule {
                 for_rule.insert(rule.name, disabling);
@@ -279,7 +293,7 @@ fn disabled_lines(source: &str, directives: &[Directive<'_>]) -> Vec<DisabledRan
 /// The templates that start on a line a `disable-next-line` covers: it applies to all of them, as
 /// a template over several lines has no other place for a TypeScript comment.
 fn disabled_templates(
-    file: &ComponentFile,
+    file: &ComponentFile<'_>,
     directives: &[Directive<'_>],
     lines: &[DisabledRange],
 ) -> Vec<DisabledRange> {
@@ -318,14 +332,33 @@ fn disabling(
 fn directives<'a>(template: &Template<'a>) -> Vec<Directive<'a>> {
     let mut directives = Vec::new();
     for node in &template.root.nodes {
-        if let NodeKind::Comment(comment) = &node.kind
-            && !comment.bogus
-        {
-            let content = comment.content.slice(template.source);
-            read(content, comment.content.start, node.span, &mut directives);
+        match &node.kind {
+            NodeKind::Comment(comment) if !comment.bogus => {
+                let content = comment.content.slice(template.source);
+                read(content, comment.content.start, node.span, &mut directives);
+            }
+            NodeKind::Element(element) => {
+                for attribute in &element.attributes {
+                    if let Some(content) = start_tag_comment(attribute) {
+                        let text = content.slice(template.source);
+                        read(text, content.start, attribute.name, &mut directives);
+                    }
+                }
+            }
+            _ => {}
         }
     }
     directives
+}
+
+/// The content of a `//` or `/* */` comment among the attributes, which its name is all of.
+fn start_tag_comment(attribute: &Attribute<'_>) -> Option<Span> {
+    let AttributeKind::StartTagComment(kind) = attribute.kind else { return None };
+    let end_length = match kind {
+        StartTagComment::Line => 0,
+        StartTagComment::Block => 2,
+    };
+    Some(Span::new(attribute.name.start + 2, attribute.name.end - end_length))
 }
 
 /// Reads the directives of a comment, whose `content` starts at `start`.

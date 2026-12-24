@@ -1,0 +1,30 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/selector_tests.rs
+expression: "errors.join(\"\\n\")"
+---
+
+=> ends too early
+CallExpresion
+=> "CallExpresion" is not a node of TypeScript
+Element
+=> "Element" is not a node of TypeScript
+CallExpression.nothing
+=> no node of TypeScript has "nothing"
+CallExpression[calee.name='a']
+=> no node of TypeScript has "calee.name"
+CallExpression:exit
+=> ":exit" is not supported
+CallExpression:nth-child(n)
+=> "n" is not supported, at "n)"
+:method
+=> ":method" is not supported
+!CallExpression > Identifier
+=> "!" is not supported, at "!CallExpression > Identifier"
+[name=type(text)]
+=> nothing has the type "text"
+[name>/a/]
+=> "]" is not supported, at "]"
+[params.length>]
+=> "]" is not supported, at "]"
+Identifier +
+=> ends too early

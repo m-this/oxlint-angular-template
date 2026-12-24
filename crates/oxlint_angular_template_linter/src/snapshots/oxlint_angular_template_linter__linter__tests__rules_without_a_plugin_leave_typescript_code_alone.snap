@@ -1,0 +1,21 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "cases.map(report).join(\"\\n\")"
+---
+const a = await b('a line that is too long');
+=>
+
+@Component({ template: '<b>a</b>' }) class ANameThatIsTooLong {}
+=>
+Error no-restricted-syntax at `<b>`
+
+@Component({ template: `
+<b>a line that is too long</b>` }) class A {}
+=>
+Error max-len at `<b>a line that is too long</b>`
+Error no-restricted-syntax at `<b>`
+
+// eslint-disable-next-line max-len
+@Component({ template: 'a line that is too long' }) class A {}
+=>
+Error max-len at `a line that is too long`

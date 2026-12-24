@@ -8,7 +8,7 @@ const FIXES: FixKinds = FixKinds { fixes: true, suggestions: false };
 const SUGGESTIONS: FixKinds = FixKinds { fixes: false, suggestions: true };
 
 fn linter(rule: &str, options: &str) -> Linter {
-    let rules = super::ALL.iter().map(|definition| {
+    let rules = super::all().map(|definition| {
         let level = if definition.name == rule { "error" } else { "off" };
         let options = if definition.name == rule { options } else { "" };
         format!(r#""{}": ["{level}"{options}]"#, definition.name)

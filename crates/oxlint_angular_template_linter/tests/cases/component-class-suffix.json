@@ -1,0 +1,13 @@
+[
+{"code":"\n    @Component({\n      selector: 'sg-foo-bar',\n      template: '<foo-bar [foo]=\"bar\">{{baz + 42}}</foo-bar>'\n    })\n    class TestComponent {}\n","options":[],"reports":[]},
+{"code":"\n    @Directive({\n      selector: '[myHighlight]'\n    })\n    class TestDirective {}\n","options":[],"reports":[]},
+{"code":"\n    @Pipe({\n      name: 'sg-test-pipe'\n    })\n    class TestPipe {}\n","options":[],"reports":[]},
+{"code":"\n    @Injectable()\n    class TestService {}\n","options":[],"reports":[]},
+{"code":"\n    class TestEmpty {}\n  ","options":[],"reports":[]},
+{"code":"\n        @Component({\n          selector: 'sgBarFoo'\n        })\n        class TestPage {}\n      ","options":[{"suffixes":["Page"]}],"reports":[]},
+{"code":"\n        @Component({\n          selector: 'sgBarFoo'\n        })\n        class TestPage {}\n      ","options":[{"suffixes":["Page","View"]}],"reports":[]},
+{"code":"\n        @Component({\n          selector: 'sg-foo-bar'\n        })\n        class Test {}\n              \n      ","options":[],"reports":[["Component class names should end with one of these suffixes: \"Component\"",80,84]]},
+{"code":"\n        @Component({\n          selector: 'sgBarFoo'\n        })\n        class TestPage {}\n              \n      ","options":[{"suffixes":["Component","View"]}],"reports":[["Component class names should end with one of these suffixes: \"Component\" or \"View\"",78,86]]},
+{"code":"\n        @Component({\n          selector: 'sgBarFoo'\n        })\n        class TestPage {}\n              \n      ","options":[{"suffixes":["Component"]}],"reports":[["Component class names should end with one of these suffixes: \"Component\"",78,86]]},
+{"code":"\n        @Component({\n          selector: 'sgBarFoo'\n        })\n        class TestDirective {}\n              \n      ","options":[{"suffixes":["Page"]}],"reports":[["Component class names should end with one of these suffixes: \"Page\"",78,91]]}
+]

@@ -1,0 +1,20 @@
+[
+{"code":"class Test {}","options":[],"reports":[]},
+{"code":"\n    @Component()\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n    @Directive({})\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n    const options = {};\n    @Component(options)\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n    @Directive({\n      selector: 'app-test',\n      template: 'Hello'\n    })\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n    @Component({\n      selector: 'app-test',\n      queries: {},\n    })\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n    const inputs = 'providers';\n    @Directive({\n      [inputs]: [],\n    })\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n    @NgModule({\n      bootstrap: [Foo]\n    })\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n   @Component({\n     selector: 'qx-menuitem',\n     hostDirectives: [{\n       directive: CdkMenuItem,\n       inputs: ['cdkMenuItemDisabled: disabled'],\n     }]\n   })\n   class Test {}\n ","options":[],"reports":[]},
+{"code":"\n   @Component({\n     selector: 'qx-menuitem',\n     'hostDirectives': [{\n       directive: CdkMenuItem,\n       inputs: ['cdkMenuItemDisabled: disabled'],\n     }]\n   })\n   class Test {}\n ","options":[],"reports":[]},
+{"code":"\n   @Component({\n     selector: 'qx-menuitem',\n     ['hostDirectives']: [{\n       directive: CdkMenuItem,\n       inputs: ['cdkMenuItemDisabled: disabled'],\n     }]\n   })\n   class Test {}\n ","options":[],"reports":[]},
+{"code":"\n      @Component({\n        inputs: [\n        \n          'id: foo'\n        ],\n        \n        selector: 'app-test'\n      })\n      class Test {}\n    ","options":[],"reports":[["Use `@Input` rather than the `inputs` metadata property",28,76]]},
+{"code":"\n      @Directive({\n        inputs: [\n        \n          'id: foo'\n        ],\n        \n        selector: 'app-test'\n      })\n      class Test {}\n    ","options":[],"reports":[["Use `@Input` rather than the `inputs` metadata property",28,76]]},
+{"code":"\n      @Component({\n        inputs,\n        \n      })\n      class Test {}\n    ","options":[],"reports":[["Use `@Input` rather than the `inputs` metadata property",28,34]]},
+{"code":"\n      @Directive({\n        inputs: [],\n        \n      })\n      class Test {}\n    ","options":[],"reports":[["Use `@Input` rather than the `inputs` metadata property",28,38]]},
+{"code":"\n      const test = [];\n      @Component({\n        'inputs': test,\n        \n      })\n      class Test {}\n    ","options":[],"reports":[["Use `@Input` rather than the `inputs` metadata property",51,65]]},
+{"code":"\n      @Directive({\n        ['inputs']: undefined,\n        \n      })\n      class Test {}\n    ","options":[],"reports":[["Use `@Input` rather than the `inputs` metadata property",28,49]]},
+{"code":"\n      function inputs() {\n        return [];\n      }\n\n      @Component({\n        [`inputs`]: inputs(),\n        \n      })\n      class Test {}\n    ","options":[],"reports":[["Use `@Input` rather than the `inputs` metadata property",82,102]]}
+]

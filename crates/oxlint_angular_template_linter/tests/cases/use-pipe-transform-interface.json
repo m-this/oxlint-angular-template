@@ -1,0 +1,11 @@
+[
+{"code":"\n    @Component({ template: 'test' })\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Pipe({ name: 'test' })\n    class Test implements PipeTransform {\n      transform(value: string) {}\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    @OtherDecorator() @Pipe({ name: 'test' })\n    class Test implements PipeTransform {\n      transform(value: string) {}\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    @Pipe({ name: 'test' })\n    class Test implements ng.PipeTransform {\n      transform(value: string) {}\n    }\n    ","options":[],"reports":[]},
+{"code":"\n        @Pipe({ name: 'test' })\n        class Test {\n              \n          transform(value: string) {}\n        }\n      ","options":[],"reports":[["Pipes should implement `PipeTransform` interface",47,51]]},
+{"code":"\n        import { HttpClient } from '@angular/common/http';\n        import type { PipeTransform } from '@angular/core';\n        import { Component,\n          Pipe,\n          Directive } from '@angular/core';\n\n        @Pipe({ name: 'test' })\n        class Test implements AnInterface {\n              \n          transform(value: string) {}\n        }\n      ","options":[],"reports":[["Pipes should implement `PipeTransform` interface",255,259]]},
+{"code":"\n        import type { OnInit } from '@angular/core';\n\n        @OtherDecorator() @Pipe({ name: 'test' })\n        class Test implements AnInterface, AnotherInterface {\n              \n          transform(value: string) {}\n        }\n      ","options":[],"reports":[["Pipes should implement `PipeTransform` interface",119,123]]},
+{"code":"\n        @Pipe({ name: 'test' })\n        class Test<T> {\n              \n          transform(value: T): T {}\n        }\n      ","options":[],"reports":[["Pipes should implement `PipeTransform` interface",47,51]]},
+{"code":"\n        @Pipe({ name: 'test' })\n        class Test<T, U extends SomeType> {\n              \n          transform(value: T): U {}\n        }\n      ","options":[],"reports":[["Pipes should implement `PipeTransform` interface",47,51]]}
+]

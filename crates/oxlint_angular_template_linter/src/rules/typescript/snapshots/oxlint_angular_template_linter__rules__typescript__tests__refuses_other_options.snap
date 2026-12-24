@@ -1,0 +1,98 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/typescript/tests.rs
+expression: "[refused(\"component-selector\", selector),\nrefused(\"naming-convention\", naming), refused(\"spaced-comment\", spaced),\nrefused(\"component-class-suffix\",\n&[r#\"{ \"suffix\": [\"Page\"] }\"#, r#\"{ \"suffixes\": \"Page\" }\"#]),\nrefused(\"no-input-rename\", &[r#\"{ \"allowed\": [\"a\"] }\"#]),\nrefused(\"no-output-rename\", &[r#\"{ \"allowedNames\": [\"a\"] }\"#]),\nrefused(\"no-undef-init\", &[\"{ \\\"a\\\": 1 }\"]), refused(\"prefer-inject\", &[\"1\"]),\nrefused(\"prefer-on-push-component-change-detection\",\n&[r#\"{ \"allowExplicitOnPush\": 1 }\"#]),\nrefused(\"prefer-standalone\", &[r#\"{ \"allowExplicitOnPush\": true }\"#]),\nrefused(\"prefer-signals\",\n&[r#\"{ \"useTypeChecking\": true }\"#,\nr#\"{ \"preferInputs\": true }\"#]),].join(\"\\n\")"
+---
+1
+=> rule "component-selector": takes an object, or an array of one or two
+[]
+=> rule "component-selector": takes an object, or an array of one or two
+{}
+=> rule "component-selector": needs a "type"
+{ "type": "element" }
+=> rule "component-selector": "style" must be "camelCase" or "kebab-case"
+{ "type": "class", "style": "camelCase" }
+=> rule "component-selector": "type" must be "element" or "attribute"
+{ "type": "element", "style": "snake_case" }
+=> rule "component-selector": "style" must be "camelCase" or "kebab-case"
+{ "type": "element", "style": "camelCase", "prefixes": "app" }
+=> rule "component-selector": unknown option "prefixes"
+{ "type": "element", "style": "camelCase", "prefix": "(" }
+=> rule "component-selector": "prefix": regex parse error:
+    ^\[?(()
+        ^
+error: unclosed group
+[{ "type": "element", "style": "camelCase" }, { "type": "element", "style": "kebab-case" }]
+=> rule "component-selector": each "type" must be there once
+[{ "type": ["element", "attribute"], "style": "camelCase" }]
+=> rule "component-selector": each entry must be an object with one "type"
+
+1
+=> rule "naming-convention": takes objects with a "selector"
+{}
+=> rule "naming-convention": needs a "selector"
+{ "selector": "variable" }
+=> rule "naming-convention": needs a "format", which may be null
+{ "selector": "variables", "format": null }
+=> rule "naming-convention": unknown selector "variables"
+{ "selector": "variable", "format": ["kebab-case"] }
+=> rule "naming-convention": unknown format "kebab-case"
+{ "selector": "variable", "format": null, "modifiers": ["static"] }
+=> rule "naming-convention": "variable" does not take the modifier "static"
+{ "selector": "variable", "format": null, "modifiers": ["let"] }
+=> rule "naming-convention": unknown modifier "let"
+{ "selector": "variable", "format": null, "modifiers": ["unused"] }
+=> rule "naming-convention": the modifier "unused" is not supported
+{ "selector": "variable", "format": null, "types": ["string"] }
+=> rule "naming-convention": "types" needs the types of the code, which are not read
+{ "selector": "variable", "format": null, "leadingUnderscore": "never" }
+=> rule "naming-convention": "leadingUnderscore" does not take "never"
+{ "selector": "variable", "format": null, "prefix": [""] }
+=> rule "naming-convention": "prefix" must not have an empty name
+{ "selector": "variable", "format": null, "custom": { "regex": "a" } }
+=> rule "naming-convention": "custom" must have a "regex" and a "match"
+{ "selector": "variable", "format": null, "filter": "(" }
+=> rule "naming-convention": "filter": regex parse error:
+    (
+    ^
+error: unclosed group
+{ "selector": "variable", "format": null, "filters": "a" }
+=> rule "naming-convention": unknown option "filters"
+
+"sometimes"
+=> rule "spaced-comment": the first option must be "always" or "never"
+"always", []
+=> rule "spaced-comment": takes "always" or "never", then an object
+"always", { "marker": ["/"] }
+=> rule "spaced-comment": unknown option "marker"
+"always", { "line": { "balanced": true } }
+=> rule "spaced-comment": unknown option "balanced"
+"always", { "block": true }
+=> rule "spaced-comment": "block" must be an object
+
+{ "suffix": ["Page"] }
+=> rule "component-class-suffix": unknown option "suffix"
+{ "suffixes": "Page" }
+=> rule "component-class-suffix": "suffixes" must be an array of names
+
+{ "allowed": ["a"] }
+=> rule "no-input-rename": unknown option "allowed"
+
+{ "allowedNames": ["a"] }
+=> rule "no-output-rename": unknown option "allowedNames"
+
+{ "a": 1 }
+=> rule "no-undef-init": unknown option "a"
+
+1
+=> prefer-inject must be given its options as one object
+
+{ "allowExplicitOnPush": 1 }
+=> rule "prefer-on-push-component-change-detection": "allowExplicitOnPush" must be true or false
+
+{ "allowExplicitOnPush": true }
+=> rule "prefer-standalone": unknown option "allowExplicitOnPush"
+
+{ "useTypeChecking": true }
+=> rule "prefer-signals": "useTypeChecking" needs the types of the code, which are not read
+{ "preferInputs": true }
+=> rule "prefer-signals": unknown option "preferInputs"

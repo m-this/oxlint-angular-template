@@ -1,0 +1,20 @@
+[
+{"code":"class Test {}","options":[],"reports":[]},
+{"code":"\n    @Component()\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Directive({})\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    const options = {};\n    @Component(options)\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Directive({\n      selector: 'app-test',\n      template: 'Hello'\n    })\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Component({\n      selector: 'app-test',\n      queries: {},\n    })\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    const outputs = 'providers';\n    @Directive({\n      [outputs]: [],\n    })\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    @NgModule({\n      bootstrap: [Foo]\n    })\n    class Test {}\n    ","options":[],"reports":[]},
+{"code":"\n    @Component({\n      selector: 'foo',\n      hostDirectives: [{\n        directive: CdkMenuItem,\n        outputs: ['cdkMenuItemTriggered: triggered'],\n      }]\n    })\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n    @Component({\n      selector: 'foo',\n      'hostDirectives': [{\n        directive: CdkMenuItem,\n        outputs: ['cdkMenuItemTriggered: triggered'],\n      }]\n    })\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n    @Component({\n      selector: 'foo',\n      ['hostDirectives']: [{\n        directive: CdkMenuItem,\n        outputs: ['cdkMenuItemTriggered: triggered'],\n      }]\n    })\n    class Test {}\n  ","options":[],"reports":[]},
+{"code":"\n        @Component({\n          outputs: [\n          \n            'id: foo'\n          ],\n          \n          selector: 'app-test'\n        })\n        class Test {}\n      ","options":[],"reports":[["Use `@Output` rather than the `outputs` metadata property",32,87]]},
+{"code":"\n        @Directive({\n          outputs: [\n          \n            'id: foo'\n          ],\n          \n          selector: 'app-test'\n        })\n        class Test {}\n      ","options":[],"reports":[["Use `@Output` rather than the `outputs` metadata property",32,87]]},
+{"code":"\n        @Component({\n          outputs,\n          \n        })\n        class Test {}\n      ","options":[],"reports":[["Use `@Output` rather than the `outputs` metadata property",32,39]]},
+{"code":"\n        @Directive({\n          outputs: [],\n          \n        })\n        class Test {}\n      ","options":[],"reports":[["Use `@Output` rather than the `outputs` metadata property",32,43]]},
+{"code":"\n        const test = [];\n        @Component({\n          'outputs': test,\n          \n        })\n        class Test {}\n      ","options":[],"reports":[["Use `@Output` rather than the `outputs` metadata property",57,72]]},
+{"code":"\n        @Directive({\n          ['outputs']: undefined,\n          \n        })\n        class Test {}\n      ","options":[],"reports":[["Use `@Output` rather than the `outputs` metadata property",32,54]]},
+{"code":"\n        function outputs() {\n          return [];\n        }\n\n        @Component({\n          [`outputs`]: outputs(),\n          \n        })\n        class Test {}\n      ","options":[],"reports":[["Use `@Output` rather than the `outputs` metadata property",93,115]]}
+]

@@ -16,6 +16,7 @@ mod directive_names;
 mod elements;
 mod elements_content;
 mod eqeqeq;
+mod estree;
 mod expressions;
 #[cfg(test)]
 mod fix_tests;
@@ -61,6 +62,7 @@ mod table_scope;
 #[cfg(test)]
 mod tests;
 mod translations;
+mod typescript;
 mod use_track_by_function;
 mod valid_aria;
 mod views;
@@ -68,11 +70,63 @@ mod views;
 type Options = Map<String, Value>;
 type BuildResult = Result<Box<dyn Rule>, String>;
 
+pub(crate) use syntax_tree::Tree;
+
 pub(crate) struct RuleDefinition {
     pub(crate) name: &'static str,
+    pub(crate) plugin: Plugin,
     /// In angular-eslint's `templateRecommended`.
     pub(crate) is_recommended: bool,
     pub(crate) build: Build,
+}
+
+/// Where a rule comes from, which tells the files it is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Plugin {
+    /// `@angular-eslint/eslint-plugin-template`, and the rules of ESLint for templates only.
+    Template,
+    /// ESLint, on TypeScript code.
+    Core,
+    /// `@angular-eslint/eslint-plugin`.
+    Angular,
+    /// `@typescript-eslint/eslint-plugin`.
+    TypeScript,
+}
+
+impl Plugin {
+    /// What ESLint and oxlint write before the name of a rule in TypeScript code. Empty for a rule
+    /// that never checks it.
+    fn prefixes(self) -> &'static [&'static str] {
+        match self {
+            Self::Template => &[],
+            Self::Core => &["", "eslint/"],
+            Self::Angular => &["@angular-eslint/"],
+            Self::TypeScript => &["@typescript-eslint/", "typescript/"],
+        }
+    }
+
+    /// Whether its rules check TypeScript code, and not templates.
+    pub(crate) fn is_for_typescript(self) -> bool {
+        self != Self::Template
+    }
+}
+
+impl RuleDefinition {
+    /// Whether `written` is its name in TypeScript code.
+    pub(crate) fn is_named(&self, written: &str) -> bool {
+        let mut names = self.plugin.prefixes().iter().filter_map(|it| written.strip_prefix(it));
+        names.any(|name| name == self.name)
+    }
+
+    /// Whether a rule for templates has the same name, which is then that one without a plugin.
+    pub(crate) fn needs_plugin(&self) -> bool {
+        self.plugin.is_for_typescript() && TEMPLATE.iter().any(|it| it.name == self.name)
+    }
+}
+
+/// Every rule, those for templates first.
+pub(crate) fn all() -> impl Iterator<Item = &'static RuleDefinition> {
+    TEMPLATE.iter().chain(&typescript::ALL)
 }
 
 /// Makes a rule from what follows its severity in a configuration.
@@ -83,14 +137,16 @@ pub(crate) enum Build {
     Listed(fn(&[Value]) -> BuildResult),
 }
 
-pub(crate) const ALL: [RuleDefinition; 47] = [
+const TEMPLATE: [RuleDefinition; 47] = [
     RuleDefinition {
         name: "alt-text",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, alt_text::AltText)),
     },
     RuleDefinition {
         name: "attributes-order",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(attributes_order::AttributesOrder::new(options)?))
@@ -98,16 +154,19 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "banana-in-box",
+        plugin: Plugin::Template,
         is_recommended: true,
         build: Build::Named(|options| no_options(options, banana_in_box::BananaInBox)),
     },
     RuleDefinition {
         name: "button-has-type",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| Ok(Box::new(button_has_type::ButtonHasType::new(options)?))),
     },
     RuleDefinition {
         name: "click-events-have-key-events",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(click_events_have_key_events::ClickEventsHaveKeyEvents::new(options)?))
@@ -115,6 +174,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "conditional-complexity",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(conditional_complexity::ConditionalComplexity::new(options)?))
@@ -122,6 +182,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "cyclomatic-complexity",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(cyclomatic_complexity::CyclomaticComplexity::new(options)?))
@@ -129,6 +190,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "elements-content",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(elements_content::ElementsContent::new(options)?))
@@ -136,16 +198,19 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "eqeqeq",
+        plugin: Plugin::Template,
         is_recommended: true,
         build: Build::Named(|options| Ok(Box::new(eqeqeq::Eqeqeq::new(options)?))),
     },
     RuleDefinition {
         name: "i18n",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| Ok(Box::new(i18n::I18n::new(options)?))),
     },
     RuleDefinition {
         name: "interactive-supports-focus",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(interactive_supports_focus::InteractiveSupportsFocus::new(options)?))
@@ -153,6 +218,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "label-has-associated-control",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(label_has_associated_control::LabelHasAssociatedControl::new(options)?))
@@ -160,16 +226,19 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "max-len",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Listed(|options| Ok(Box::new(max_len::MaxLen::new(options)?))),
     },
     RuleDefinition {
         name: "max-lines",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Listed(|options| Ok(Box::new(max_lines::MaxLines::new(options)?))),
     },
     RuleDefinition {
         name: "mouse-events-have-key-events",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, mouse_events_have_key_events::MouseEventsHaveKeyEvents)
@@ -177,16 +246,19 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-any",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, no_any::NoAny)),
     },
     RuleDefinition {
         name: "no-autofocus",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, no_autofocus::NoAutofocus)),
     },
     RuleDefinition {
         name: "no-call-expression",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(no_call_expression::NoCallExpression::new(options)?))
@@ -194,6 +266,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-distracting-elements",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, no_distracting_elements::NoDistractingElements)
@@ -201,6 +274,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-duplicate-attributes",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(no_duplicate_attributes::NoDuplicateAttributes::new(options)?))
@@ -208,6 +282,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-empty-control-flow",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, no_empty_control_flow::NoEmptyControlFlow)
@@ -215,6 +290,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-inline-styles",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(no_inline_styles::NoInlineStyles::new(options)?))
@@ -222,6 +298,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-interpolation-in-attributes",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(no_interpolation_in_attributes::NoInterpolationInAttributes::new(options)?))
@@ -229,6 +306,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-multi-token-class-key",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, no_multi_token_class_key::NoMultiTokenClassKey)
@@ -236,16 +314,19 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-negated-async",
+        plugin: Plugin::Template,
         is_recommended: true,
         build: Build::Named(|options| no_options(options, no_negated_async::NoNegatedAsync)),
     },
     RuleDefinition {
         name: "no-nested-tags",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, no_nested_tags::NoNestedTags)),
     },
     RuleDefinition {
         name: "no-non-null-assertion",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, no_non_null_assertion::NoNonNullAssertion)
@@ -253,11 +334,13 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-outerhtml",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, no_outerhtml::NoOuterhtml)),
     },
     RuleDefinition {
         name: "no-positive-tabindex",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, no_positive_tabindex::NoPositiveTabindex)
@@ -265,23 +348,27 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-restricted-syntax",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Listed(|options| {
-            Ok(Box::new(no_restricted_syntax::NoRestrictedSyntax::new(options)?))
+            Ok(Box::new(no_restricted_syntax::NoRestrictedSyntax::for_templates(options)?))
         }),
     },
     RuleDefinition {
         name: "prefer-at-else",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, prefer_at_else::PreferAtElse)),
     },
     RuleDefinition {
         name: "prefer-at-empty",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, prefer_at_empty::PreferAtEmpty)),
     },
     RuleDefinition {
         name: "prefer-built-in-pipes",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(prefer_built_in_pipes::PreferBuiltInPipes::new(options)?))
@@ -289,6 +376,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "prefer-class-binding",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, prefer_class_binding::PreferClassBinding)
@@ -296,6 +384,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "prefer-contextual-for-variables",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(prefer_contextual_for_variables::PreferContextualForVariables::new(
@@ -305,11 +394,13 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "prefer-control-flow",
+        plugin: Plugin::Template,
         is_recommended: true,
         build: Build::Named(|options| no_options(options, prefer_control_flow::PreferControlFlow)),
     },
     RuleDefinition {
         name: "prefer-let-for-async-pipe",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, prefer_let_for_async_pipe::PreferLetForAsyncPipe)
@@ -317,11 +408,13 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "prefer-ngsrc",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, prefer_ngsrc::PreferNgsrc)),
     },
     RuleDefinition {
         name: "prefer-self-closing-tags",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, prefer_self_closing_tags::PreferSelfClosingTags)
@@ -329,6 +422,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "prefer-static-string-properties",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(prefer_static_string_properties::PreferStaticStringProperties::new(
@@ -338,6 +432,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "prefer-style-binding",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(prefer_style_binding::PreferStyleBinding::new(options)?))
@@ -345,6 +440,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "prefer-template-literal",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, prefer_template_literal::PreferTemplateLiteral)
@@ -352,6 +448,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "require-switch-default",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, require_switch_default::RequireSwitchDefault)
@@ -359,6 +456,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "role-has-required-aria",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, role_has_required_aria::RoleHasRequiredAria)
@@ -366,11 +464,13 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "table-scope",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, table_scope::TableScope)),
     },
     RuleDefinition {
         name: "use-track-by-function",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| {
             Ok(Box::new(use_track_by_function::UseTrackByFunction::new(options)?))
@@ -378,6 +478,7 @@ pub(crate) const ALL: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "valid-aria",
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, valid_aria::ValidAria)),
     },

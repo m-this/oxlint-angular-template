@@ -2,7 +2,7 @@
 
 > This project is independent of [oxc](https://github.com/oxc-project/oxc), and it is not an oxlint plugin. For a plugin, see [`oxlint-plugin-angular-template`](https://github.com/MerlinMoos/oxlint-plugin-angular-template), which runs angular-eslint itself inside oxlint.
 
-Lints Angular templates in Rust: `.html` files, and the inline templates of components. This is a prototype.
+Lints Angular applications in Rust: the templates, in `.html` files and inline in components, and the [TypeScript code](#typescript) with the rules oxlint does not have. This is a prototype.
 
 oxlint does not lint templates. Its JavaScript plugins cannot bring a parser for another language, and it has no plugin interface for Rust. This is therefore a separate binary to run next to oxlint. It uses oxc's parsers and prints its reports in oxlint's formats.
 
@@ -27,6 +27,8 @@ Warnings do not fail a run, except with the options of oxlint: `--deny-warnings`
 It skips hidden files, files ignored by git, `node_modules` and `.d.ts` files.
 
 ## Rules
+
+### Templates
 
 The 44 rules of angular-eslint 22.9.0 and three of ESLint 10.17.0 that work on any file, with the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
 
@@ -101,7 +103,7 @@ The accessibility rules are those of angular-eslint's `templateAccessibility` co
 }
 ```
 
-It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, `:not()`, `:has()`, and attributes: `[name]`, `[name='a']`, `[name!='a']`, `[name=/a/i]`. Anything else that ESLint takes, such as `a + b`, `:nth-child()` or `[name.length>1]`, is a configuration error. So is a kind of node that no template has, which ESLint ignores. `:has(> a > b)` means what it does in CSS, where ESLint only finds an `a` with a `b` right inside it. These are the attributes that can be tested:
+It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, `:not()`, `:has()`, and attributes: `[name]`, `[name='a']`, `[name!='a']`, `[name=/a/i]`. Anything else that ESLint takes, such as `a + b`, `:nth-child()` or `[name.length>1]`, is a configuration error; `eslint/no-restricted-syntax` takes it for [TypeScript](#typescript). So is a kind of node that no template has, which ESLint ignores. `:has(> a > b)` means what it does in CSS, where ESLint only finds an `a` with a `b` right inside it. These are the attributes that can be tested:
 
 | Node | Attributes |
 | --- | --- |
@@ -117,7 +119,63 @@ It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, 
 
 The other kinds are in `KINDS`, in `crates/oxlint_angular_template_linter/src/rules/syntax_tree.rs`. An attribute without a kind of node, as in `[value]`, is only looked for on the nodes of this table. The variables of the `@error` of a `@boundary` are not in the tree, and text under `ngNonBindable` is not split at its blocks.
 
-`oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes them. The `@angular-eslint/template/` prefix is optional.
+### TypeScript
+
+These run on the code of `.ts` files. They are rules of [`@angular-eslint/eslint-plugin`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin) 22.9.0, ESLint 10.17.0 and typescript-eslint 8.77.0 that oxlint 1.99.0 does not have, with their names, options and messages. All are off by default.
+
+| Rule | Options |
+| --- | --- |
+| `component-class-suffix` | `suffixes` |
+| `component-selector` | `type`, `prefix`, `style`, or an array of two of these |
+| `contextual-lifecycle` | |
+| `directive-class-suffix` | `suffixes` |
+| `directive-selector` | as `component-selector` |
+| `eslint/max-len` | as in ESLint |
+| `naming-convention` | as in typescript-eslint, without `types` and the `unused` modifier |
+| `no-empty-lifecycle-method` | |
+| `no-input-rename` | `allowedNames` |
+| `no-inputs-metadata-property` | |
+| `no-output-native` | |
+| `no-output-on-prefix` | |
+| `no-output-rename` | |
+| `no-outputs-metadata-property` | |
+| `eslint/no-restricted-syntax` | as in ESLint |
+| `no-undef-init` | |
+| `prefer-inject` | |
+| `prefer-on-push-component-change-detection` | `allowExplicitOnPush` |
+| `prefer-output-emitter-ref` | |
+| `prefer-output-readonly` | |
+| `prefer-signals` | as in angular-eslint, without `useTypeChecking` |
+| `prefer-standalone` | `allowExplicitStandalone` |
+| `spaced-comment` | as in ESLint |
+| `use-lifecycle-interface` | |
+| `use-pipe-transform-interface` | |
+
+The rules read one file at a time, without its types. An option that needs them, or the scopes of the code, is a configuration error: `types` and `unused` in `naming-convention`, `useTypeChecking` in `prefer-signals`.
+
+`eslint/no-restricted-syntax` reads all of [esquery](https://github.com/estools/esquery) but `!a`, on the tree typescript-eslint makes:
+
+```json
+{
+  "rules": {
+    "eslint/no-restricted-syntax": [
+      "error",
+      { "selector": "CallExpression[callee.property.name='bypassSecurityTrustHtml']", "message": "Sanitize it." },
+      "TSAsExpression > TSAsExpression.expression > TSUnknownKeyword.typeAnnotation"
+    ]
+  }
+}
+```
+
+A kind of node or an attribute that TypeScript code never has is a configuration error, which catches typing mistakes.
+
+`max-len` and `no-restricted-syntax` are the names of two rules each. Without `eslint/`, they check templates only, as in 0.2.0. With it, they check the code of `.ts` files only. Each has its own severity and options, so an ESLint configuration that has one of them for both kinds of files needs it twice here. `eslint/max-len` measures every line of a file, those of inline templates too.
+
+The tests run the test cases of the three projects and compare messages and positions with what ESLint reports. `scripts/generate-rule-cases.mjs` writes them.
+
+### Configuration
+
+`oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes the rules. The prefixes are optional: `@angular-eslint/template/` for the rules of templates, `@angular-eslint/`, `@typescript-eslint/` and `eslint/` for the others. Only `eslint/max-len` and `eslint/no-restricted-syntax` need theirs.
 
 ```json
 {
@@ -157,7 +215,22 @@ An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression,
 
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
+They also work in the `//` and `/* */` comments that Angular accepts between the attributes of a start tag, since 22.0:
+
+```html
+<button
+  // eslint-disable-next-line eqeqeq -- the API sends numbers as strings
+  [disabled]="count == 0"
+  /* eslint-disable-next-line no-call-expression */
+  [title]="label()"
+></button>
+```
+
+They cover what they do in HTML comments: `eslint-disable-next-line` the line after the comment, not the whole attribute, and `eslint-disable` everything up to an `eslint-enable`, past the end of the tag. A report on the element itself, such as that of `button-has-type`, is where its tag starts. To disable it, put `eslint-disable-line` on the line of the `<`, or an HTML comment before the tag. As in HTML comments, `eslint-disable` and `eslint-enable` work after `//` too, where ESLint only takes them in `/* */`.
+
 They work in the TypeScript comments of a component as well, for its inline template. `eslint-disable-next-line` above the `template` property, or above the `const` it names, covers the whole template. The rules need their prefix there, `@angular-eslint/template/` or `angular-template/`: `eqeqeq` alone is the rule for TypeScript code.
+
+The rules for TypeScript code go by the names ESLint has for them, such as `max-len`, `@angular-eslint/prefer-inject` or `@typescript-eslint/naming-convention`. When both `max-len` rules are on, `max-len` in such a comment covers both.
 
 `--report-unused-disable-directives` warns about the comments that disable nothing, as `unused-disable-directive`. `--report-unused-disable-directives-severity` takes `off`, `warn` or `error` instead. A name that is not of a rule here counts as unused in a template. In TypeScript comments, only the names with a prefix are looked at. A template with a `syntax` or `unchecked` report is left out, since a comment may be there for what was not checked.
 
@@ -190,7 +263,7 @@ This assumes that a value is whole: one that opens a comment or a quote closed b
 
 ## Fixes
 
-`--fix` writes the fixes that keep the meaning of a template, `--fix-suggestions` the changes that may not. Both report what is left. The split is angular-eslint's:
+`--fix` writes the fixes that keep the meaning of the code, `--fix-suggestions` the changes that may not. Both report what is left. The split is angular-eslint's:
 
 | Rule | `--fix` | `--fix-suggestions` |
 | --- | --- | --- |
@@ -201,6 +274,10 @@ This assumes that a value is whole: one that opens a comment or a quote closed b
 | `prefer-at-else` | yes | |
 | `prefer-contextual-for-variables` | yes | |
 | `prefer-static-string-properties` | yes | |
+| `no-undef-init` | yes, except next to a comment | |
+| `prefer-output-readonly` | | yes |
+| `prefer-signals` | the missing `readonly` | |
+| `spaced-comment` | yes | |
 
 What a comment disables is not fixed either.
 
@@ -220,6 +297,7 @@ No fix is made, unlike in angular-eslint, when it would:
 
 ## What is missing
 
+- The options of rules for TypeScript that need types or scopes, listed [above](#typescript).
 - The fixes and suggestions angular-eslint has for `attributes-order`, `i18n`, `no-any`, `no-autofocus`, `no-distracting-elements`, `no-duplicate-attributes`, `no-multi-token-class-key`, `no-outerhtml`, `no-positive-tabindex`, `prefer-at-empty`, `prefer-ngsrc`, `prefer-self-closing-tags`, `prefer-style-binding`, `prefer-template-literal`, `role-has-required-aria`, `table-scope` and `valid-aria`.
 - Editor integration.
 - Configuration files in nested directories.
@@ -247,6 +325,8 @@ Four rules find a little less than angular-eslint's:
 
 ## Speed
 
+### Templates
+
 On 1,792 small templates (145 kB in total), with the same five rules, three runs each:
 
 | | Time |
@@ -256,6 +336,18 @@ On 1,792 small templates (145 kB in total), with the same five rules, three runs
 | This binary, 1 thread | 19 to 20 ms |
 
 The rules are `banana-in-box`, `button-has-type`, `eqeqeq`, `no-negated-async` and `prefer-control-flow`. Times are for the whole process, so ESLint's include the start of Node.js 26.15.0 and the loading of its plugins, which weigh a lot on files this small. Measured on an Intel Core i7-1355U under WSL 2, with a release build by Rust 1.100.1.
+
+### TypeScript code
+
+On the 2,362 `.ts` files of [angular/components](https://github.com/angular/components) (329,000 lines), with all the rules for TypeScript on, five runs on a machine with other work:
+
+| | Time |
+| --- | --- |
+| ESLint 10.17.0, one run | 25.4 s |
+| This binary, 10 threads | 0.9 to 1.3 s |
+| This binary, 1 thread | 2.9 to 5.1 s |
+
+ESLint's time leaves out its start. This binary's includes the 698 `.html` files.
 
 ## How it works
 
@@ -271,8 +363,10 @@ Another parser, for expressions only, follows the lexer and the parser of `@angu
 
 Files over 4 MiB, expressions over 16 KiB and brackets nested more than 256 levels deep are refused. Those limits bound the recursion of the parsers.
 
-A rule is a type that implements `Rule`, listed in `crates/oxlint_angular_template_linter/src/rules/mod.rs`. One that looks at nothing but a start tag or an expression says so with `is_local`, and then runs on inline templates with unknown values too.
+The rules for TypeScript code run on the ESTree that `oxc_parser` writes for typescript-eslint. It is read once per file, and only when a rule asks for it.
+
+A rule is a type that implements `Rule`, listed in `crates/oxlint_angular_template_linter/src/rules/mod.rs` or, for TypeScript code only, in `rules/typescript.rs`. One that looks at nothing but a start tag or an expression says so with `is_local`, and then runs on inline templates with unknown values too.
 
 ## License
 
-Apache-2.0. The rules are modelled on angular-eslint, which is under the MIT license: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Apache-2.0. The rules are modelled on angular-eslint, ESLint and typescript-eslint, and tested with their test cases. They are under the MIT license: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

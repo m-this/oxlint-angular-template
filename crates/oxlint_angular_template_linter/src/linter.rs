@@ -1,12 +1,12 @@
-use std::path::Path;
+use std::{cell::OnceCell, path::Path};
 
 use oxlint_angular_template_syntax::{
-    Allocator, InlineTemplate, Span, SyntaxError, Template, component_file,
+    Allocator, ComponentFile, InlineTemplate, Span, SyntaxError, Template, component_file,
 };
 
 use crate::{
-    Config, Context, Diagnostic, Edit, Fix, Remedy, Severity, Suggestion, compiler,
-    config::ConfiguredRule, suppression,
+    Config, Context, Diagnostic, Edit, Fix, Remedy, Severity, Suggestion, TypeScriptContext,
+    compiler, config::ConfiguredRule, suppression,
 };
 
 /// Reported when a file or a template could not be parsed, or the compiler refuses it.
@@ -57,7 +57,7 @@ impl Linter {
         lint(&self.config.rules_for(path), Some(&file_name), source, &[], unused)
     }
 
-    /// Lints the templates written in the components of a TypeScript file.
+    /// Lints a TypeScript file, and the templates written in its components.
     #[must_use]
     pub fn lint_component(&self, source: &str) -> Vec<Diagnostic> {
         self.lint_component_at(Path::new(""), source)
@@ -66,18 +66,43 @@ impl Linter {
     /// Like [`Linter::lint_component`], with the rules the configuration has for its path.
     #[must_use]
     pub fn lint_component_at(&self, path: &Path, source: &str) -> Vec<Diagnostic> {
-        let file = match component_file(source) {
+        let rules = self.config.rules_for(path);
+        let is_code_checked = rules.iter().any(|it| it.plugin.is_for_typescript());
+        if !is_code_checked && !source.contains("Component") {
+            return Vec::new();
+        }
+        let allocator = Allocator::default();
+        let file = match component_file(&allocator, source) {
             Ok(file) => file,
             Err(error) => return vec![syntax_diagnostic(&error)],
         };
-        let rules = self.config.rules_for(path);
         let unused = self.config.options.unused_directives;
         let templates = file.templates.iter();
         let mut diagnostics =
             templates.flat_map(|it| lint_inline_template(&rules, it, unused)).collect::<Vec<_>>();
+        lint_typescript(&rules, source, &file, &mut diagnostics);
         diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
-        suppression::apply_component(source, &file, &mut diagnostics, unused);
+        suppression::apply_component(source, &file, &rules, &mut diagnostics, unused);
         diagnostics
+    }
+}
+
+fn lint_typescript(
+    rules: &[&ConfiguredRule],
+    source: &str,
+    file: &ComponentFile<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let tree = OnceCell::new();
+    for configured in rules.iter().filter(|it| it.plugin.is_for_typescript()) {
+        configured.rule.check_typescript(&mut TypeScriptContext {
+            source,
+            file,
+            tree: &tree,
+            rule: configured.name,
+            severity: configured.severity,
+            diagnostics,
+        });
     }
 }
 
@@ -102,7 +127,8 @@ fn lint(
         Err(_) => return Vec::new(),
     };
     let mut diagnostics = Vec::new();
-    for configured in rules.iter().filter(|it| holes.is_empty() || it.rule.is_local()) {
+    let rules = rules.iter().filter(|it| !it.plugin.is_for_typescript());
+    for configured in rules.filter(|it| holes.is_empty() || it.rule.is_local()) {
         let mut context = Context {
             template: &template,
             file_name,

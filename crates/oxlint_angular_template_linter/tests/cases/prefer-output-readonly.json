@@ -1,0 +1,18 @@
+[
+{"code":"\n    class Test {\n      testEmitter = new EventEmitter<string>();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      @Output() readonly testEmitter = new EventEmitter<string>();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      testEmitter: NotOutputEmitterRef<string>;\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      readonly testEmitter: OutputEmitterRef<string>;\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      testEmitter = notOutput();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      readonly testEmitter = output();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      testEmitter = notOutput<string>();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      readonly testEmitter = output<string>();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      readonly testEmitter: OutputRef<string>;\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      readonly testEmitter = outputFromObservable(testObservable);\n    }\n    ","options":[],"reports":[]},
+{"code":"\n        class Test {\n          @Output() testEmitter = new EventEmitter<string>();\n                    \n        }\n      ","options":[],"reports":[["Prefer to declare `@Output` as `readonly` since they are not supposed to be reassigned",42,53]]},
+{"code":"\n        class Test {\n          testEmitter: OutputEmitterRef<string>;\n          \n        }\n      ","options":[],"reports":[["Prefer to declare `OutputEmitterRef` as `readonly` since they are not supposed to be reassigned",32,43]]},
+{"code":"\n        class Test {\n          testEmitter = output();\n          \n        }\n      ","options":[],"reports":[["Prefer to declare `OutputEmitterRef` as `readonly` since they are not supposed to be reassigned",32,43]]},
+{"code":"\n        class Test {\n          testEmitter = output<string>();\n          \n        }\n      ","options":[],"reports":[["Prefer to declare `OutputEmitterRef` as `readonly` since they are not supposed to be reassigned",32,43]]},
+{"code":"\n        class Test {\n          testEmitter: OutputRef<string>;\n          \n        }\n      ","options":[],"reports":[["Prefer to declare `OutputRef` as `readonly` since they are not supposed to be reassigned",32,43]]},
+{"code":"\n        class Test {\n          testEmitter = outputFromObservable(testObservable);\n          \n        }\n      ","options":[],"reports":[["Prefer to declare `OutputRef` as `readonly` since they are not supposed to be reassigned",32,43]]}
+]

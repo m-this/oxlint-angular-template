@@ -15,7 +15,7 @@ use arguments::{Arguments, Command};
 use error::CliError;
 
 const HELP: &str = "\
-Lints Angular templates: .html files, and the inline templates of components.
+Lints Angular templates, in .html files and inline in components, and TypeScript code.
 
 Usage: oxlint-angular-template [OPTIONS] [PATH]...
 
@@ -25,7 +25,7 @@ Arguments:
 Options:
   -c, --config <FILE>    Configuration [default: oxlint-angular-template.json, when it exists]
   -f, --format <FORMAT>  default, json or unix
-      --fix              Make the fixes that keep the meaning of the templates
+      --fix              Make the fixes that keep the meaning of the code
       --fix-suggestions  Make the changes suggested for diagnostics that have only one
       --deny-warnings    Fail when there are warnings
       --max-warnings <N> Fail when there are more warnings
@@ -37,7 +37,7 @@ Options:
   -h, --help             Print this help
   -V, --version          Print the version
 
-Exit status: 0 without errors, 1 with errors in templates or too many warnings, 2 when the run
+Exit status: 0 without errors, 1 with errors in the code or too many warnings, 2 when the run
 failed.
 ";
 

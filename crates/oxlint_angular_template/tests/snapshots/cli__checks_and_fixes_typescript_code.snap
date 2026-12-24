@@ -1,0 +1,8 @@
+---
+source: crates/oxlint_angular_template/tests/cli.rs
+expression: stdout(&output)
+---
+a.ts:2:5: Variable name `a_b` must match one of the following formats: camelCase, UPPER_CASE [Error/angular-template(naming-convention)]
+b.html:1:1: Using 'Program' is not allowed. [Error/angular-template(no-restricted-syntax)]
+
+2 problems

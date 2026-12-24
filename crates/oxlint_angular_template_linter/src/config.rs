@@ -11,13 +11,15 @@ use thiserror::Error;
 
 use crate::{
     Rule, Severity,
-    rules::{self, Build, RuleDefinition},
+    rules::{self, Build, Plugin, RuleDefinition},
 };
 
 mod paths;
 
-/// Prefixes a rule name may be written with, ESLint's first.
-const RULE_PREFIXES: [&str; 2] = ["@angular-eslint/template/", "angular-template/"];
+/// Prefixes a rule for templates may be written with, ESLint's first.
+const RULE_PREFIXES: [&str; 2] = ["@angular-eslint/template/", REPORTED_PREFIX];
+/// What reports say of every rule, wherever it comes from.
+const REPORTED_PREFIX: &str = "angular-template/";
 /// How many configurations an `extends` chain may have below the first one.
 const EXTENDS_DEPTH_MAX: usize = 16;
 /// How many times a configuration may be read through `extends`, since two files may share a base.
@@ -56,7 +58,7 @@ pub enum ConfigError {
 pub struct Config {
     /// The directory of the configuration file, which its patterns are relative to.
     root: PathBuf,
-    /// One per rule of [`rules::ALL`], `None` when it is off.
+    /// One per rule of [`rules::all`], `None` when it is off.
     rules: Vec<Option<ConfiguredRule>>,
     overrides: Vec<Override>,
     ignored: Gitignore,
@@ -77,11 +79,12 @@ pub struct LinterOptions {
 #[derive(Debug)]
 pub(crate) struct ConfiguredRule {
     pub(crate) name: &'static str,
+    pub(crate) plugin: Plugin,
     pub(crate) severity: Severity,
     pub(crate) rule: Box<dyn Rule>,
 }
 
-/// A rule's position in [`rules::ALL`] and what to set it to.
+/// A rule's position in [`rules::all`] and what to set it to.
 type RuleSetting = (usize, Option<ConfiguredRule>);
 
 #[derive(Debug)]
@@ -179,10 +182,8 @@ impl Config {
         let directory = path.parent().unwrap_or(Path::new(""));
         let root = paths::absolute(directory);
 
-        let mut rules = Vec::with_capacity(rules::ALL.len());
-        for definition in &rules::ALL {
-            rules.push(configure(definition, None)?);
-        }
+        let mut rules =
+            rules::all().map(|it| configure(it, None)).collect::<Result<Vec<_>, _>>()?;
         // As in oxlint, the patterns of an extended configuration are not inherited.
         let ignore_patterns = loading.layers.last().map(|layer| layer.ignore_patterns.as_slice());
         let ignored = paths::ignore_matcher(&root, ignore_patterns.unwrap_or_default())?;
@@ -270,13 +271,13 @@ fn rule_settings(value: Option<Value>) -> Result<Vec<RuleSetting>, ConfigError> 
         Some(_) => return Err(shape("\"rules\"", "an object")),
     };
     for name in settings.keys() {
-        if rules::ALL.iter().all(|definition| definition.name != rule_name(name)) {
+        if !rules::all().any(|definition| is_name_of(definition, name)) {
             return Err(ConfigError::UnknownRule(name.clone()));
         }
     }
     let mut rules = Vec::new();
-    for (index, definition) in rules::ALL.iter().enumerate() {
-        let setting = settings.iter().find(|(name, _)| rule_name(name) == definition.name);
+    for (index, definition) in rules::all().enumerate() {
+        let setting = settings.iter().find(|(name, _)| is_name_of(definition, name));
         if let Some((_, setting)) = setting {
             rules.push((index, configure(definition, Some(setting))?));
         }
@@ -374,6 +375,9 @@ fn configure(
         None => definition.is_recommended.then_some(Severity::Error),
         Some(level) => severity(definition.name, level)?,
     };
+    if severity.is_none() && options.is_empty() {
+        return Ok(None);
+    }
     let rule = match (&definition.build, options) {
         (Build::Listed(build), options) => build(options),
         (Build::Named(build), []) => build(&Map::new()),
@@ -383,7 +387,8 @@ fn configure(
         }
     };
     let rule = rule.map_err(|problem| ConfigError::Options { rule: definition.name, problem })?;
-    Ok(severity.map(|severity| ConfiguredRule { name: definition.name, severity, rule }))
+    let RuleDefinition { name, plugin, .. } = *definition;
+    Ok(severity.map(|severity| ConfiguredRule { name, plugin, severity, rule }))
 }
 
 fn severity(at: &str, level: &Value) -> Result<Option<Severity>, ConfigError> {
@@ -414,7 +419,18 @@ impl Level {
     }
 }
 
-/// A rule's name without its plugin.
+/// Whether a configuration may name a rule so: without its plugin, or as ESLint does.
+fn is_name_of(definition: &RuleDefinition, name: &str) -> bool {
+    if definition.needs_plugin() {
+        return name != definition.name && definition.is_named(name);
+    }
+    name == definition.name
+        || name.strip_prefix(REPORTED_PREFIX) == Some(definition.name)
+        || definition.is_named(name)
+        || (definition.plugin == Plugin::Template && rule_name(name) == definition.name)
+}
+
+/// The name of a rule for templates without its plugin.
 pub(crate) fn rule_name(name: &str) -> &str {
     RULE_PREFIXES.iter().find_map(|prefix| name.strip_prefix(prefix)).unwrap_or(name)
 }
