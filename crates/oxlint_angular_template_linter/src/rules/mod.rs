@@ -15,6 +15,7 @@ mod no_duplicate_attributes;
 mod no_empty_control_flow;
 mod no_inline_styles;
 mod no_interpolation_in_attributes;
+mod no_multi_token_class_key;
 mod no_negated_async;
 mod no_nested_tags;
 mod no_non_null_assertion;
@@ -45,7 +46,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 29] = [
+pub(crate) const ALL: [RuleDefinition; 30] = [
     RuleDefinition {
         name: "banana-in-box",
         is_recommended: true,
@@ -104,6 +105,11 @@ pub(crate) const ALL: [RuleDefinition; 29] = [
         build: |options| {
             Ok(Box::new(no_interpolation_in_attributes::NoInterpolationInAttributes::new(options)?))
         },
+    },
+    RuleDefinition {
+        name: "no-multi-token-class-key",
+        is_recommended: false,
+        build: |options| no_options(options, no_multi_token_class_key::NoMultiTokenClassKey),
     },
     RuleDefinition {
         name: "no-negated-async",

@@ -1,0 +1,259 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_multi_token_class_key_tests.rs
+expression: "invalid(&only(\"no-multi-token-class-key\", \"\"), INVALID_DEFAULT)"
+---
+<div [class]="{ 'text-x dark:text-y': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'text-x dark:text-y'`
+
+<div [class]='{ "a b c": isOpen() && !disabled }'></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `"a b c"`
+
+<div [class]="{ ' a  b ': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `' a  b '`
+
+<div [class]="({ 'a b': cond })"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ 'a b': x, ok: y, 'c d': z }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'c d'`
+
+<div [class]="wide() ? { 'a b': x } : { 'c d': y }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'c d'`
+
+<div [class]="override ?? { 'a b': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ 'a b': x } || fallback"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="isOpen() && { 'a b': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div bind-class="{ 'a b': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ 'a	b': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. A key that contains a tab or newline is passed to `classList.add`, which throws an `InvalidCharacterError` at runtime."
+  at `'a	b'`
+
+<div [class]="{ 'a\nb': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. A key that contains a tab or newline is passed to `classList.add`, which throws an `InvalidCharacterError` at runtime."
+  at `'a\nb'`
+
+<div [class]="{ '\t': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. A key that contains a tab or newline is passed to `classList.add`, which throws an `InvalidCharacterError` at runtime."
+  at `'\t'`
+
+<div [class]="{ 'a	b c': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a	b c'`
+
+<div [class]="{ 'content-[\'x\'] block': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'content-[\'x\'] block'`
+
+<div [class]="{ 'a b': isOpen() &amp;&amp; !disabled }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ &quot;a b&quot;: cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `&quot;a b&quot;`
+
+<div [class]="{ 'x': a &amp;&amp; b, 'c d': e }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'c d'`
+
+<div [class]="{ 'text-white bold': a, 'text-white': highContrast() }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'text-white bold'`
+
+<div [class]="{ 'text-white': highContrast(), 'text-white bold': a }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'text-white bold'`
+
+<div [class]="{ 'a': y, ...{ 'a b': x } }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="cond ? { 'a b': x } : { 'a': y }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ 'a b': x }!"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ active: y, ...({ 'a b': x }) }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="fallback || { 'a b': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ 'a\u0022b c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a\u0022b c'`
+
+<div [class]='{ "a\u0027b c": cond }'></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `"a\u0027b c"`
+
+<div [class]='{ "a\u0022b c": cond }'></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `"a\u0022b c"`
+
+<div [class]="{ 'a\u0026copy; b': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a\u0026copy; b'`
+
+<div [class]="{ 'a\u0000b c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a\u0000b c'`
+
+<div [class]="{ 'a\u007B\u007Bb c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a\u007B\u007Bb c'`
+
+<div [class]="{ 'a b': x === '{{' }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ '[&>*]:p-2 flex': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'[&>*]:p-2 flex'`
+
+<div [class]="{ ...(flag ? { a: true } : {}), 'a b': false }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag && { a: true }), 'a b': false }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...base, 'a b': false }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag || base), 'a b': false }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...'ab', 'a b': false }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag ? { c: y } : null), ...(base && { d: z }), 'a b': x }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag ? { 'a b': x } : {}) }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag && { 'a b': x }) }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag ? null : { 'a b': x }!) }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag ? { 'a b': x } : { a: y }) }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag ? { 'a b': x } : { 'a b': y }) }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ ...(flag ? { 'a b': x } : {}), 'a b': y }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ '__proto__ c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'__proto__ c'`
+
+<div [class]="{ 'a a': next() }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a a'`
+
+<div [class]="{ 'a b c a': isActive() }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b c a'`
+
+<div [class]="{ 'a b': (state$ | async)?.active }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ 'a a': active$ | async }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a a'`
+
+<div [class]="{ 'a\u0062 c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a\u0062 c'`
+
+<div [class]="{ 'a\u0026frac12; b': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a\u0026frac12; b'`
+
+<div [class]="{ 'a`b c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a`b c'`
+
+<div [class]="{ 'a${b} c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a${b} c'`
+
+<div [class]="{ 'a<b c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a<b c'`
+
+<div [class]="{ 'a&b c': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a&b c'`
+
+<div [class]="{ 'md:flex w-1/2 !mt-0 hover:bg-[#fff] [&>*]:p-2 a&-b': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'md:flex w-1/2 !mt-0 hover:bg-[#fff] [&>*]:p-2 a&-b'`
+
+<div [class]="{ ...{ 'a b': true }, 'a b': false }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div [class]="{ 'a b': x, 'a b': y }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<div *ngIf="show" [class]="{ 'a b': cond }"></div>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
+
+<ng-template><span [class]="{ 'a b': cond }"></span></ng-template>
+no-multi-token-class-key "Object keys in a `[class]` binding are single class names. Angular silently drops a key that contains a space, so none of its classes are applied."
+  at `'a b'`
