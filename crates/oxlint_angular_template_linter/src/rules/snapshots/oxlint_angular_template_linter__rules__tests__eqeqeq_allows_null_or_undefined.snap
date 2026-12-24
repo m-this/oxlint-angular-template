@@ -1,0 +1,11 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config, &[\"{{ a == null || a == 0 }}\", \"{{ a == 'null' }}\"])"
+---
+{{ a == null || a == 0 }}
+eqeqeq "Expected `===` but received `==`"
+  at `a == 0`
+
+{{ a == 'null' }}
+eqeqeq "Expected `===` but received `==`"
+  at `a == 'null'`

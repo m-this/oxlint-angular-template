@@ -1,0 +1,61 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[\"{{ a == b }}\", r#\"<p [hidden]=\"a != null && (b | json) == 'x'\"></p>\"#,\nr#\"<p (click)=\"open = kind == 1; close()\"></p>\"#,\nr#\"<p *ngIf=\"a == 1; else other\"></p>\"#,\nr#\"<p title=\"Hi {{ a == b ? 'x' : 'y' }}\"></p>\"#,\nr#\"<p [title]=\"a &amp;&amp; b == &quot;c&quot;\"></p>\"#,\n\"@if (a == 1) {} @else if (b != 2) {}\",\n\"@for (item of items; track item.id == 1) {}\",\n\"@switch (a == b) { @case (c == d) {} }\", \"@let same = a == b;\",\n\"@defer (when a == b) {}\", \"{{ value | slice:0:(max == 1 ? 1 : 2) }}\",\n\"{{ a ? b : c == d | date:'short' }}\",],)"
+---
+{{ a == b }}
+eqeqeq "Expected `===` but received `==`"
+  at `a == b`
+
+<p [hidden]="a != null && (b | json) == 'x'"></p>
+eqeqeq "Expected `!==` but received `!=`"
+  at `a != null`
+eqeqeq "Expected `===` but received `==`"
+  at `(b | json) == 'x'`
+
+<p (click)="open = kind == 1; close()"></p>
+eqeqeq "Expected `===` but received `==`"
+  at `kind == 1`
+
+<p *ngIf="a == 1; else other"></p>
+eqeqeq "Expected `===` but received `==`"
+  at `a == 1`
+
+<p title="Hi {{ a == b ? 'x' : 'y' }}"></p>
+eqeqeq "Expected `===` but received `==`"
+  at `a == b`
+
+<p [title]="a &amp;&amp; b == &quot;c&quot;"></p>
+eqeqeq "Expected `===` but received `==`"
+  at `b == &quot;c&quot;`
+
+@if (a == 1) {} @else if (b != 2) {}
+eqeqeq "Expected `===` but received `==`"
+  at `a == 1`
+eqeqeq "Expected `!==` but received `!=`"
+  at `b != 2`
+
+@for (item of items; track item.id == 1) {}
+eqeqeq "Expected `===` but received `==`"
+  at `item.id == 1`
+
+@switch (a == b) { @case (c == d) {} }
+eqeqeq "Expected `===` but received `==`"
+  at `a == b`
+eqeqeq "Expected `===` but received `==`"
+  at `c == d`
+
+@let same = a == b;
+eqeqeq "Expected `===` but received `==`"
+  at `a == b`
+
+@defer (when a == b) {}
+eqeqeq "Expected `===` but received `==`"
+  at `a == b`
+
+{{ value | slice:0:(max == 1 ? 1 : 2) }}
+eqeqeq "Expected `===` but received `==`"
+  at `max == 1`
+
+{{ a ? b : c == d | date:'short' }}
+eqeqeq "Expected `===` but received `==`"
+  at `c == d`

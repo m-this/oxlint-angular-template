@@ -1,0 +1,13 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[r#\"<input ([ngModel])=\"name\">\"#,\nr#\"@if (open) { <app-field ([value])=\"value\" ([error])=\"error\" /> }\"#,],)"
+---
+<input ([ngModel])="name">
+banana-in-box "Invalid binding syntax. Use [(expr)] instead"
+  at `([ngModel])="name"`
+
+@if (open) { <app-field ([value])="value" ([error])="error" /> }
+banana-in-box "Invalid binding syntax. Use [(expr)] instead"
+  at `([value])="value"`
+banana-in-box "Invalid binding syntax. Use [(expr)] instead"
+  at `([error])="error"`

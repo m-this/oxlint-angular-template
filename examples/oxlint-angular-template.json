@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "@angular-eslint/template/button-has-type": "error"
+  }
+}

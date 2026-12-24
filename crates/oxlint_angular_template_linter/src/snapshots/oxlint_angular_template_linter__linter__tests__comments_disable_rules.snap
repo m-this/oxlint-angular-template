@@ -1,0 +1,41 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "reports.join(\"\\n\")"
+---
+<!-- eslint-disable-next-line -->
+{{ a == b }}
+{{ c == d }}
+=> Error eqeqeq at `c == d`
+
+<!-- eslint-disable-next-line @angular-eslint/template/eqeqeq -- why -->
+{{ a == !(b | async) }}
+=> Error no-negated-async at `!(b | async)`
+
+<!-- oxlint-disable-next-line no-negated-async, banana-in-box -->
+{{ a == b }}
+=> Error eqeqeq at `a == b`
+
+{{ a == b }} <!-- eslint-disable-line eqeqeq -->
+{{ c == d }}
+=> Error eqeqeq at `c == d`
+
+{{ a == b }}
+<!-- eslint-disable -->
+{{ c == d }}
+<!-- eslint-enable -->
+{{ e == f }}
+=> Error eqeqeq at `a == b`
+Error eqeqeq at `e == f`
+
+<!-- eslint-disable -->
+<!-- eslint-enable eqeqeq -->
+{{ a == !(b | async) }}
+=> Error eqeqeq at `a == !(b | async)`
+
+<!-- eslint-disable eqeqeq -->
+{{ a == !(b | async) }}
+=> Error no-negated-async at `!(b | async)`
+
+<!-- a comment about eslint-disable -->
+{{ a == b }}
+=> Error eqeqeq at `a == b`

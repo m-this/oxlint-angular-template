@@ -1,0 +1,11 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[r#\"<img src=\"{{ photo }}\">\"#, r#\"<img src=\"{{ base }}{{ path }}\">\"#],)"
+---
+<img src="{{ photo }}">
+no-interpolation-in-attributes "Use property binding [attribute]=\"value\" instead of interpolation {{ value }} for an attribute."
+  at `{{ photo }}`
+
+<img src="{{ base }}{{ path }}">
+no-interpolation-in-attributes "Use property binding [attribute]=\"value\" instead of interpolation {{ value }} for an attribute."
+  at `{{ base }}{{ path }}`

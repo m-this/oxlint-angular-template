@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[\"@switch (kind) { @case (1) { a } @case (2) { b } }\", \"@switch (kind) {}\",\n\"@switch (a) { @case (1) { @switch (b) { @default { c } } } }\",],)"
+---
+@switch (kind) { @case (1) { a } @case (2) { b } }
+require-switch-default "Switch should have a default block. Add `@default { ... }`, or `@default never` to enforce a compile-time exhaustive switch."
+  at `@switch`
+
+@switch (kind) {}
+require-switch-default "Switch should have a default block. Add `@default { ... }`, or `@default never` to enforce a compile-time exhaustive switch."
+  at `@switch`
+
+@switch (a) { @case (1) { @switch (b) { @default { c } } } }
+require-switch-default "Switch should have a default block. Add `@default { ... }`, or `@default never` to enforce a compile-time exhaustive switch."
+  at `@switch`

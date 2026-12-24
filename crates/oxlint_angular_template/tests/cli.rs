@@ -1,0 +1,87 @@
+#![expect(clippy::unwrap_used, reason = "helpers of tests are not covered by clippy.toml")]
+
+use std::{
+    path::Path,
+    process::{Command, Output},
+};
+
+fn run(directory: &Path, arguments: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_oxlint-angular-template"))
+        .args(arguments)
+        .current_dir(directory)
+        .env("NO_COLOR", "1")
+        .output()
+        .unwrap()
+}
+
+fn examples() -> &'static Path {
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples"))
+}
+
+fn stdout(output: &Output) -> String {
+    String::from_utf8(output.stdout.clone()).unwrap()
+}
+
+/// An empty directory of its own for a test.
+fn directory(name: &str) -> std::path::PathBuf {
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    if path.exists() {
+        std::fs::remove_dir_all(&path).unwrap();
+    }
+    std::fs::create_dir_all(&path).unwrap();
+    path
+}
+
+#[test]
+fn reports_the_examples() {
+    let output = run(examples(), &["--format", "unix"]);
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output));
+}
+
+#[test]
+fn draws_the_source_by_default() {
+    let output = run(examples(), &["--threads", "1", "counter.component.ts"]);
+    assert_eq!(output.status.code(), Some(1));
+    let report = stdout(&output);
+    let (report, timing) = report.split_once("Finished in ").unwrap();
+    assert!(timing.ends_with("ms on 1 file with 5 rules using 1 thread.\n"), "{timing}");
+    insta::assert_snapshot!(report);
+}
+
+#[test]
+fn prints_json() {
+    let output = run(examples(), &["--format", "json", "counter.component.ts"]);
+    let report = stdout(&output);
+    let (diagnostics, _) = report.split_once("\"start_time\"").unwrap();
+    insta::assert_snapshot!(diagnostics);
+}
+
+#[test]
+fn succeeds_without_errors() {
+    let output = run(examples(), &["weather.html"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+}
+
+#[test]
+fn fails_with_status_2_when_it_cannot_run() {
+    for arguments in [&["missing.html"][..], &["--config", "missing.json"], &["--unknown"]] {
+        let output = run(examples(), arguments);
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}");
+        assert_eq!(stdout(&output), "");
+        assert!(output.stderr.starts_with(b"oxlint-angular-template: "), "{arguments:?}");
+    }
+}
+
+#[test]
+fn skips_dependencies_and_declarations() {
+    let directory = directory("skipped");
+    let template = "{{ a == b }}";
+    std::fs::create_dir_all(directory.join("node_modules/dependency")).unwrap();
+    std::fs::write(directory.join("node_modules/dependency/a.html"), template).unwrap();
+    std::fs::write(directory.join("b.d.ts"), "@Component({ template: '{{ a == b }}' })").unwrap();
+    std::fs::write(directory.join("c.html"), template).unwrap();
+    let report = stdout(&run(&directory, &["-f", "unix"]));
+    assert!(report.starts_with("c.html:1:4: "), "{report}");
+    assert!(report.ends_with("\n1 problem\n"), "{report}");
+}

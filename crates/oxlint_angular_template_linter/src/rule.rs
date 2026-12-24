@@ -1,0 +1,40 @@
+use std::fmt::Debug;
+
+use oxlint_angular_template_syntax::{Code, Span, Template, ast::Element};
+
+use crate::{Diagnostic, Severity};
+
+/// A lint rule, called on each part of a template it has a hook for.
+pub trait Rule: Debug + Send + Sync {
+    fn check_template(&self, _context: &mut Context<'_, '_>) {}
+
+    fn check_element<'a>(&self, _element: &Element<'a>, _context: &mut Context<'_, 'a>) {}
+
+    fn check_code<'a>(&self, _code: &Code<'a>, _context: &mut Context<'_, 'a>) {}
+}
+
+/// The template a rule checks, and where it reports.
+#[derive(Debug)]
+pub struct Context<'t, 'a> {
+    pub template: &'t Template<'a>,
+    pub(crate) rule: &'static str,
+    pub(crate) severity: Severity,
+    pub(crate) diagnostics: &'t mut Vec<Diagnostic>,
+}
+
+impl<'a> Context<'_, 'a> {
+    #[must_use]
+    pub fn text(&self, span: Span) -> &'a str {
+        span.slice(self.template.source)
+    }
+
+    pub fn report(&mut self, span: Span, message: impl Into<String>, help: &'static str) {
+        self.diagnostics.push(Diagnostic {
+            rule: self.rule,
+            severity: self.severity,
+            message: message.into(),
+            help: Some(help),
+            span,
+        });
+    }
+}

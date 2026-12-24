@@ -1,0 +1,79 @@
+use oxc_ast::ast::{Expression, UnaryExpression, UnaryOperator};
+use oxc_ast_visit::{Visit, walk};
+use oxc_span::GetSpan;
+use oxlint_angular_template_syntax::{Code, Pipeline, Span};
+
+use crate::{Context, Rule};
+
+/// `!(a | async)` and `!a | async`: `async` gives `null` until the first value.
+#[derive(Debug)]
+pub(crate) struct NoNegatedAsync;
+
+impl Rule for NoNegatedAsync {
+    fn check_code<'a>(&self, code: &Code<'a>, context: &mut Context<'_, 'a>) {
+        if code.pipelines.iter().all(|pipeline| pipeline.pipes.iter().all(|it| it.name != "async"))
+        {
+            return;
+        }
+        let mut finder = NegationFinder { negations: Vec::new() };
+        finder.visit_expression(code.expression());
+        for negation in finder.negations {
+            let whole = code.source_span(negation.whole);
+            let operand = code.source_span(negation.operand);
+            for pipeline in &code.pipelines {
+                if !negation.is_negated_again && is_async_result(pipeline, operand) {
+                    context.report(
+                        whole,
+                        "Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead",
+                        "The async pipe gives `null` until the first value, which `!` turns into `true`",
+                    );
+                }
+                if pipeline.operand == whole
+                    && let Some(first) = pipeline.pipes.first()
+                    && first.name == "async"
+                {
+                    context.report(
+                        Span::new(whole.start, first.span.end),
+                        "Values used with the async pipe should not be negated.",
+                        "`!` applies before the pipe: it negates the observable, not its value",
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// `operand` is `(… | async)`.
+fn is_async_result(pipeline: &Pipeline, operand: Span) -> bool {
+    pipeline.parentheses == Some(operand)
+        && pipeline.pipes.last().is_some_and(|pipe| pipe.name == "async")
+}
+
+struct Negation {
+    whole: oxc_span::Span,
+    operand: oxc_span::Span,
+    /// `!!a`, a conversion to a boolean.
+    is_negated_again: bool,
+}
+
+struct NegationFinder {
+    negations: Vec<Negation>,
+}
+
+impl<'a> Visit<'a> for NegationFinder {
+    fn visit_unary_expression(&mut self, unary: &UnaryExpression<'a>) {
+        let mut unary = unary;
+        let mut is_negated_again = false;
+        while unary.operator == UnaryOperator::LogicalNot {
+            self.negations.push(Negation {
+                whole: unary.span,
+                operand: unary.argument.span(),
+                is_negated_again,
+            });
+            let Expression::UnaryExpression(inner) = &unary.argument else { break };
+            is_negated_again = true;
+            unary = inner;
+        }
+        walk::walk_unary_expression(self, unary);
+    }
+}

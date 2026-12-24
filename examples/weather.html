@@ -1,0 +1,23 @@
+@let forecast = forecast$ | async;
+
+@if (forecast; as days) {
+  @for (day of days; track day.date) {
+    <article [class.warm]="day.high >= 25 && day.high !== day.low">
+      <h2>{{ day.date | date:'EEEE' }}</h2>
+      @switch (day.sky) {
+        @case ('sun') { <app-sun /> }
+        @default { <p>{{ day.sky ? day.sky : 'unknown' | slice:0:20 }}</p> }
+      }
+    </article>
+  } @empty {
+    <p>No forecast</p>
+  }
+} @else {
+  <button type="button" (click)="load(); track('load')">Load</button>
+}
+
+@defer (on viewport; prefetch on idle) {
+  <app-map [(zoom)]="zoom" [center]="{ lat: place.lat, lng: place.lng }" />
+} @placeholder (minimum 500ms) {
+  <p>Map</p>
+}

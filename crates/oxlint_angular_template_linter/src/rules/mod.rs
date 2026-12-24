@@ -1,0 +1,109 @@
+use serde_json::{Map, Value};
+
+use crate::Rule;
+
+mod banana_in_box;
+mod button_has_type;
+mod eqeqeq;
+mod expressions;
+mod no_interpolation_in_attributes;
+mod no_negated_async;
+mod prefer_at_else;
+mod prefer_contextual_for_variables;
+mod prefer_control_flow;
+mod prefer_static_string_properties;
+mod require_switch_default;
+#[cfg(test)]
+mod tests;
+
+type Options = Map<String, Value>;
+
+pub(crate) struct RuleDefinition {
+    pub(crate) name: &'static str,
+    /// In angular-eslint's `templateRecommended`.
+    pub(crate) is_recommended: bool,
+    pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
+}
+
+pub(crate) const ALL: [RuleDefinition; 10] = [
+    RuleDefinition {
+        name: "banana-in-box",
+        is_recommended: true,
+        build: |options| no_options(options, banana_in_box::BananaInBox),
+    },
+    RuleDefinition {
+        name: "button-has-type",
+        is_recommended: false,
+        build: |options| Ok(Box::new(button_has_type::ButtonHasType::new(options)?)),
+    },
+    RuleDefinition {
+        name: "eqeqeq",
+        is_recommended: true,
+        build: |options| Ok(Box::new(eqeqeq::Eqeqeq::new(options)?)),
+    },
+    RuleDefinition {
+        name: "no-interpolation-in-attributes",
+        is_recommended: false,
+        build: |options| {
+            Ok(Box::new(no_interpolation_in_attributes::NoInterpolationInAttributes::new(options)?))
+        },
+    },
+    RuleDefinition {
+        name: "no-negated-async",
+        is_recommended: true,
+        build: |options| no_options(options, no_negated_async::NoNegatedAsync),
+    },
+    RuleDefinition {
+        name: "prefer-at-else",
+        is_recommended: false,
+        build: |options| no_options(options, prefer_at_else::PreferAtElse),
+    },
+    RuleDefinition {
+        name: "prefer-contextual-for-variables",
+        is_recommended: false,
+        build: |options| {
+            Ok(Box::new(prefer_contextual_for_variables::PreferContextualForVariables::new(
+                options,
+            )?))
+        },
+    },
+    RuleDefinition {
+        name: "prefer-control-flow",
+        is_recommended: true,
+        build: |options| no_options(options, prefer_control_flow::PreferControlFlow),
+    },
+    RuleDefinition {
+        name: "prefer-static-string-properties",
+        is_recommended: false,
+        build: |options| {
+            Ok(Box::new(prefer_static_string_properties::PreferStaticStringProperties::new(
+                options,
+            )?))
+        },
+    },
+    RuleDefinition {
+        name: "require-switch-default",
+        is_recommended: false,
+        build: |options| no_options(options, require_switch_default::RequireSwitchDefault),
+    },
+];
+
+fn no_options(options: &Options, rule: impl Rule + 'static) -> Result<Box<dyn Rule>, String> {
+    known_options(options, &[])?;
+    Ok(Box::new(rule))
+}
+
+fn known_options(options: &Options, known: &[&str]) -> Result<(), String> {
+    match options.keys().find(|key| !known.contains(&key.as_str())) {
+        Some(key) => Err(format!("unknown option \"{key}\"")),
+        None => Ok(()),
+    }
+}
+
+/// The array of names in an option, empty without it.
+fn names(options: &Options, option: &str) -> Result<Vec<String>, String> {
+    let invalid = || format!("\"{option}\" must be an array of names");
+    let Some(value) = options.get(option) else { return Ok(Vec::new()) };
+    let names = value.as_array().ok_or_else(invalid)?.iter();
+    names.map(|name| name.as_str().map(str::to_owned).ok_or_else(invalid)).collect()
+}

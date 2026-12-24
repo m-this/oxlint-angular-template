@@ -1,0 +1,9 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[\"@for (item of items; track item; let i = $count, n = $index) { {{ i }} }\"],)"
+---
+@for (item of items; track item; let i = $count, n = $index) { {{ i }} }
+prefer-contextual-for-variables "Use the '$count' contextual variable instead of aliasing it."
+  at `i = $count`
+prefer-contextual-for-variables "Use the '$index' contextual variable instead of aliasing it."
+  at `n = $index`

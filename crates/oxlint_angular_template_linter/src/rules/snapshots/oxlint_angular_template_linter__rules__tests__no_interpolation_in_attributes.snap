@@ -1,0 +1,19 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[r#\"<img src=\"{{ photo }}\">\"#,\nr#\"<a href=\"/users/{{ id }}/{{ tab }}\">Profile</a>\"#,\n\"<p class='{{ kind | lowercase }}'></p>\",\nr#\"@if (open) { <app-card heading=\" {{ title }}\" /> }\"#,],)"
+---
+<img src="{{ photo }}">
+no-interpolation-in-attributes "Use property binding [attribute]=\"value\" instead of interpolation {{ value }} for an attribute."
+  at `{{ photo }}`
+
+<a href="/users/{{ id }}/{{ tab }}">Profile</a>
+no-interpolation-in-attributes "Use property binding [attribute]=\"value\" instead of interpolation {{ value }} for an attribute."
+  at `/users/{{ id }}/{{ tab }}`
+
+<p class='{{ kind | lowercase }}'></p>
+no-interpolation-in-attributes "Use property binding [attribute]=\"value\" instead of interpolation {{ value }} for an attribute."
+  at `{{ kind | lowercase }}`
+
+@if (open) { <app-card heading=" {{ title }}" /> }
+no-interpolation-in-attributes "Use property binding [attribute]=\"value\" instead of interpolation {{ value }} for an attribute."
+  at ` {{ title }}`

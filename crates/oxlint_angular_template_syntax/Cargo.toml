@@ -1,0 +1,20 @@
+[package]
+name = "oxlint_angular_template_syntax"
+description = "Angular templates parsed into markup and TypeScript expressions, with source positions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+oxc-htmlish-parser.workspace = true
+oxc_allocator.workspace = true
+oxc_ast.workspace = true
+oxc_ast_visit.workspace = true
+oxc_parser.workspace = true
+oxc_span.workspace = true
+thiserror.workspace = true

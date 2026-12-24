@@ -1,0 +1,43 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[\"@if (ready) { a } @if (!ready) { b }\",\n\"@if (!this.ready()) { a }\\n<!-- comment -->\\n@if (ready()) { b }\",\n\"@if (ready) { a } @else { b } @if (!ready) { c } @else { d }\",\n\"@if (size < 3) { a } @if (size >= 3) { b }\",\n\"@if (kind === 'x') { a } @if (kind !== 'x') { b }\",\n\"@if (user?.names[0]) { a } @if (!user?.names[0]) { b }\",\n\"@if (items.length === 0) { a } @if (items.length > 0) { b }\",\n\"@if (0 < items().length) { a } @if (0 == items().length) { b }\",\n\"<p>@if (on; as x) { a } @if (!on) { b } @if (on) { c }</p>\",],)"
+---
+@if (ready) { a } @if (!ready) { b }
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+
+@if (!this.ready()) { a }
+<!-- comment -->
+@if (ready()) { b }
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+
+@if (ready) { a } @else { b } @if (!ready) { c } @else { d }
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+
+@if (size < 3) { a } @if (size >= 3) { b }
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+
+@if (kind === 'x') { a } @if (kind !== 'x') { b }
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+
+@if (user?.names[0]) { a } @if (!user?.names[0]) { b }
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+
+@if (items.length === 0) { a } @if (items.length > 0) { b }
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+
+@if (0 < items().length) { a } @if (0 == items().length) { b }
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+
+<p>@if (on; as x) { a } @if (!on) { b } @if (on) { c }</p>
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`
+prefer-at-else "Prefer using `@else` instead of a second `@if` clause."
+  at `@if`

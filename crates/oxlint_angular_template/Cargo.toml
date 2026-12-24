@@ -1,0 +1,27 @@
+[package]
+name = "oxlint_angular_template"
+description = "Command line linter for Angular templates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "oxlint-angular-template"
+path = "src/main.rs"
+
+[dependencies]
+ignore.workspace = true
+lexopt.workspace = true
+oxlint_angular_template_linter.workspace = true
+oxlint_angular_template_syntax.workspace = true
+oxc_diagnostics.workspace = true
+oxc_span.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+insta.workspace = true

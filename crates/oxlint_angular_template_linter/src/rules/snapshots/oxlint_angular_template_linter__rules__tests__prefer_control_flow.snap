@@ -1,0 +1,27 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[r#\"<p *ngIf=\"a\"></p>\"#, r#\"<p *ngIf=\"a as b; else c\"></p>\"#,\nr#\"<li *ngFor=\"let item of items | async; trackBy: byId\"></li>\"#,\nr#\"<ng-template [ngIf]=\"a\"></ng-template>\"#,\nr#\"<ng-template ngFor let-item [ngForOf]=\"items\"></ng-template>\"#,\nr#\"<p [ngSwitch]=\"a\"><b *ngSwitchCase=\"1\"></b></p>\"#,],)"
+---
+<p *ngIf="a"></p>
+prefer-control-flow "Use built-in control flow instead of directive ngIf."
+  at `ngIf="a`
+
+<p *ngIf="a as b; else c"></p>
+prefer-control-flow "Use built-in control flow instead of directive ngIf."
+  at `ngIf="a`
+
+<li *ngFor="let item of items | async; trackBy: byId"></li>
+prefer-control-flow "Use built-in control flow instead of directive ngForOf."
+  at `of items | async`
+
+<ng-template [ngIf]="a"></ng-template>
+prefer-control-flow "Use built-in control flow instead of directive ngIf."
+  at `[ngIf]="a"`
+
+<ng-template ngFor let-item [ngForOf]="items"></ng-template>
+prefer-control-flow "Use built-in control flow instead of directive ngForOf."
+  at `[ngForOf]="items"`
+
+<p [ngSwitch]="a"><b *ngSwitchCase="1"></b></p>
+prefer-control-flow "Use built-in control flow instead of directive ngSwitch."
+  at `[ngSwitch]="a"`

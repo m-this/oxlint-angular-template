@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config, &[r#\"<app-card [footer]=\"'Total'\" />\"#])"
+---
+<app-card [footer]="'Total'" />
+prefer-static-string-properties "Using a property is more efficient than binding a static string."
+  at `[footer]="'Total'"`

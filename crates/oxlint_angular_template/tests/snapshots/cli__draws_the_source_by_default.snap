@@ -1,0 +1,45 @@
+---
+source: crates/oxlint_angular_template/tests/cli.rs
+expression: report
+---
+
+  x angular-template(eqeqeq): Expected `===` but received `==`
+   ,-[counter.component.ts:6:18]
+ 5 |   template: `
+ 6 |     <p title="{{ count() == 1 ? 'one click' : 'clicks' }}">{{ count() }}</p>
+   :                  ^^^^^^^^^^^^
+ 7 |     <button type="buton" (click)="increment()">Add</button>
+   `----
+  help: `==` and `!=` convert their operands before they compare them
+
+
+  x angular-template(button-has-type): "buton" can not be used as a type for <button>
+   ,-[counter.component.ts:7:13]
+ 6 |     <p title="{{ count() == 1 ? 'one click' : 'clicks' }}">{{ count() }}</p>
+ 7 |     <button type="buton" (click)="increment()">Add</button>
+   :             ^^^^^^^^^^^^
+ 8 |     <!-- eslint-disable-next-line @angular-eslint/template/button-has-type -->
+   `----
+  help: Set it to `button`, `submit` or `reset`: a button without a type submits its form
+
+
+  x angular-template(eqeqeq): Expected `!==` but received `!=`
+    ,-[counter.component.ts:10:10]
+  9 |     <button (click)="count.set(0)">Reset</button>
+ 10 |     @if (count() != limit && !(locked | async)) {
+    :          ^^^^^^^^^^^^^^^^
+ 11 |       <p>Keep going</p>
+    `----
+  help: `==` and `!=` convert their operands before they compare them
+
+
+  x angular-template(no-negated-async): Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead
+    ,-[counter.component.ts:10:30]
+  9 |     <button (click)="count.set(0)">Reset</button>
+ 10 |     @if (count() != limit && !(locked | async)) {
+    :                              ^^^^^^^^^^^^^^^^^
+ 11 |       <p>Keep going</p>
+    `----
+  help: The async pipe gives `null` until the first value, which `!` turns into `true`
+
+Found 0 warnings and 4 errors.

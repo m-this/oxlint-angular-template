@@ -1,0 +1,11 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[\"<button appOther></button>\",\nr#\"<button appButton type=\"link\"></button>\"#],)"
+---
+<button appOther></button>
+button-has-type "Type for <button> is missing"
+  at `<button appOther>`
+
+<button appButton type="link"></button>
+button-has-type "\"link\" can not be used as a type for <button>"
+  at `type="link"`

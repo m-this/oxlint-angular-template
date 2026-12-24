@@ -1,0 +1,27 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[\"{{ !(a | async) }}\", r#\"<p *ngIf=\"!(a$ | async); else other\"></p>\"#,\n\"@if (b ?? !(a | map:f | async)) {}\", \"@if (b ? !(a | async) : c) {}\",\nr#\"<p [hidden]=\"!a | async\"></p>\"#, \"{{ value | pad:!(a | async) }}\",],)"
+---
+{{ !(a | async) }}
+no-negated-async "Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead"
+  at `!(a | async)`
+
+<p *ngIf="!(a$ | async); else other"></p>
+no-negated-async "Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead"
+  at `!(a$ | async)`
+
+@if (b ?? !(a | map:f | async)) {}
+no-negated-async "Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead"
+  at `!(a | map:f | async)`
+
+@if (b ? !(a | async) : c) {}
+no-negated-async "Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead"
+  at `!(a | async)`
+
+<p [hidden]="!a | async"></p>
+no-negated-async "Values used with the async pipe should not be negated."
+  at `!a | async`
+
+{{ value | pad:!(a | async) }}
+no-negated-async "Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead"
+  at `!(a | async)`

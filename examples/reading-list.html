@@ -1,0 +1,17 @@
+<h1>Reading list</h1>
+
+<input ([ngModel])="query" placeholder="Filter by title">
+
+<ul *ngIf="!(books$ | async); else list">
+  <li>Nothing to read yet</li>
+</ul>
+
+<ng-template #list>
+  <ul>
+    <li *ngFor="let book of books$ | async; trackBy: byId">
+      {{ book.title }}
+      <span [class.done]="book.status == 'read'">{{ book.pages | number:'1.0-0' }} pages</span>
+      <button (click)="remove(book)">Remove</button>
+    </li>
+  </ul>
+</ng-template>

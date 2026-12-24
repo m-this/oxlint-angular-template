@@ -1,0 +1,27 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[\"<button>Save</button>\",\nr#\"<button (click)=\"save()\" class=\"type\">Save</button>\"#,\nr#\"<button type=\"link\"></button>\"#, \"<button type></button>\",\nr#\"<button [type]=\"'link'\"></button>\"#,\nr#\"<button [class.type]=\"on\"></button>\"#,],)"
+---
+<button>Save</button>
+button-has-type "Type for <button> is missing"
+  at `<button>`
+
+<button (click)="save()" class="type">Save</button>
+button-has-type "Type for <button> is missing"
+  at `<button (click)="save()" class="type">`
+
+<button type="link"></button>
+button-has-type "\"link\" can not be used as a type for <button>"
+  at `type="link"`
+
+<button type></button>
+button-has-type "\"\" can not be used as a type for <button>"
+  at `type`
+
+<button [type]="'link'"></button>
+button-has-type "\"link\" can not be used as a type for <button>"
+  at `[type]="'link'"`
+
+<button [class.type]="on"></button>
+button-has-type "Type for <button> is missing"
+  at `<button [class.type]="on">`

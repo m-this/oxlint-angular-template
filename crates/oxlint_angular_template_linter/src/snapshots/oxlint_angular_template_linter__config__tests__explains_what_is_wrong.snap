@@ -1,0 +1,32 @@
+---
+source: crates/oxlint_angular_template_linter/src/config.rs
+expression: "errors.join(\"\\n\")"
+---
+[]
+  the configuration must be an object
+{
+  the configuration is not valid JSON: EOF while parsing an object at line 1 column 1
+{ "plugins": [] }
+  unknown key "plugins", the only one supported is "rules"
+{ "rules": [] }
+  "rules" must be an object
+{ "rules": { "alt-text": "error" } }
+  unknown rule "alt-text"
+{ "rules": { "eqeqeq": "fatal" } }
+  eqeqeq must be set to "off", "warn" or "error"
+{ "rules": { "eqeqeq": ["error", {}, {}] } }
+  eqeqeq must be a severity, or [severity, options]
+{ "rules": { "eqeqeq": ["error", { "allowNull": true }] } }
+  rule "eqeqeq": unknown option "allowNull"
+{ "rules": { "eqeqeq": ["error", { "allowNullOrUndefined": 1 }] } }
+  rule "eqeqeq": "allowNullOrUndefined" must be true or false
+{ "rules": { "banana-in-box": ["error", { "a": 1 }] } }
+  rule "banana-in-box": unknown option "a"
+{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/^x/"] }] } }
+  rule "button-has-type": "ignoreWithDirectives" does not support regular expressions yet: /^x/
+{ "rules": { "prefer-static-string-properties": ["error", { "ignore": [1] }] } }
+  rule "prefer-static-string-properties": "ignore" must be an array of names
+{ "rules": { "prefer-contextual-for-variables": ["error", { "allowedAliases": [] }] } }
+  rule "prefer-contextual-for-variables": "allowedAliases" must be an object
+{ "rules": { "prefer-contextual-for-variables": ["error", { "allowedAliases": { "$i": ["i"] } }] } }
+  rule "prefer-contextual-for-variables": unknown option "$i"

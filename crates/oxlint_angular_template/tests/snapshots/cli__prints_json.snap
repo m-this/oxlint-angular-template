@@ -1,0 +1,12 @@
+---
+source: crates/oxlint_angular_template/tests/cli.rs
+expression: diagnostics
+---
+{ "diagnostics": [
+{"message": "Expected `===` but received `==`","code": "angular-template(eqeqeq)","severity": "error","help": "`==` and `!=` convert their operands before they compare them","filename": "counter.component.ts","labels": [{"span": {"offset": 123,"length": 12,"line": 6,"column": 18}}]},
+{"message": "\"buton\" can not be used as a type for <button>","code": "angular-template(button-has-type)","severity": "error","help": "Set it to `button`, `submit` or `reset`: a button without a type submits its form","filename": "counter.component.ts","labels": [{"span": {"offset": 195,"length": 12,"line": 7,"column": 13}}]},
+{"message": "Expected `!==` but received `!=`","code": "angular-template(eqeqeq)","severity": "error","help": "`==` and `!=` convert their operands before they compare them","filename": "counter.component.ts","labels": [{"span": {"offset": 381,"length": 16,"line": 10,"column": 10}}]},
+{"message": "Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead","code": "angular-template(no-negated-async)","severity": "error","help": "The async pipe gives `null` until the first value, which `!` turns into `true`","filename": "counter.component.ts","labels": [{"span": {"offset": 401,"length": 17,"line": 10,"column": 30}}]}],
+"number_of_files": 1,
+"number_of_rules": 5,
+"threads_count": 1,

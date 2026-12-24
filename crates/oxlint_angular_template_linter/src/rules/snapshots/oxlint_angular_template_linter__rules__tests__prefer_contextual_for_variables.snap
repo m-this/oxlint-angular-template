@@ -1,0 +1,63 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[\"@for (item of items; track item; let i = $index, last = $last) { {{ i }} }\",\n\"@for (item of items; track item; let i = $index; let n = $count) { {{ i }} }\",\n\"@for (item of list.items; track item) { {{ this.list.items.length }} }\",\n\"@for (item of items; track item) { {{ $index === 0 }} {{ 0 != $index }} {{ $index > 0 }} }\",\n\"@for (item of items; track item) { {{ $index === $count - 1 }} {{ $count > 1 + $index }} }\",\n\"@for (item of items; track item) { {{ $index % 2 == 0 }} {{ 1 === ($index % 2) }} }\",\n\"@for (item of items; track item) { {{ !$odd }} {{ !$even }} {{ !($index % 2) }} }\",\n\"@for (item of items; track item) { @if ($index % 2) {} @else if (a && $index % 2) {} }\",\nr#\"@for (item of items; track item) { <p [class.odd]=\"$index % 2 ? on : off\"></p> }\"#,\n\"@for (a of b; track a) { @for (c of d; track c) { {{ b.length + d.length }} } {{ b.length }} }\",],)"
+---
+@for (item of items; track item; let i = $index, last = $last) { {{ i }} }
+prefer-contextual-for-variables "Use the '$index' contextual variable instead of aliasing it."
+  at `i = $index`
+prefer-contextual-for-variables "Use the '$last' contextual variable instead of aliasing it."
+  at `last = $last`
+
+@for (item of items; track item; let i = $index; let n = $count) { {{ i }} }
+prefer-contextual-for-variables "Use the '$index' contextual variable instead of aliasing it."
+  at `i = $index`
+prefer-contextual-for-variables "Use the '$count' contextual variable instead of aliasing it."
+  at `n = $count`
+
+@for (item of list.items; track item) { {{ this.list.items.length }} }
+prefer-contextual-for-variables "Use '$count' instead of 'this.list.items.length'."
+  at `this.list.items.length`
+
+@for (item of items; track item) { {{ $index === 0 }} {{ 0 != $index }} {{ $index > 0 }} }
+prefer-contextual-for-variables "Use '$first' instead of '$index === 0'."
+  at `$index === 0`
+prefer-contextual-for-variables "Use '$first' instead of '0 != $index'."
+  at `0 != $index`
+prefer-contextual-for-variables "Use '$first' instead of '$index > 0'."
+  at `$index > 0`
+
+@for (item of items; track item) { {{ $index === $count - 1 }} {{ $count > 1 + $index }} }
+prefer-contextual-for-variables "Use '$last' instead of '$index === $count - 1'."
+  at `$index === $count - 1`
+prefer-contextual-for-variables "Use '$last' instead of '$count > 1 + $index'."
+  at `$count > 1 + $index`
+
+@for (item of items; track item) { {{ $index % 2 == 0 }} {{ 1 === ($index % 2) }} }
+prefer-contextual-for-variables "Use '$even' instead of '$index % 2 == 0'."
+  at `$index % 2 == 0`
+prefer-contextual-for-variables "Use '$odd' instead of '1 === ($index % 2)'."
+  at `1 === ($index % 2)`
+
+@for (item of items; track item) { {{ !$odd }} {{ !$even }} {{ !($index % 2) }} }
+prefer-contextual-for-variables "Use '$even' instead of '!$odd'."
+  at `!$odd`
+prefer-contextual-for-variables "Use '$odd' instead of '!$even'."
+  at `!$even`
+prefer-contextual-for-variables "Use '$even' instead of '!($index % 2)'."
+  at `!($index % 2)`
+
+@for (item of items; track item) { @if ($index % 2) {} @else if (a && $index % 2) {} }
+prefer-contextual-for-variables "Use '$odd' instead of '$index % 2'."
+  at `$index % 2`
+prefer-contextual-for-variables "Use '$odd' instead of '$index % 2'."
+  at `$index % 2`
+
+@for (item of items; track item) { <p [class.odd]="$index % 2 ? on : off"></p> }
+prefer-contextual-for-variables "Use '$odd' instead of '$index % 2'."
+  at `$index % 2`
+
+@for (a of b; track a) { @for (c of d; track c) { {{ b.length + d.length }} } {{ b.length }} }
+prefer-contextual-for-variables "Use '$count' instead of 'd.length'."
+  at `d.length`
+prefer-contextual-for-variables "Use '$count' instead of 'b.length'."
+  at `b.length`

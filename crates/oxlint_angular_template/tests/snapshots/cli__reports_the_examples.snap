@@ -1,0 +1,16 @@
+---
+source: crates/oxlint_angular_template/tests/cli.rs
+expression: stdout(&output)
+---
+counter.component.ts:6:18: Expected `===` but received `==` [Error/angular-template(eqeqeq)]
+counter.component.ts:7:13: "buton" can not be used as a type for <button> [Error/angular-template(button-has-type)]
+counter.component.ts:10:10: Expected `!==` but received `!=` [Error/angular-template(eqeqeq)]
+counter.component.ts:10:30: Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead [Error/angular-template(no-negated-async)]
+reading-list.html:3:8: Invalid binding syntax. Use [(expr)] instead [Error/angular-template(banana-in-box)]
+reading-list.html:5:6: Use built-in control flow instead of directive ngIf. [Error/angular-template(prefer-control-flow)]
+reading-list.html:5:12: Async pipe results should not be negated. Use `(observable | async) === false`, `(observable | async) === null`, or `(observable | async) === undefined` to check its value instead [Error/angular-template(no-negated-async)]
+reading-list.html:11:26: Use built-in control flow instead of directive ngForOf. [Error/angular-template(prefer-control-flow)]
+reading-list.html:13:27: Expected `===` but received `==` [Error/angular-template(eqeqeq)]
+reading-list.html:14:7: Type for <button> is missing [Error/angular-template(button-has-type)]
+
+10 problems

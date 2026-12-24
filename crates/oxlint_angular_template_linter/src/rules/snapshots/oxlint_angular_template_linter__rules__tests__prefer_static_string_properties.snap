@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/tests.rs
+expression: "invalid(&config,\n&[r#\"<app-card [heading]=\"'Total'\" />\"#,\nr#\"<app-card bind-heading=' \"Total\" ' />\"#,\nr#\"<ng-template [appShow]=\"''\"></ng-template>\"#,],)"
+---
+<app-card [heading]="'Total'" />
+prefer-static-string-properties "Using a property is more efficient than binding a static string."
+  at `[heading]="'Total'"`
+
+<app-card bind-heading=' "Total" ' />
+prefer-static-string-properties "Using a property is more efficient than binding a static string."
+  at `bind-heading=' "Total" '`
+
+<ng-template [appShow]="''"></ng-template>
+prefer-static-string-properties "Using a property is more efficient than binding a static string."
+  at `[appShow]="''"`
