@@ -1,0 +1,25 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "[\"const A_B = await c;\",\n\"@Injectable() class A { constructor(private b: C) {} }\",\n\"@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}\",\n\"const a = (;\",].map(report).join(\"\\n\")"
+---
+const A_B = await c;
+=>
+Error no-restricted-syntax at `const A_B = await c;`
+Error naming-convention at `A_B`
+Error no-restricted-syntax at `await c`
+
+@Injectable() class A { constructor(private b: C) {} }
+=>
+Error no-restricted-syntax at `@Injectable() class A { constructor(private b: C) {} }`
+Warning prefer-inject at `private b: C`
+
+@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}
+=>
+Error max-len at `@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}`
+Error no-restricted-syntax at `@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}`
+Error no-restricted-syntax at `<b>`
+Error no-restricted-syntax at ``
+
+const a = (;
+=>
+Error syntax at ``

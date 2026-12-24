@@ -116,3 +116,26 @@ fn skips_dependencies_and_declarations() {
     assert!(report.starts_with("c.html:1:4: "), "{report}");
     assert!(report.ends_with("\n1 problem\n"), "{report}");
 }
+
+#[test]
+fn checks_and_fixes_typescript_code() {
+    let directory = directory("typescript");
+    std::fs::write(directory.join("a.ts"), "//a\nlet a_b = 1;\n").unwrap();
+    std::fs::write(directory.join("b.html"), "{{ a_b }}").unwrap();
+    std::fs::write(
+        directory.join("rules.json"),
+        r#"{
+            "rules": {
+                "spaced-comment": "warn",
+                "@typescript-eslint/naming-convention": "error",
+                "no-restricted-syntax": ["error", "Program"]
+            },
+            "overrides": [{ "files": ["**/*.ts"], "rules": { "no-restricted-syntax": "off" } }]
+        }"#,
+    )
+    .unwrap();
+    let output = run(&directory, &["-c", "rules.json", "-f", "unix", "--fix"]);
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output));
+    assert_eq!(std::fs::read_to_string(directory.join("a.ts")).unwrap(), "// a\nlet a_b = 1;\n");
+}

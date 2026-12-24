@@ -90,6 +90,58 @@ fn reports_unused_directives_in_components() {
 }
 
 #[test]
+fn checks_the_code_of_typescript_files() {
+    let config = r#"{ "rules": {
+        "@angular-eslint/prefer-inject": "warn",
+        "@typescript-eslint/naming-convention": ["error", { "selector": "variable", "format": ["camelCase"] }],
+        "eslint/max-len": ["error", 60],
+        "no-restricted-syntax": ["error", "AwaitExpression", "Element[name='b']", "Program"]
+    } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let report = |source: &str| {
+        format!("{source}\n=>\n{}", describe(source, &linter.lint_component(source)))
+    };
+    insta::assert_snapshot!(
+        [
+            "const A_B = await c;",
+            "@Injectable() class A { constructor(private b: C) {} }",
+            // The line is measured once, and not as a line of the template
+            "@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}",
+            "const a = (;",
+        ]
+        .map(report)
+        .join("\n")
+    );
+    // It is not a name of the TypeScript
+    assert_eq!(linter.lint_template("const A_B = await c;").len(), 1);
+}
+
+#[test]
+fn typescript_comments_disable_the_rules_for_code() {
+    let config = r#"{ "options": { "reportUnusedDisableDirectives": "warn" }, "rules": {
+        "prefer-output-emitter-ref": "error", "naming-convention": "error", "max-len": ["error", 30]
+    } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let cases = [
+        "// eslint-disable-next-line\nconst A_b = 1;",
+        "// eslint-disable-next-line @typescript-eslint/naming-convention\nconst A_b = 1;",
+        "// oxlint-disable-next-line typescript/naming-convention\nconst A_b = 1;",
+        "// oxlint-disable-next-line angular-template/naming-convention\nconst A_b = 1;",
+        "const a = 'a line that is too long'; // eslint-disable-line max-len",
+        "class A { /* eslint-disable-next-line @angular-eslint/prefer-output-emitter-ref */\n @Output() a = b; }",
+        // Without its plugin, it is not the name ESLint has
+        "// eslint-disable-next-line naming-convention\nconst A_b = 1;",
+        // Used, unused, and of a rule that is not enabled here
+        "/* eslint-disable @typescript-eslint/naming-convention, max-len, no-undef-init */\nconst A_b = 1;",
+    ];
+    let reports = cases.map(|source| {
+        let messages = linter.lint_component(source).into_iter().map(|it| it.message);
+        format!("{source}\n=> {}\n", messages.collect::<Vec<_>>().join("\n   "))
+    });
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
+#[test]
 fn reports_what_it_cannot_check() {
     assert_eq!(lint("@if (a) {"), "Error syntax at `@`\n");
     assert_eq!(

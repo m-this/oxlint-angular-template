@@ -14,6 +14,8 @@ mod no_undef_init;
 mod prefer_inject;
 mod signals;
 mod spaced_comment;
+#[cfg(test)]
+mod tests;
 
 pub(super) const ALL: [RuleDefinition; 23] = [
     RuleDefinition {
