@@ -112,8 +112,17 @@ fn lint(
             configured.rule.check_code(code, &mut context);
         }
     }
-    let rejected = template.rejected.iter().filter(|span| !has_hole(**span));
-    diagnostics.extend(rejected.map(|&span| Diagnostic {
+    let refusals = if holes.is_empty() { compiler::check(&template) } else { Vec::new() };
+    let mut refused = refusals.iter().filter_map(|it| it.expression).collect::<Vec<_>>();
+    refused.sort_unstable_by_key(|span| span.start);
+    let is_refused = |span: Span| {
+        let before = refused.partition_point(|refused| refused.start <= span.start);
+        let last = before.checked_sub(1).and_then(|last| refused.get(last));
+        last.is_some_and(|refused| span.end <= refused.end)
+    };
+    let rejected = template.rejected.iter().copied();
+    let rejected = rejected.filter(|span| !has_hole(*span) && !is_refused(*span));
+    diagnostics.extend(rejected.map(|span| Diagnostic {
         rule: UNCHECKED,
         severity: Severity::Warning,
         message: "This expression could not be parsed, no rule checked it".to_owned(),
@@ -121,17 +130,14 @@ fn lint(
         span,
         remedy: None,
     }));
-    if holes.is_empty() {
-        let refusals = compiler::check(&template).into_iter();
-        diagnostics.extend(refusals.map(|refusal| Diagnostic {
-            rule: SYNTAX,
-            severity: Severity::Error,
-            message: refusal.message,
-            help: None,
-            span: refusal.span,
-            remedy: None,
-        }));
-    }
+    diagnostics.extend(refusals.into_iter().map(|refusal| Diagnostic {
+        rule: SYNTAX,
+        severity: Severity::Error,
+        message: refusal.message,
+        help: None,
+        span: refusal.span,
+        remedy: None,
+    }));
     diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
     suppression::apply(&template, &mut diagnostics);
     diagnostics

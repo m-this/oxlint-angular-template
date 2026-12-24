@@ -641,6 +641,7 @@ dependencies = [
 name = "oxlint_angular_template_syntax"
 version = "0.1.0"
 dependencies = [
+ "insta",
  "oxc-htmlish-parser",
  "oxc_allocator",
  "oxc_ast",

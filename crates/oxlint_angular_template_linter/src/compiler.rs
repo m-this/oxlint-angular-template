@@ -2,8 +2,9 @@
 //! tells. The messages are the compiler's.
 
 use oxlint_angular_template_syntax::{
-    Span, Template,
-    ast::{Node, NodeId, NodeKind},
+    ExpressionKind, Span, Template,
+    ast::{self, AngularAttribute, AttributeKind, Node, NodeId, NodeKind},
+    check_expression,
 };
 
 mod attributes;
@@ -14,6 +15,8 @@ mod blocks;
 pub(crate) struct Refusal {
     pub(crate) span: Span,
     pub(crate) message: String,
+    /// The expression it stops the reading of.
+    pub(crate) expression: Option<Span>,
 }
 
 #[derive(Debug, Default)]
@@ -21,7 +24,14 @@ struct Refusals(Vec<Refusal>);
 
 impl Refusals {
     fn add(&mut self, span: Span, message: impl Into<String>) {
-        self.0.push(Refusal { span, message: message.into() });
+        self.0.push(Refusal { span, message: message.into(), expression: None });
+    }
+
+    /// Adds what the compiler has against the code at `span`, and tells whether it has nothing.
+    fn check_code(&mut self, template: &Template<'_>, span: Span, kind: ExpressionKind) -> bool {
+        let Err(error) = check_expression(template.source, span, kind) else { return true };
+        self.0.push(Refusal { span: error.span, message: error.message, expression: Some(span) });
+        false
     }
 }
 
@@ -30,6 +40,8 @@ impl Refusals {
 struct Content {
     /// Not at all, or as plain text.
     is_skipped: bool,
+    /// Of an ICU message, where it only reads the `{{ }}`.
+    is_message: bool,
     /// In an element marked with `i18n`.
     is_translated: bool,
 }
@@ -61,6 +73,19 @@ fn check_node(
 ) -> Content {
     let mut content = around;
     match &node.kind {
+        NodeKind::Interpolation(_) => {
+            let expression = ast::Interpolation::expression(node.span);
+            refusals.check_code(template, expression, ExpressionKind::Interpolation);
+        }
+        NodeKind::Element(element) if around.is_message => {
+            for attribute in &element.attributes {
+                if let AttributeKind::Angular(AngularAttribute::Interpolation(interpolations)) =
+                    &attribute.kind
+                {
+                    attributes::check_interpolations(template, interpolations, refusals);
+                }
+            }
+        }
         NodeKind::Element(element) => {
             let has_attribute =
                 |name| element.attributes.iter().any(|it| it.name.slice(template.source) == name);
@@ -80,14 +105,30 @@ fn check_node(
                 content.is_skipped = has_attribute("ngNonBindable");
             }
         }
-        NodeKind::AngularBlock(block) => blocks::check(template, id, block, refusals),
-        NodeKind::AngularLetDeclaration(declaration) if declaration.value.is_empty() => {
+        NodeKind::AngularBlock(block) if !around.is_message => {
+            blocks::check(template, id, block, refusals);
+        }
+        NodeKind::AngularLetDeclaration(declaration)
+            if is_empty(declaration.value.slice(template.source)) =>
+        {
             refusals.add(node.span, "@let declaration value cannot be empty");
         }
-        NodeKind::AngularIcu(_) => content.is_skipped = true,
+        NodeKind::AngularLetDeclaration(declaration) if !around.is_message => {
+            refusals.check_code(template, declaration.value, ExpressionKind::Block);
+        }
+        NodeKind::AngularIcu(icu) => {
+            refusals.check_code(template, icu.expression, ExpressionKind::Block);
+            content.is_message = true;
+        }
         _ => {}
     }
     content
+}
+
+/// Whether an expression has nothing but a comment.
+fn is_empty(expression: &str) -> bool {
+    let expression = expression.trim_start();
+    expression.is_empty() || expression.starts_with("//")
 }
 
 /// Whether an element has something to translate.

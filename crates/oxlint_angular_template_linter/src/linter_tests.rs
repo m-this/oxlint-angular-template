@@ -39,9 +39,29 @@ fn comments_disable_rules() {
 fn reports_what_it_cannot_check() {
     assert_eq!(lint("@if (a) {"), "Error syntax at `@`\n");
     assert_eq!(
-        lint("{{ a b }}{{ c == d }}"),
-        "Warning unchecked at `a b`\nError eqeqeq at `c == d`\n"
+        lint("{{ 1.5.2 }}{{ c == d }}"),
+        "Warning unchecked at `1.5.2`\nError eqeqeq at `c == d`\n"
     );
+}
+
+#[test]
+fn refuses_expressions_the_compiler_does_not_read() {
+    for (source, expected) in [
+        ("{{ a. }}", "Error syntax at `a.`\n"),
+        ("{{ a b }}", "Error syntax at `b`\n"),
+        ("{{ a | }}", "Error syntax at `a |`\n"),
+        ("<p title=\"{{ a. }}\"></p>", "Error syntax at `a.`\n"),
+        ("<p [x]=\"a = b\"></p>", "Error syntax at `=`\n"),
+        ("<p (x)=\"a | b\"></p>", "Error syntax at `|`\n"),
+        ("<p *x=\"let a of b |\"></p>", "Error syntax at `let a of b |`\n"),
+        ("@if (a b) {}", "Error syntax at `b`\n"),
+        ("@for (a of b c; track a) {}", "Error syntax at `c`\n"),
+        ("@let a = b c;", "Error syntax at `c`\n"),
+        ("{n, plural, =0 {{{ a b }}}}", "Error syntax at `b`\n"),
+    ] {
+        assert_eq!(lint(source), expected, "{source}");
+    }
+    assert_eq!(linter().lint_template("{{ }}").len(), 1);
 }
 
 #[test]
@@ -120,7 +140,7 @@ fn typescript_comments_disable_rules_in_inline_templates() {
 #[test]
 fn lints_inline_templates_with_escape_sequences_and_constants() {
     let cases = [
-        ("", r#"'<p title="{{ a == \'b\' }}">\n{{ é == c }}</p>'"#),
+        ("", r#"'<p title="{{ a == \'b\' }}">\n{{ "é" == c }}</p>'"#),
         (
             "const kind = 'link', size = 2;",
             "`<button type=\"${kind}\">{{ a == ${size} }}</button>`",

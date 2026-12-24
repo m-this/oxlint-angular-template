@@ -123,6 +123,7 @@ They work in the TypeScript comments of a component as well, for its inline temp
 
 A template that cannot be parsed is reported as `syntax`. So is what the Angular compiler refuses in a template it can parse, with its messages, as far as the template alone tells:
 
+- expressions it does not read: `{{ }}`, `{{ a. }}`, `{{ a b }}`, `{{ a | }}`, `new Date()`, an assignment in a binding, a pipe in an event;
 - an `i18n` element inside another one;
 - two `*` directives on an element, `let-` outside of `ng-template`, `attr.` bindings on `ng-container`, and references that are named twice or badly;
 - events without a statement, and two-way bindings to something that cannot be assigned;
@@ -130,6 +131,8 @@ A template that cannot be parsed is reported as `syntax`. So is what the Angular
 - blocks that do not follow the one they go with, repeated blocks of a `@defer`, unknown blocks, and `@let` without a value.
 
 angular-eslint stops at the first of these errors. Here the rules still run, and every error is reported.
+
+An expression Angular accepts and the parser of this project does not, such as `1.5.2`, is no error: no rule checks it, and a warning, `unchecked`, says so.
 
 ### Inline templates
 
@@ -178,7 +181,7 @@ No fix is made, unlike in angular-eslint, when it would:
 - The fixes and suggestions angular-eslint has for `attributes-order`, `i18n`, `no-any`, `no-autofocus`, `no-distracting-elements`, `no-duplicate-attributes`, `no-multi-token-class-key`, `no-outerhtml`, `no-positive-tabindex`, `prefer-at-empty`, `prefer-ngsrc`, `prefer-self-closing-tags`, `prefer-style-binding`, `prefer-template-literal`, `role-has-required-aria`, `table-scope` and `valid-aria`.
 - Editor integration.
 - Configuration files in nested directories.
-- What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate, and the expressions it refuses but TypeScript accepts, such as `a = b` in a binding. The build reports those, and all that takes types.
+- What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate. The build reports those, and all that takes types.
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.
 
@@ -219,6 +222,8 @@ The rules are `banana-in-box`, `button-has-type`, `eqeqeq`, `no-negated-async` a
 | `oxlint_angular_template` | The command line |
 
 The markup is parsed by [`oxc-htmlish-parser`](https://github.com/oxc-project/oxc-htmlish-parser), the parser of oxfmt, and the expressions by [`oxc_parser`](https://crates.io/crates/oxc_parser). Angular's pipes are taken out before TypeScript parses the rest, because it would read `a | b` as a bitwise or. What Angular accepts and TypeScript does not is rewritten first: template literals as keys (``{ `a b`: c }``), names reserved in TypeScript only (`delete(item)`), `??` next to `||` or `&&` without parentheses, and strings over several lines.
+
+Another parser, for expressions only, follows the lexer and the parser of `@angular/compiler` 22.3.4 and stops at the first error. It is what tells an expression Angular refuses from one that is only unreadable here.
 
 Files over 4 MiB, expressions over 16 KiB and brackets nested more than 256 levels deep are refused. Those limits bound the recursion of the parsers.
 

@@ -11,6 +11,7 @@ use oxc_htmlish_parser::{
 use crate::{
     SyntaxError,
     code::{self, Code, CodeSite},
+    expression::trim,
     limits,
 };
 
@@ -218,21 +219,10 @@ impl Sites {
         decode: bool,
     ) {
         let span = angular.map_or_else(|| trim(source, whole), expression_span);
-        if !span.is_empty() {
+        if !span.is_empty() && !span.slice(source).starts_with("//") {
             self.found.push(CodeSite { span, decode });
         }
     }
-}
-
-fn trim(source: &str, span: Span) -> Span {
-    let text = span.slice(source);
-    let leading = text.len() - text.trim_start().len();
-    let trailing = text.len() - text.trim_end().len();
-    let bytes = |length| u32::try_from(length).unwrap_or(u32::MAX);
-    Span::new(
-        (span.start + bytes(leading)).min(span.end - bytes(trailing)),
-        span.end - bytes(trailing),
-    )
 }
 
 /// From the code to the end of the last pipe, without the comment after them.

@@ -10,6 +10,7 @@
 mod code;
 mod component;
 mod error;
+mod expression;
 pub mod limits;
 mod pipes;
 mod rewrite;
@@ -20,6 +21,7 @@ mod template;
 pub use code::{Code, Pipe, Pipeline};
 pub use component::{ComponentFile, InlineTemplate, TypeScriptComment, component_file};
 pub use error::SyntaxError;
+pub use expression::{ExpressionError, ExpressionKind, check_expression};
 pub use oxc_allocator::Allocator;
 pub use oxc_htmlish_parser::{Span, ast};
 pub use template::Template;

@@ -214,3 +214,57 @@ expression: reports
 
 @let a = ;
   @let declaration value cannot be empty at `@let a = ;`
+
+@let a = // b;
+  @let declaration value cannot be empty at `@let a = // b;`
+
+{{ }}
+  Blank expressions are not allowed in interpolated strings at ` `
+
+{{ a. }}
+  Unexpected end of input, expected identifier or keyword at `a.`
+
+<p a="{{ b c }} {{ }}"></p>
+  Unexpected token 'c' at `c`
+  Blank expressions are not allowed in interpolated strings at ` `
+
+<p [a]="b; c"></p>
+  Binding expression cannot contain chained expression at `c`
+
+<p (a)="b | c"></p>
+  Cannot have a pipe in an action expression at `|`
+
+<p [(a)]="b | c"></p>
+  Cannot have a pipe in an action expression at `|`
+
+<p [(a)]="// b"></p>
+  Empty expressions are not allowed at `[(a)]="// b"`
+
+<p *a="let b of c |"></p>
+  Unexpected end of input, expected identifier or keyword at `let b of c |`
+
+@if (a b) {} @else if (c d) {}
+  Unexpected token 'b' at `b`
+  Unexpected token 'd' at `d`
+
+@for (a of b c; track d e) {}
+  Unexpected token 'c' at `c`
+  Unexpected token 'e' at `e`
+
+@switch (a b) { @case (c d) {} }
+  Unexpected token 'b' at `b`
+  Unexpected token 'd' at `d`
+
+@defer (when a b; prefetch when c d) {}
+  Unexpected token 'b' at `b`
+  Unexpected token 'd' at `d`
+
+@boundary {} @error (when a b) {}
+  Unexpected token 'b' at `b`
+
+{n b, plural, =0 {a}}
+  Unexpected token 'b' at `b`
+
+{n, plural, =0 {<p a="{{ b c }}">{{ d. }}</p>}}
+  Unexpected token 'c' at `c`
+  Unexpected end of input, expected identifier or keyword at `d.`
