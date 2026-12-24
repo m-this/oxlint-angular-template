@@ -1,0 +1,9 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/click_events_have_key_events.rs
+expression: "invalid(&only(\"click-events-have-key-events\",\nr#\", {\"allowedKeyCodes\":[\"Enter\"]}\"#),\n&[r#\"\n      <div (click)=\"onClick()\" (keydown)=\"onKeydown()\"></div>\n    \"#,],)"
+---
+
+      <div (click)="onClick()" (keydown)="onKeydown()"></div>
+    
+click-events-have-key-events "click must be accompanied by a keyup, keydown or keypress event for one of the allowed keys (enter) for accessibility."
+  at `<div (click)="onClick()" (keydown)="onKeydown()">`

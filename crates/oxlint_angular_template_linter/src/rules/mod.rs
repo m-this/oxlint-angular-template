@@ -6,6 +6,7 @@ mod alt_text;
 mod aria_tables;
 mod banana_in_box;
 mod button_has_type;
+mod click_events_have_key_events;
 mod elements;
 mod eqeqeq;
 mod expressions;
@@ -28,7 +29,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 11] = [
+pub(crate) const ALL: [RuleDefinition; 12] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -43,6 +44,13 @@ pub(crate) const ALL: [RuleDefinition; 11] = [
         name: "button-has-type",
         is_recommended: false,
         build: |options| Ok(Box::new(button_has_type::ButtonHasType::new(options)?)),
+    },
+    RuleDefinition {
+        name: "click-events-have-key-events",
+        is_recommended: false,
+        build: |options| {
+            Ok(Box::new(click_events_have_key_events::ClickEventsHaveKeyEvents::new(options)?))
+        },
     },
     RuleDefinition {
         name: "eqeqeq",

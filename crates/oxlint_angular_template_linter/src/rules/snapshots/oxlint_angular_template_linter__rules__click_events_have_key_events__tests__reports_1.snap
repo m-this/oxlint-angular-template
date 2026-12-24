@@ -1,0 +1,75 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/click_events_have_key_events.rs
+expression: "invalid(&only(\"click-events-have-key-events\", \"\"),\n&[r#\"\n        <div (click)=\"onClick()\"></div>\n      \"#,\nr#\"\n      <div (click)=\"onClick()\" (handleSomething)=\"handleSomething()\"></div>\n    \"#,\nr#\"\n        <header (click)=\"onClick()\"></header>\n      \"#,\nr#\"\n        <a (click)=\"onClick()\"></a>\n      \"#,\nr#\"\n        <A (click)=\"onClick()\"></A>\n      \"#,\nr#\"\n        <div (click)=\"onClick()\" aria-hidden=\"false\"></div>\n      \"#,\nr#\"\n        <div (click)=\"onClick()\" [attr.aria-hidden]=\"'false'\"></div>\n      \"#,\nr#\"\n        <div (click)=\"onClick()\" role=\"header\"></div>\n      \"#,\nr#\"\n        <div (click)=\"onClick()\" role=\"aside\"></div>\n      \"#,\nr#\"\n        <div (click)=\"onClick()\" [attr.role]=\"'header'\"></div>\n      \"#,\nr#\"\n      <div (click)=\"onClick()\" [attr.aria-hidden]=\"ariaHidden\"></div>\n    \"#,\nr#\"\n      <div (click)=\"onClick()\" [attr.hidden]=\"hidden\"></div>\n    \"#,],)"
+---
+
+        <div (click)="onClick()"></div>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()">`
+
+
+      <div (click)="onClick()" (handleSomething)="handleSomething()"></div>
+    
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()" (handleSomething)="handleSomething()">`
+
+
+        <header (click)="onClick()"></header>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<header (click)="onClick()">`
+
+
+        <a (click)="onClick()"></a>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<a (click)="onClick()">`
+
+
+        <A (click)="onClick()"></A>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<A (click)="onClick()">`
+
+
+        <div (click)="onClick()" aria-hidden="false"></div>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()" aria-hidden="false">`
+
+
+        <div (click)="onClick()" [attr.aria-hidden]="'false'"></div>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()" [attr.aria-hidden]="'false'">`
+
+
+        <div (click)="onClick()" role="header"></div>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()" role="header">`
+
+
+        <div (click)="onClick()" role="aside"></div>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()" role="aside">`
+
+
+        <div (click)="onClick()" [attr.role]="'header'"></div>
+      
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()" [attr.role]="'header'">`
+
+
+      <div (click)="onClick()" [attr.aria-hidden]="ariaHidden"></div>
+    
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()" [attr.aria-hidden]="ariaHidden">`
+
+
+      <div (click)="onClick()" [attr.hidden]="hidden"></div>
+    
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()" [attr.hidden]="hidden">`
