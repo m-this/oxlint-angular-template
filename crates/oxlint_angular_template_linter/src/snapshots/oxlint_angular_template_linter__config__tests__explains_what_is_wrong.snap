@@ -36,8 +36,13 @@ expression: "errors.join(\"\\n\")"
   rule "eqeqeq": "allowNullOrUndefined" must be true or false
 { "rules": { "banana-in-box": ["error", { "a": 1 }] } }
   rule "banana-in-box": unknown option "a"
-{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/^x/"] }] } }
-  rule "button-has-type": "ignoreWithDirectives" does not support regular expressions yet: /^x/
+{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/(?=x)/"] }] } }
+  rule "button-has-type": "ignoreWithDirectives": /(?=x)/: regex parse error:
+    (?=x)
+    ^^^
+error: look-around, including look-ahead and look-behind, is not supported
+{ "rules": { "button-has-type": ["error", { "ignoreWithDirectives": ["/x/y"] }] } }
+  rule "button-has-type": "ignoreWithDirectives": /x/y: unsupported flag "y"
 { "rules": { "prefer-static-string-properties": ["error", { "ignore": [1] }] } }
   rule "prefer-static-string-properties": "ignore" must be an array of names
 { "rules": { "prefer-contextual-for-variables": ["error", { "allowedAliases": [] }] } }

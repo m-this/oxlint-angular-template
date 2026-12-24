@@ -1,6 +1,6 @@
 use oxlint_angular_template_syntax::ast::{AngularAttribute, Attribute, AttributeKind, Element};
 
-use super::{Options, expressions::string_value, known_options, names};
+use super::{Options, directive_names::DirectiveNames, expressions::string_value, known_options};
 use crate::{Context, Rule};
 
 const VALID_TYPES: [&str; 3] = ["button", "submit", "reset"];
@@ -11,18 +11,14 @@ const HELP: &str =
 #[derive(Debug)]
 pub(crate) struct ButtonHasType {
     /// Attributes and inputs that excuse a missing type, for directives that set it.
-    ignored_directives: Vec<String>,
+    ignored_directives: DirectiveNames,
 }
 
 impl ButtonHasType {
     pub(crate) fn new(options: &Options) -> Result<Self, String> {
         const OPTION: &str = "ignoreWithDirectives";
         known_options(options, &[OPTION])?;
-        let ignored_directives = names(options, OPTION)?;
-        if let Some(name) = ignored_directives.iter().find(|name| name.starts_with('/')) {
-            return Err(format!("\"{OPTION}\" does not support regular expressions yet: {name}"));
-        }
-        Ok(Self { ignored_directives })
+        Ok(Self { ignored_directives: DirectiveNames::new(options, OPTION)? })
     }
 }
 
@@ -38,8 +34,7 @@ impl Rule for ButtonHasType {
         let names = names.collect::<Vec<_>>();
         let types = names.iter().filter(|(_, name)| *name == "type");
         let types = types.map(|(attribute, _)| *attribute).collect::<Vec<_>>();
-        if types.is_empty()
-            && !names.iter().any(|(_, name)| self.ignored_directives.iter().any(|it| it == name))
+        if types.is_empty() && !names.iter().any(|(_, name)| self.ignored_directives.matches(name))
         {
             context.report(element.start_tag, "Type for <button> is missing", HELP);
         }

@@ -4,6 +4,7 @@ use crate::Rule;
 
 mod banana_in_box;
 mod button_has_type;
+mod directive_names;
 mod eqeqeq;
 mod expressions;
 mod no_interpolation_in_attributes;

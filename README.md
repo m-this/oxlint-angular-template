@@ -31,7 +31,7 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 | Rule | Default | Options |
 | --- | --- | --- |
 | `banana-in-box` | error | |
-| `button-has-type` | off | `ignoreWithDirectives`, names only |
+| `button-has-type` | off | `ignoreWithDirectives` |
 | `eqeqeq` | error | `allowNullOrUndefined` |
 | `no-interpolation-in-attributes` | off | `allowSubstringInterpolation` |
 | `no-negated-async` | error | |
@@ -75,6 +75,8 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 The configuration files of nested directories are not looked for, and `overrides` takes `files`, `excludeFiles` and `rules` only.
 
+An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression, with the flags of JavaScript. It runs on the [`regex`](https://docs.rs/regex) crate, so look-around and backreferences are refused, as is the `y` flag.
+
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
 ## What is missing
@@ -82,7 +84,6 @@ The configuration files of nested directories are not looked for, and `overrides
 - 34 of the 44 rules angular-eslint has in version 22.9.0, all the accessibility ones included.
 - Fixes and suggestions. angular-eslint has them for `banana-in-box`, `eqeqeq`, `no-negated-async` and the `prefer-` rules but `prefer-control-flow`, and for `no-interpolation-in-attributes`.
 - Editor integration.
-- Regular expressions in `ignoreWithDirectives`.
 - Configuration files in nested directories.
 - Directives in TypeScript comments: they do not apply to the inline template below them.
 - Inline templates with an escape sequence or a `${}`. They are reported as `unchecked`, with a warning.
