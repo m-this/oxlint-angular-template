@@ -39,7 +39,7 @@ expression: "errors.join(\"\\n\")"
 { "rules": { "eqeqeq": "fatal" } }
   eqeqeq must be set to "off", "warn" or "error"
 { "rules": { "eqeqeq": ["error", {}, {}] } }
-  eqeqeq must be a severity, or [severity, options]
+  eqeqeq must be given its options as one object
 { "rules": { "eqeqeq": ["error", { "allowNull": true }] } }
   rule "eqeqeq": unknown option "allowNull"
 { "rules": { "eqeqeq": ["error", { "allowNullOrUndefined": 1 }] } }

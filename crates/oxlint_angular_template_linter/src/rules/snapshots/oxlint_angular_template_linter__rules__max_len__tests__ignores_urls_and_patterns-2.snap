@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_len_tests.rs
+expression: "invalid(&pattern, &[\"<p><svg></svg></p>\"])"
+---
+<p><svg></svg></p>
+max-len "This line has a length of 18. Maximum allowed is 10."
+  at `<p><svg></svg></p>`

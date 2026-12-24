@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_len_tests.rs
+expression: "invalid(&only(RULE, \", 4\"), &[\"abcd\\r\\nabcde\\n\\t<b></b>\", \"a\\t😀\\t\"])"
+---
+abcd
+abcde
+	<b></b>
+max-len "This line has a length of 5. Maximum allowed is 4."
+  at `abcde`
+max-len "This line has a length of 11. Maximum allowed is 4."
+  at `	<b></b>`
+
+a	😀	
+max-len "This line has a length of 7. Maximum allowed is 4."
+  at `a	😀	`

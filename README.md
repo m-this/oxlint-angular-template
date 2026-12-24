@@ -28,7 +28,7 @@ It skips hidden files, files ignored by git, `node_modules` and `.d.ts` files.
 
 ## Rules
 
-The 44 rules of angular-eslint 22.9.0, with the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
+The 44 rules of angular-eslint 22.9.0 and two of ESLint 10.17.0 that apply to any file, with the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
 
 | Rule | Default | Options |
 | --- | --- | --- |
@@ -44,6 +44,8 @@ The 44 rules of angular-eslint 22.9.0, with the names, options and messages of [
 | `i18n` | off | `allowMarkupInContent`, `boundTextAllowedPattern`, `checkAttributes`, `checkDuplicateId`, `checkId`, `checkText`, `ignoreAttributes`, `ignoreTags`, `requireDescription`, `requireMeaning` |
 | `interactive-supports-focus` | off | `allowList` |
 | `label-has-associated-control` | off | `controlComponents`, `labelComponents`, `checkIds` |
+| `max-len` | off | as in ESLint: a length, a tab width, then an object |
+| `max-lines` | off | a number, or `max`, `skipBlankLines`, `skipComments` |
 | `mouse-events-have-key-events` | off | |
 | `no-any` | off | |
 | `no-autofocus` | off | |
@@ -80,6 +82,8 @@ The 44 rules of angular-eslint 22.9.0, with the names, options and messages of [
 The accessibility rules are those of angular-eslint's `templateAccessibility` configuration. Their ARIA tables are generated from [`aria-query`](https://github.com/A11yance/aria-query) 5.3.2 and [`axobject-query`](https://github.com/A11yance/axobject-query) 4.1.0, the versions angular-eslint 22.9.0 uses, by `scripts/generate-aria-tables.mjs`. One difference: an element that `[ngStyle]="{ display: 'none' }"` or `{ visibility: 'hidden' }` hides is skipped, as angular-eslint means to but does not.
 
 `attributeNamePattern` in `customGroups`, and `boundTextAllowedPattern`, take the [syntax of the `regex` crate](https://docs.rs/regex/latest/regex/#syntax), which has no lookaround and no backreferences.
+
+[`max-len`](https://eslint.org/docs/latest/rules/max-len) and [`max-lines`](https://eslint.org/docs/latest/rules/max-lines) count what ESLint counts on a template. That makes two of their options different from what they say. angular-eslint tells ESLint of no string and no template literal, so `ignoreStrings`, `ignoreTemplateLiterals` and `ignoreRegExpLiterals` are read and change nothing. For the same reason `skipComments` skips every line a comment is on, even next to an element. ESLint 10.17.0 crashes when `max-len` has an option about comments and a template has one; here it works. A `/* */` in a start tag is not seen as a comment. An inline template has its own line count, from its opening quote.
 
 `oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes them. The `@angular-eslint/template/` prefix is optional.
 

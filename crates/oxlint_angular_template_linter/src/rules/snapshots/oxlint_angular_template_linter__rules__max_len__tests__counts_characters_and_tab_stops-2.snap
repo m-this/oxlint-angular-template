@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_len_tests.rs
+expression: "invalid(&only(RULE, r#\", { \"code\": 3, \"tabWidth\": 0 }\"#), &[\"\\tabcd\"])"
+---
+	abcd
+max-len "This line has a length of 4. Maximum allowed is 3."
+  at `	abcd`

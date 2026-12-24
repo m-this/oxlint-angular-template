@@ -1,0 +1,12 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_lines_tests.rs
+expression: "invalid(&comments, &[\"<!-- a\\n\\n b -->\\nc\\n<!-- d -->\\ne\"])"
+---
+<!-- a
+
+ b -->
+c
+<!-- d -->
+e
+max-lines "File has too many lines (2). Maximum allowed is 1."
+  at `e`

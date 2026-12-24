@@ -11,7 +11,7 @@ use thiserror::Error;
 
 use crate::{
     Rule, Severity,
-    rules::{self, RuleDefinition},
+    rules::{self, Build, RuleDefinition},
 };
 
 mod paths;
@@ -363,26 +363,26 @@ fn configure(
     setting: Option<&Value>,
 ) -> Result<Option<ConfiguredRule>, ConfigError> {
     let (level, options) = match setting {
-        None => (None, None),
+        None => (None, [].as_slice()),
         Some(Value::Array(items)) => match items.as_slice() {
-            [level] => (Some(level), None),
-            [level, options] => (Some(level), Some(options)),
-            _ => return Err(shape(definition.name, "a severity, or [severity, options]")),
+            [level, options @ ..] => (Some(level), options),
+            [] => return Err(shape(definition.name, "a severity, or [severity, options]")),
         },
-        Some(level) => (Some(level), None),
+        Some(level) => (Some(level), [].as_slice()),
     };
     let severity = match level {
         None => definition.is_recommended.then_some(Severity::Error),
         Some(level) => severity(definition.name, level)?,
     };
-    let no_options = Map::new();
-    let options = match options {
-        None => &no_options,
-        Some(Value::Object(options)) => options,
-        Some(_) => return Err(shape(definition.name, "given its options as an object")),
+    let rule = match (&definition.build, options) {
+        (Build::Listed(build), options) => build(options),
+        (Build::Named(build), []) => build(&Map::new()),
+        (Build::Named(build), [Value::Object(options)]) => build(options),
+        (Build::Named(_), _) => {
+            return Err(shape(definition.name, "given its options as one object"));
+        }
     };
-    let rule = (definition.build)(options)
-        .map_err(|problem| ConfigError::Options { rule: definition.name, problem })?;
+    let rule = rule.map_err(|problem| ConfigError::Options { rule: definition.name, problem })?;
     Ok(severity.map(|severity| ConfiguredRule { name: definition.name, severity, rule }))
 }
 

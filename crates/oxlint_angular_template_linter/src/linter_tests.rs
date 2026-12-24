@@ -141,7 +141,9 @@ fn refuses_expressions_the_compiler_does_not_read() {
 /// angular-eslint does not look into them.
 #[test]
 fn no_rule_checks_icu_messages() {
-    let names = crate::rules::ALL.iter().map(|rule| format!(r#""{}": "error""#, rule.name));
+    // It counts characters, whatever they are
+    let rules = crate::rules::ALL.iter().filter(|rule| rule.name != "max-len");
+    let names = rules.map(|rule| format!(r#""{}": "error""#, rule.name));
     let config = format!(r#"{{ "rules": {{ {} }} }}"#, names.collect::<Vec<_>>().join(", "));
     let linter = Linter::new(Config::from_json(&config).unwrap());
     let faults = "<img src=\"a\"><button (click)=\"b(c == !(d | async))\"><h1></h1></button>\

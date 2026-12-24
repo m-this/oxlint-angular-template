@@ -1,0 +1,11 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_lines_tests.rs
+expression: "invalid(&blank, &[\"\\n \\na\\n\\nb\"])"
+---
+
+ 
+a
+
+b
+max-lines "File has too many lines (2). Maximum allowed is 1."
+  at `b`

@@ -1,0 +1,21 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_len_tests.rs
+expression: "refused(RULE,\n&[r#\"\"80\"\"#, \"-1\", \"80, 2, 3\", r#\"{ \"code\": \"80\" }\"#, r#\"{ \"max\": 80 }\"#,\nr#\"{ \"ignorePattern\": \"(\" }\"#, r#\"{ \"ignoreStrings\": 1 }\"#,],)"
+---
+"80"
+=> rule "max-len": "code" must be a whole number
+-1
+=> rule "max-len": "code" must be a whole number
+80, 2, 3
+=> rule "max-len": takes a length, a tab width and an object at most
+{ "code": "80" }
+=> rule "max-len": "code" must be a whole number
+{ "max": 80 }
+=> rule "max-len": unknown option "max"
+{ "ignorePattern": "(" }
+=> rule "max-len": "ignorePattern": regex parse error:
+    (
+    ^
+error: unclosed group
+{ "ignoreStrings": 1 }
+=> rule "max-len": "ignoreStrings" must be true or false

@@ -47,6 +47,16 @@ pub(super) fn invalid(config: &str, sources: &[&str]) -> String {
     reports
 }
 
+/// Each set of options with why it is refused.
+pub(super) fn refused(rule: &str, options: &[&str]) -> String {
+    let mut errors = String::new();
+    for options in options {
+        let error = Config::from_json(&only(rule, &format!(", {options}"))).unwrap_err();
+        writeln!(errors, "{options}\n=> {error}").unwrap();
+    }
+    errors
+}
+
 #[test]
 fn banana_in_box() {
     let config = only("banana-in-box", "");
