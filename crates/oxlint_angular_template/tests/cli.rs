@@ -76,6 +76,35 @@ fn fails_with_status_2_when_it_cannot_run() {
 }
 
 #[test]
+fn fails_on_warnings_when_asked() {
+    let directory = directory("warnings");
+    std::fs::write(directory.join("a.html"), "{{ 1.5.2 }}").unwrap();
+    std::fs::write(directory.join("b.html"), "<!-- eslint-disable eqeqeq -->\n{{ a }}").unwrap();
+    std::fs::write(
+        directory.join("strict.json"),
+        r#"{ "options": { "maxWarnings": 1, "reportUnusedDisableDirectives": "warn" } }"#,
+    )
+    .unwrap();
+    let report_unused = "--report-unused-disable-directives";
+    for (arguments, status) in [
+        (&[][..], 0),
+        (&["--deny-warnings"], 1),
+        (&["--deny-warnings", "b.html"], 0),
+        (&["--max-warnings", "1"], 0),
+        (&["--max-warnings=0"], 1),
+        (&["--max-warnings", "1", report_unused], 1),
+        (&["b.html", report_unused], 0),
+        (&["b.html", "--report-unused-disable-directives-severity=error"], 1),
+        (&["-c", "strict.json"], 1),
+        (&["-c", "strict.json", "--max-warnings", "2"], 0),
+        (&["-c", "strict.json", "--report-unused-disable-directives-severity=off"], 0),
+    ] {
+        let output = run(&directory, arguments);
+        assert_eq!(output.status.code(), Some(status), "{arguments:?}: {}", stdout(&output));
+    }
+}
+
+#[test]
 fn skips_dependencies_and_declarations() {
     let directory = directory("skipped");
     let template = "{{ a == b }}";

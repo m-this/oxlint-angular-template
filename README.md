@@ -22,11 +22,13 @@ cargo run -p oxlint_angular_template -- examples
 
 `--format` takes `default`, `json` (the object `oxlint --format json` prints) or `unix`. The exit status is 0 without errors, 1 with errors, and 2 when the run failed.
 
+Warnings do not fail a run, except with the options of oxlint: `--deny-warnings` for any, `--max-warnings <N>` for more than `N`.
+
 It skips hidden files, files ignored by git, `node_modules` and `.d.ts` files.
 
 ## Rules
 
-The 44 rules of angular-eslint 22.9.0, with the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
+The 44 rules of angular-eslint 22.9.0 and three of ESLint 10.17.0 that work on any file, with the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
 
 | Rule | Default | Options |
 | --- | --- | --- |
@@ -42,6 +44,8 @@ The 44 rules of angular-eslint 22.9.0, with the names, options and messages of [
 | `i18n` | off | `allowMarkupInContent`, `boundTextAllowedPattern`, `checkAttributes`, `checkDuplicateId`, `checkId`, `checkText`, `ignoreAttributes`, `ignoreTags`, `requireDescription`, `requireMeaning` |
 | `interactive-supports-focus` | off | `allowList` |
 | `label-has-associated-control` | off | `controlComponents`, `labelComponents`, `checkIds` |
+| `max-len` | off | as in ESLint: a length, a tab width, then an object |
+| `max-lines` | off | a number, or `max`, `skipBlankLines`, `skipComments` |
 | `mouse-events-have-key-events` | off | |
 | `no-any` | off | |
 | `no-autofocus` | off | |
@@ -57,6 +61,7 @@ The 44 rules of angular-eslint 22.9.0, with the names, options and messages of [
 | `no-non-null-assertion` | off | |
 | `no-outerhtml` | off | |
 | `no-positive-tabindex` | off | |
+| `no-restricted-syntax` | off | selectors, or objects with `selector` and `message` |
 | `prefer-at-else` | off | |
 | `prefer-at-empty` | off | |
 | `prefer-built-in-pipes` | off | `disallowList`, `allowInOutputHandlers` |
@@ -78,6 +83,39 @@ The 44 rules of angular-eslint 22.9.0, with the names, options and messages of [
 The accessibility rules are those of angular-eslint's `templateAccessibility` configuration. Their ARIA tables are generated from [`aria-query`](https://github.com/A11yance/aria-query) 5.3.2 and [`axobject-query`](https://github.com/A11yance/axobject-query) 4.1.0, the versions angular-eslint 22.9.0 uses, by `scripts/generate-aria-tables.mjs`. One difference: an element that `[ngStyle]="{ display: 'none' }"` or `{ visibility: 'hidden' }` hides is skipped, as angular-eslint means to but does not.
 
 `attributeNamePattern` in `customGroups`, and `boundTextAllowedPattern`, take the [syntax of the `regex` crate](https://docs.rs/regex/latest/regex/#syntax), which has no lookaround and no backreferences.
+
+[`max-len`](https://eslint.org/docs/latest/rules/max-len) and [`max-lines`](https://eslint.org/docs/latest/rules/max-lines) count what ESLint counts on a template. That makes two of their options different from what they say. angular-eslint tells ESLint of no string and no template literal, so `ignoreStrings`, `ignoreTemplateLiterals` and `ignoreRegExpLiterals` are read and change nothing. For the same reason `skipComments` skips every line a comment is on, even next to an element. ESLint 10.17.0 crashes when `max-len` has an option about comments and a template has one; here it works. An inline template has its own line count, from its opening quote.
+
+[`no-restricted-syntax`](https://eslint.org/docs/latest/rules/no-restricted-syntax) takes the selectors that work with angular-eslint, on the same tree:
+
+```json
+{
+  "rules": {
+    "no-restricted-syntax": [
+      "error",
+      { "selector": "Element[name='marquee']", "message": "Use an animation." },
+      "Element[name='table']:not(:has(> Element[name='caption']))",
+      "BoundAttribute[name=/^aria-/] > * > LiteralPrimitive"
+    ]
+  }
+}
+```
+
+It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, `:not()`, `:has()`, and attributes: `[name]`, `[name='a']`, `[name!='a']`, `[name=/a/i]`. Anything else that ESLint takes, such as `a + b`, `:nth-child()` or `[name.length>1]`, is a configuration error. So is a kind of node that no template has, which ESLint ignores. `:has(> a > b)` means what it does in CSS, where ESLint only finds an `a` with a `b` right inside it. These are the attributes that can be tested:
+
+| Node | Attributes |
+| --- | --- |
+| `Element`, `BoundAttribute`, `LetDeclaration`, `PropertyRead`, `SafePropertyRead`, `BindingPipe` | `name` |
+| `TextAttribute` | `name`, `value` |
+| `BoundEvent` | `name`, `target` |
+| `Template` | `tagName` |
+| `Content` | `name`, `selector` |
+| `Text`, `LiteralPrimitive` | `value` |
+| `Binary` | `operation` |
+| `Unary` | `operator` |
+| `Object`, a key of a `LiteralMap` | `key` |
+
+The other kinds are in `KINDS`, in `crates/oxlint_angular_template_linter/src/rules/syntax_tree.rs`. An attribute without a kind of node, as in `[value]`, is only looked for on the nodes of this table. The variables of the `@error` of a `@boundary` are not in the tree, and text under `ngNonBindable` is not split at its blocks.
 
 `oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes them. The `@angular-eslint/template/` prefix is optional.
 
@@ -111,6 +149,8 @@ The accessibility rules are those of angular-eslint's `templateAccessibility` co
 - `ignorePatterns` follows the `.gitignore` syntax, from the same directory, also for files named on the command line. As in oxlint, extended files do not pass theirs on.
 - Unlike oxlint, which only refuses cycles, a chain of more than 16 extensions or more than 64 extended files is refused too.
 
+`options` takes `denyWarnings`, `maxWarnings` and `reportUnusedDisableDirectives`, as in oxlint. The command line goes first.
+
 The configuration files of nested directories are not looked for, and `overrides` takes `files`, `excludeFiles` and `rules` only.
 
 An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression, with the flags of JavaScript. It runs on the [`regex`](https://docs.rs/regex) crate, so look-around and backreferences are refused, as is the `y` flag.
@@ -119,10 +159,13 @@ An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression,
 
 They work in the TypeScript comments of a component as well, for its inline template. `eslint-disable-next-line` above the `template` property, or above the `const` it names, covers the whole template. The rules need their prefix there, `@angular-eslint/template/` or `angular-template/`: `eqeqeq` alone is the rule for TypeScript code.
 
+`--report-unused-disable-directives` warns about the comments that disable nothing, as `unused-disable-directive`. `--report-unused-disable-directives-severity` takes `off`, `warn` or `error` instead. A name that is not of a rule here counts as unused in a template. In TypeScript comments, only the names with a prefix are looked at. A template with a `syntax` or `unchecked` report is left out, since a comment may be there for what was not checked.
+
 ### Syntax
 
 A template that cannot be parsed is reported as `syntax`. So is what the Angular compiler refuses in a template it can parse, with its messages, as far as the template alone tells:
 
+- expressions it does not read: `{{ }}`, `{{ a. }}`, `{{ a b }}`, `{{ a | }}`, `new Date()`, an assignment in a binding, a pipe in an event;
 - an `i18n` element inside another one;
 - two `*` directives on an element, `let-` outside of `ng-template`, `attr.` bindings on `ng-container`, and references that are named twice or badly;
 - events without a statement, and two-way bindings to something that cannot be assigned;
@@ -130,6 +173,8 @@ A template that cannot be parsed is reported as `syntax`. So is what the Angular
 - blocks that do not follow the one they go with, repeated blocks of a `@defer`, unknown blocks, and `@let` without a value.
 
 angular-eslint stops at the first of these errors. Here the rules still run, and every error is reported.
+
+An expression Angular accepts and the parser of this project does not, such as `1.5.2`, is no error: no rule checks it, and a warning, `unchecked`, says so.
 
 ### Inline templates
 
@@ -178,7 +223,7 @@ No fix is made, unlike in angular-eslint, when it would:
 - The fixes and suggestions angular-eslint has for `attributes-order`, `i18n`, `no-any`, `no-autofocus`, `no-distracting-elements`, `no-duplicate-attributes`, `no-multi-token-class-key`, `no-outerhtml`, `no-positive-tabindex`, `prefer-at-empty`, `prefer-ngsrc`, `prefer-self-closing-tags`, `prefer-style-binding`, `prefer-template-literal`, `role-has-required-aria`, `table-scope` and `valid-aria`.
 - Editor integration.
 - Configuration files in nested directories.
-- What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate, and the expressions it refuses but TypeScript accepts, such as `a = b` in a binding. The build reports those, and all that takes types.
+- What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate. The build reports those, and all that takes types.
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.
 
@@ -190,6 +235,8 @@ Some reports cover a different range than angular-eslint's, from the same start:
 - `prefer-control-flow` stops at the end of the expression.
 
 `no-multi-token-class-key` marks the key even when the attribute has character references, where angular-eslint marks the whole value.
+
+As in angular-eslint, no rule looks into an ICU message (`{n, plural, =0 {…}}`), neither at its elements nor at its expressions. What Angular refuses there is still reported as `syntax`.
 
 Four rules find a little less than angular-eslint's:
 
@@ -219,6 +266,8 @@ The rules are `banana-in-box`, `button-has-type`, `eqeqeq`, `no-negated-async` a
 | `oxlint_angular_template` | The command line |
 
 The markup is parsed by [`oxc-htmlish-parser`](https://github.com/oxc-project/oxc-htmlish-parser), the parser of oxfmt, and the expressions by [`oxc_parser`](https://crates.io/crates/oxc_parser). Angular's pipes are taken out before TypeScript parses the rest, because it would read `a | b` as a bitwise or. What Angular accepts and TypeScript does not is rewritten first: template literals as keys (``{ `a b`: c }``), names reserved in TypeScript only (`delete(item)`), `??` next to `||` or `&&` without parentheses, and strings over several lines.
+
+Another parser, for expressions only, follows the lexer and the parser of `@angular/compiler` 22.3.4 and stops at the first error. It is what tells an expression Angular refuses from one that is only unreadable here.
 
 Files over 4 MiB, expressions over 16 KiB and brackets nested more than 256 levels deep are refused. Those limits bound the recursion of the parsers.
 

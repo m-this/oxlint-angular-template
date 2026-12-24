@@ -11,7 +11,7 @@ use thiserror::Error;
 
 use crate::{
     Rule, Severity,
-    rules::{self, RuleDefinition},
+    rules::{self, Build, RuleDefinition},
 };
 
 mod paths;
@@ -60,6 +60,18 @@ pub struct Config {
     rules: Vec<Option<ConfiguredRule>>,
     overrides: Vec<Override>,
     ignored: Gitignore,
+    pub options: LinterOptions,
+}
+
+/// The `options` of oxlint that exist here. The caller applies those about warnings.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LinterOptions {
+    /// Whether a warning is a failure.
+    pub deny_warnings: bool,
+    /// How many warnings are not a failure.
+    pub warnings_max: Option<usize>,
+    /// How to report the comments that disable nothing, if at all.
+    pub unused_directives: Option<Severity>,
 }
 
 #[derive(Debug)]
@@ -95,6 +107,7 @@ struct Loading {
     files_count: usize,
     /// From the lowest priority to the highest.
     layers: Vec<Layer>,
+    options: LinterOptions,
 }
 
 impl Config {
@@ -106,8 +119,8 @@ impl Config {
         Self::from_json("{}")
     }
 
-    /// Reads `{"rules": {"eqeqeq": ["error", {…}]}}`, with `extends`, `overrides` and
-    /// `ignorePatterns` as in oxlint. A rule it does not name keeps the severity it has in
+    /// Reads `{"rules": {"eqeqeq": ["error", {…}]}}`, with `extends`, `overrides`,
+    /// `ignorePatterns` and `options` as in oxlint. A rule it does not name keeps the severity it has in
     /// [`Config::recommended`]. Paths are relative to the current directory.
     ///
     /// # Errors
@@ -182,7 +195,7 @@ impl Config {
             }
             overrides.extend(layer.overrides);
         }
-        Ok(Self { root, rules, overrides, ignored })
+        Ok(Self { root, rules, overrides, ignored, options: loading.options })
     }
 }
 
@@ -198,6 +211,7 @@ fn load_layer(path: &Path, json: &str, loading: &mut Loading) -> Result<(), Conf
         overrides: overrides(root.remove("overrides"))?,
         ignore_patterns: strings(root.remove("ignorePatterns"), "\"ignorePatterns\"")?,
     };
+    let options = root.remove("options");
     if let Some(key) = root.keys().next() {
         return Err(ConfigError::UnknownKey(key.clone()));
     }
@@ -209,6 +223,7 @@ fn load_layer(path: &Path, json: &str, loading: &mut Loading) -> Result<(), Conf
         extend(&directory.join(name), loading)?;
     }
     loading.layers.push(layer);
+    set_options(options, &mut loading.options)?;
     Ok(())
 }
 
@@ -269,6 +284,33 @@ fn rule_settings(value: Option<Value>) -> Result<Vec<RuleSetting>, ConfigError> 
     Ok(rules)
 }
 
+fn set_options(value: Option<Value>, options: &mut LinterOptions) -> Result<(), ConfigError> {
+    let settings = match value {
+        None => return Ok(()),
+        Some(Value::Object(settings)) => settings,
+        Some(_) => return Err(shape("\"options\"", "an object")),
+    };
+    for (key, value) in settings {
+        match key.as_str() {
+            "denyWarnings" => {
+                let flag = value.as_bool();
+                options.deny_warnings =
+                    flag.ok_or_else(|| shape("\"denyWarnings\"", "true or false"))?;
+            }
+            "maxWarnings" => {
+                let limit = value.as_u64().and_then(|limit| usize::try_from(limit).ok());
+                let limit = limit.ok_or_else(|| shape("\"maxWarnings\"", "a whole number"))?;
+                options.warnings_max = Some(limit);
+            }
+            "reportUnusedDisableDirectives" => {
+                options.unused_directives = severity("\"reportUnusedDisableDirectives\"", &value)?;
+            }
+            _ => return Err(ConfigError::UnknownKey(key)),
+        }
+    }
+    Ok(())
+}
+
 fn overrides(value: Option<Value>) -> Result<Vec<Override>, ConfigError> {
     let items = match value {
         None => Vec::new(),
@@ -321,35 +363,54 @@ fn configure(
     setting: Option<&Value>,
 ) -> Result<Option<ConfiguredRule>, ConfigError> {
     let (level, options) = match setting {
-        None => (None, None),
+        None => (None, [].as_slice()),
         Some(Value::Array(items)) => match items.as_slice() {
-            [level] => (Some(level), None),
-            [level, options] => (Some(level), Some(options)),
-            _ => return Err(shape(definition.name, "a severity, or [severity, options]")),
+            [level, options @ ..] => (Some(level), options),
+            [] => return Err(shape(definition.name, "a severity, or [severity, options]")),
         },
-        Some(level) => (Some(level), None),
+        Some(level) => (Some(level), [].as_slice()),
     };
     let severity = match level {
         None => definition.is_recommended.then_some(Severity::Error),
         Some(level) => severity(definition.name, level)?,
     };
-    let no_options = Map::new();
-    let options = match options {
-        None => &no_options,
-        Some(Value::Object(options)) => options,
-        Some(_) => return Err(shape(definition.name, "given its options as an object")),
+    let rule = match (&definition.build, options) {
+        (Build::Listed(build), options) => build(options),
+        (Build::Named(build), []) => build(&Map::new()),
+        (Build::Named(build), [Value::Object(options)]) => build(options),
+        (Build::Named(_), _) => {
+            return Err(shape(definition.name, "given its options as one object"));
+        }
     };
-    let rule = (definition.build)(options)
-        .map_err(|problem| ConfigError::Options { rule: definition.name, problem })?;
+    let rule = rule.map_err(|problem| ConfigError::Options { rule: definition.name, problem })?;
     Ok(severity.map(|severity| ConfiguredRule { name: definition.name, severity, rule }))
 }
 
-fn severity(rule: &str, level: &Value) -> Result<Option<Severity>, ConfigError> {
-    match (level.as_str(), level.as_u64()) {
-        (Some("off" | "allow"), _) | (_, Some(0)) => Ok(None),
-        (Some("warn"), _) | (_, Some(1)) => Ok(Some(Severity::Warning)),
-        (Some("error" | "deny"), _) | (_, Some(2)) => Ok(Some(Severity::Error)),
-        _ => Err(shape(rule, "set to \"off\", \"warn\" or \"error\"")),
+fn severity(at: &str, level: &Value) -> Result<Option<Severity>, ConfigError> {
+    let level = match level.as_u64() {
+        Some(0) => Some(Level(None)),
+        Some(1) => Some(Level(Some(Severity::Warning))),
+        Some(2) => Some(Level(Some(Severity::Error))),
+        _ => level.as_str().and_then(Level::from_name),
+    };
+    let level = level.ok_or_else(|| shape(at, "set to \"off\", \"warn\" or \"error\""))?;
+    Ok(level.0)
+}
+
+/// A severity to report something with, or none not to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Level(pub Option<Severity>);
+
+impl Level {
+    /// Reads the names of oxlint and ESLint.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "off" | "allow" => Some(Self(None)),
+            "warn" => Some(Self(Some(Severity::Warning))),
+            "error" | "deny" => Some(Self(Some(Severity::Error))),
+            _ => None,
+        }
     }
 }
 
@@ -449,6 +510,11 @@ mod tests {
             r#"{ "overrides": [{ "rules": {} }] }"#,
             r#"{ "overrides": [{ "files": ["{a"] }] }"#,
             r#"{ "overrides": [{ "files": [], "env": {} }] }"#,
+            r#"{ "options": [] }"#,
+            r#"{ "options": { "denyWarnings": 1 } }"#,
+            r#"{ "options": { "maxWarnings": -1 } }"#,
+            r#"{ "options": { "reportUnusedDisableDirectives": true } }"#,
+            r#"{ "options": { "typeAware": true } }"#,
             r#"{ "rules": [] }"#,
             r#"{ "rules": { "not-a-rule": "error" } }"#,
             r#"{ "rules": { "eqeqeq": "fatal" } }"#,

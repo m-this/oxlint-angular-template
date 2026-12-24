@@ -1,0 +1,53 @@
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+      os:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup target add "$TARGET"
+      - run: cargo test --workspace --locked --target "$TARGET"
+      - run: cargo build --release --locked --package oxlint_angular_template --target "$TARGET"
+      - name: Pack the binary with its licenses
+        run: |
+          name="oxlint-angular-template-$TARGET"
+          binary="target/$TARGET/release/oxlint-angular-template"
+          mkdir "$name"
+          cp LICENSE README.md THIRD-PARTY-NOTICES.md "$name"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "$binary.exe" "$name"
+            7z a "$name.zip" "$name"
+          else
+            cp "$binary" "$name"
+            tar -czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.target }}
+          path: |
+            oxlint-angular-template-*.tar.gz
+            oxlint-angular-template-*.zip
+          if-no-files-found: error
+          # Long enough to run a failed macOS job again
+          retention-days: 7

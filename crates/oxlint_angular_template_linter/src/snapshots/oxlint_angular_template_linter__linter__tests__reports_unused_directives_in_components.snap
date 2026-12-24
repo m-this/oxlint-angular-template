@@ -1,0 +1,25 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "reports.join(\"\\n\")"
+---
+// eslint-disable-next-line angular-template/eqeqeq
+@Component({ template: '{{ a }}' }) class A {}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'angular-template/eqeqeq'). at `// eslint-disable-next-line angular-template/eqeqeq`
+
+// eslint-disable-next-line angular-template/eqeqeq
+@Component({ template: '{{ a == b }}' }) class A {}
+=> 
+// eslint-disable-next-line
+// eslint-disable-next-line eqeqeq
+@Component({ template: '{{ a }}' }) class A {}
+=> 
+/* eslint-disable eqeqeq, angular-template/alt-text */
+@Component({ template: '{{ a }}' }) class A {}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'angular-template/alt-text'). at `angular-template/alt-text`
+
+@Component({ template: '<!-- eslint-disable eqeqeq -->{{ a }}' }) class A {}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'eqeqeq'). at `<!-- eslint-disable eqeqeq -->`
+
+// eslint-disable-next-line angular-template/eqeqeq
+@Component({ template: `<!-- eslint-disable eqeqeq -->${a}` }) class A {}
+=> unchecked This value is not known here, what may depend on it was not checked at `${a}`

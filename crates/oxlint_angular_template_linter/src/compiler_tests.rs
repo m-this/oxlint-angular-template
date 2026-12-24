@@ -52,6 +52,10 @@ fn accepts_what_the_compiler_does() {
         "@if (a) {} &nbsp; @else {}",
         r#"<p [a]="b" attr.c="{{ d }}"></p>"#,
         "<script>@else {}</script>",
+        r#"<p [a]="// b" *c="d e" (f)="g = 1; h()"></p>"#,
+        "<p ngNonBindable>{{ a b }}</p><script>{{ a b }}</script>",
+        r#"{n, plural, =0 {<p [a]="b c">{{ d }}</p>} other {{{ e | f }}}}"#,
+        "@boundary {} @error (when a\nb) {}",
     ] {
         assert_eq!(check(source), "", "{source}");
     }
@@ -132,6 +136,22 @@ fn refuses_what_the_compiler_does() {
         "@error {}",
         "@iffy (a) {}",
         "@let a = ;",
+        "@let a = // b;",
+        "{{ }}",
+        "{{ a. }}",
+        r#"<p a="{{ b c }} {{ }}"></p>"#,
+        r#"<p [a]="b; c"></p>"#,
+        r#"<p (a)="b | c"></p>"#,
+        r#"<p [(a)]="b | c"></p>"#,
+        r#"<p [(a)]="// b"></p>"#,
+        r#"<p *a="let b of c |"></p>"#,
+        "@if (a b) {} @else if (c d) {}",
+        "@for (a of b c; track d e) {}",
+        "@switch (a b) { @case (c d) {} }",
+        "@defer (when a b; prefetch when c d) {}",
+        "@boundary {} @error (when a b) {}",
+        "{n b, plural, =0 {a}}",
+        r#"{n, plural, =0 {<p a="{{ b c }}">{{ d. }}</p>}}"#,
     ] {
         let report = check(source);
         assert_ne!(report, "", "{source}");

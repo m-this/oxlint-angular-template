@@ -3,9 +3,9 @@ source: crates/oxlint_angular_template_linter/src/linter_tests.rs
 expression: "reports.join(\"\\n\")"
 ---
 
-'<p title="{{ a == \'b\' }}">\n{{ é == c }}</p>'
+'<p title="{{ a == \'b\' }}">\n{{ "é" == c }}</p>'
 => Error eqeqeq at `a == \'b\'`
-Error eqeqeq at `é == c`
+Error eqeqeq at `"é" == c`
 
 const kind = 'link', size = 2;
 `<button type="${kind}">{{ a == ${size} }}</button>`

@@ -1,8 +1,8 @@
 use oxc_allocator::Allocator;
 use oxc_htmlish_parser::{
-    Dialect, Parser, Span,
+    DiagnosticKind, Dialect, Parser, Span,
     ast::{
-        AngularAttribute, AngularBlock, AngularBlockKind, AngularBlockParameter,
+        self, AngularAttribute, AngularBlock, AngularBlockKind, AngularBlockParameter,
         AngularBlockParameterKind, AngularExpression, AngularTemplateBinding, Attribute,
         AttributeKind, Element, NodeId, NodeKind, Root,
     },
@@ -11,7 +11,9 @@ use oxc_htmlish_parser::{
 use crate::{
     SyntaxError,
     code::{self, Code, CodeSite},
+    expression::{ExpressionKind, trim},
     limits,
+    source_text::{SourceText, offset},
 };
 
 /// A parsed template.
@@ -23,6 +25,15 @@ pub struct Template<'a> {
     pub codes: Vec<Code<'a>>,
     /// Bindings whose code Angular or TypeScript does not accept: they are in no [`Code`].
     pub rejected: Vec<Span>,
+    /// What Angular reads in ICU messages, by its start. The rest of a message is not in `root`,
+    /// where its nodes are blank: nothing checks it, as in angular-eslint.
+    pub message_codes: Vec<MessageCode>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct MessageCode {
+    pub span: Span,
+    pub kind: ExpressionKind,
 }
 
 impl<'a> Template<'a> {
@@ -30,12 +41,19 @@ impl<'a> Template<'a> {
     /// When a limit is exceeded, or the markup is broken.
     pub fn parse(allocator: &'a Allocator, source: &'a str) -> Result<Self, SyntaxError> {
         limits::check(source)?;
-        let root = Parser::new(allocator, source, Dialect::Angular).parse().map_err(|error| {
-            let at = format!(" at {}..{}", error.span.start, error.span.end);
-            let message = error.to_string();
-            let message = message.strip_suffix(&at).unwrap_or(&message).to_owned();
-            SyntaxError::Template { message, span: error.span }
-        })?;
+        let mut root =
+            Parser::new(allocator, source, Dialect::Angular).parse().map_err(|error| {
+                if error.kind == DiagnosticKind::InvalidIcu
+                    && let Some(error) = unknown_block(source, error.span)
+                {
+                    return error;
+                }
+                let at = format!(" at {}..{}", error.span.start, error.span.end);
+                let message = error.to_string();
+                let message = message.strip_suffix(&at).unwrap_or(&message).to_owned();
+                SyntaxError::Template { message, span: error.span }
+            })?;
+        let message_codes = take_messages(&mut root);
         let mut sites = Sites::default();
         for node in &root.nodes {
             sites.node(source, &node.kind, node.span);
@@ -46,7 +64,7 @@ impl<'a> Template<'a> {
             code::read(allocator, source, site, &mut codes, &mut rejected);
         }
         rejected.sort_unstable_by_key(|span| span.start);
-        Ok(Self { source, root, codes, rejected })
+        Ok(Self { source, root, codes, rejected, message_codes })
     }
 
     pub fn elements(&self) -> impl Iterator<Item = &Element<'a>> {
@@ -61,6 +79,12 @@ impl<'a> Template<'a> {
             NodeKind::AngularBlock(block) => Some((NodeId::from_index(index), &**block)),
             _ => None,
         })
+    }
+
+    /// The text at `span` with its character references decoded, as far as they are known here.
+    #[must_use]
+    pub fn decoded(&self, span: Span) -> String {
+        SourceText::read(self.source, span, true).text
     }
 
     /// The code of an attribute's value, or its first piece.
@@ -78,6 +102,72 @@ impl<'a> Template<'a> {
         let is_readable = self.rejected.get(first).is_none_or(|it| it.start > code.span.start);
         is_readable.then_some(code)
     }
+}
+
+/// The error for the `{` at `brace` when a block starts there. Angular only knows its own blocks, and
+/// reads the `{` after another name as the start of an ICU message.
+fn unknown_block(source: &str, brace: Span) -> Option<SyntaxError> {
+    let mut head = source.get(..brace.start as usize)?.trim_end();
+    if head.ends_with(')') {
+        let mut depth = 0_usize;
+        let open = head.bytes().rposition(|byte| {
+            match byte {
+                b')' => depth += 1,
+                b'(' => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        })?;
+        head = head.get(..open)?.trim_end();
+    }
+    let (before, name) = head.rsplit_once('@')?;
+    let is_name = name.starts_with(|first: char| first.is_ascii_alphabetic())
+        && name.chars().all(|it| it.is_ascii_alphanumeric() || matches!(it, '_' | '-' | ' '));
+    // An email address
+    let is_in_word = before.ends_with(|last: char| last.is_alphanumeric());
+    (is_name && !is_in_word).then(|| SyntaxError::Template {
+        message: format!("Unrecognized block @{name}."),
+        span: Span::new(offset(before.len()), brace.end),
+    })
+}
+
+/// Blanks what is in the ICU messages of `root`, and returns the code that was there.
+fn take_messages(root: &mut Root<'_>) -> Vec<MessageCode> {
+    let mut codes = Vec::new();
+    let mut add = |span, kind| codes.push(MessageCode { span, kind });
+    // For each node, whether its children are in a message. Nodes come after their parent
+    let mut holds_message = Vec::<bool>::with_capacity(root.nodes.len());
+    for node in &mut root.nodes {
+        let parent = node.parent.and_then(|parent| holds_message.get(parent.index()));
+        let is_in_message = parent.copied().unwrap_or(false);
+        let is_message = matches!(node.kind, NodeKind::AngularIcu(_));
+        holds_message.push(is_in_message || is_message);
+        match &node.kind {
+            NodeKind::AngularIcu(icu) => add(icu.expression, ExpressionKind::Block),
+            NodeKind::Interpolation(_) if is_in_message => {
+                add(ast::Interpolation::expression(node.span), ExpressionKind::Interpolation);
+            }
+            NodeKind::Element(element) if is_in_message => {
+                let attributes = element.attributes.iter();
+                let interpolations = attributes.filter_map(|attribute| match &attribute.kind {
+                    AttributeKind::Angular(AngularAttribute::Interpolation(all)) => Some(all),
+                    _ => None,
+                });
+                for interpolation in interpolations.flat_map(|all| all.iter()) {
+                    add(interpolation.expression, ExpressionKind::Interpolation);
+                }
+            }
+            _ => {}
+        }
+        if is_message {
+            node.first_child = None;
+            node.last_child = None;
+        }
+        if is_in_message {
+            node.kind = NodeKind::Cdata;
+        }
+    }
+    codes
 }
 
 /// Blocks whose first parameter is an expression, or starts with one.
@@ -118,7 +208,7 @@ impl Sites {
     fn node(&mut self, source: &str, kind: &NodeKind<'_>, span: Span) {
         match kind {
             NodeKind::Interpolation(interpolation) => {
-                let expression = oxc_htmlish_parser::ast::Interpolation::expression(span);
+                let expression = ast::Interpolation::expression(span);
                 self.expression(source, interpolation.angular.as_deref(), expression, true);
             }
             NodeKind::Element(element) => {
@@ -218,21 +308,10 @@ impl Sites {
         decode: bool,
     ) {
         let span = angular.map_or_else(|| trim(source, whole), expression_span);
-        if !span.is_empty() {
+        if !span.is_empty() && !span.slice(source).starts_with("//") {
             self.found.push(CodeSite { span, decode });
         }
     }
-}
-
-fn trim(source: &str, span: Span) -> Span {
-    let text = span.slice(source);
-    let leading = text.len() - text.trim_start().len();
-    let trailing = text.len() - text.trim_end().len();
-    let bytes = |length| u32::try_from(length).unwrap_or(u32::MAX);
-    Span::new(
-        (span.start + bytes(leading)).min(span.end - bytes(trailing)),
-        span.end - bytes(trailing),
-    )
 }
 
 /// From the code to the end of the last pipe, without the comment after them.

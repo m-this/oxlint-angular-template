@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_len_tests.rs
+expression: "invalid(&urls, &[r#\"<a href=\"/example.org/a\">a</a>\"#])"
+---
+<a href="/example.org/a">a</a>
+max-len "This line has a length of 30. Maximum allowed is 10."
+  at `<a href="/example.org/a">a</a>`

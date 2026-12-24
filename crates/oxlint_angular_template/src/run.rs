@@ -8,7 +8,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use oxlint_angular_template_linter::{Config, Diagnostic, FixKinds, Fixed, Linter, Severity};
+use oxlint_angular_template_linter::{
+    Config, Diagnostic, FixKinds, Fixed, Linter, LinterOptions, Severity,
+};
 use oxlint_angular_template_syntax::limits::{SOURCE_BYTES_MAX, STACK_BYTES_MIN};
 
 use crate::{
@@ -28,6 +30,7 @@ pub(crate) struct Outcome {
     pub(crate) rules_count: usize,
     pub(crate) threads_count: usize,
     pub(crate) duration: Duration,
+    options: LinterOptions,
 }
 
 #[derive(Debug)]
@@ -38,8 +41,23 @@ pub(crate) struct FileReport {
 }
 
 impl Outcome {
-    pub(crate) fn has_errors(&self) -> bool {
-        self.severities().any(|severity| severity == Severity::Error)
+    pub(crate) fn is_failure(&self) -> bool {
+        self.errors_count() > 0
+            || self.options.deny_warnings && self.warnings_count() > 0
+            || self.exceeds_warnings()
+    }
+
+    /// Whether there are more warnings than `--max-warnings`.
+    pub(crate) fn exceeds_warnings(&self) -> bool {
+        self.options.warnings_max.is_some_and(|max| self.warnings_count() > max)
+    }
+
+    pub(crate) fn errors_count(&self) -> usize {
+        self.severities().filter(|severity| *severity == Severity::Error).count()
+    }
+
+    pub(crate) fn warnings_count(&self) -> usize {
+        self.severities().filter(|severity| *severity == Severity::Warning).count()
     }
 
     pub(crate) fn severities(&self) -> impl Iterator<Item = Severity> {
@@ -50,7 +68,15 @@ impl Outcome {
 
 pub(crate) fn run(arguments: &Arguments) -> Result<Outcome, CliError> {
     let start = Instant::now();
-    let linter = Linter::new(config(arguments.config.as_deref())?);
+    let mut config = config(arguments.config.as_deref())?;
+    let options = &mut config.options;
+    options.deny_warnings |= arguments.deny_warnings;
+    options.warnings_max = arguments.warnings_max.or(options.warnings_max);
+    if let Some(level) = arguments.unused_directives {
+        options.unused_directives = level.0;
+    }
+    let options = *options;
+    let linter = Linter::new(config);
     let mut files = files::find(&arguments.paths)?;
     files.retain(|file| !linter.is_ignored(&file.path));
     let threads_count = arguments
@@ -66,6 +92,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<Outcome, CliError> {
         rules_count: linter.rules_count(),
         threads_count,
         duration: start.elapsed(),
+        options,
     })
 }
 

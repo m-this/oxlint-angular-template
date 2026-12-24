@@ -1,10 +1,10 @@
 use oxc_ast::ast::Expression;
 use oxlint_angular_template_syntax::{
-    Template,
-    ast::{AngularAttribute, Attribute, AttributeKind, Element},
+    ExpressionKind, Template,
+    ast::{AngularAttribute, AngularValueInterpolation, Attribute, AttributeKind, Element},
 };
 
-use super::Refusals;
+use super::{Refusals, is_empty};
 
 pub(super) fn check(template: &Template<'_>, element: &Element<'_>, refusals: &mut Refusals) {
     let mut has_structural_directive = false;
@@ -74,15 +74,16 @@ fn check_binding(
     kind: &AngularAttribute<'_>,
     refusals: &mut Refusals,
 ) {
-    let is_two_way = match kind {
-        AngularAttribute::Event(..) => false,
-        AngularAttribute::TwoWay(..) => true,
-        _ => return,
-    };
+    let is_two_way = matches!(kind, AngularAttribute::TwoWay(..));
+    if !check_value(template, attribute, kind, refusals)
+        || !(is_two_way || matches!(kind, AngularAttribute::Event(..)))
+    {
+        return;
+    }
     let value = attribute.value.map_or("", |value| value.span.slice(template.source));
     let is_empty = match kind {
         AngularAttribute::Event(Some(action), _) => action.statements.is_empty(),
-        _ => value.trim().is_empty(),
+        _ => is_empty(value),
     };
     if is_empty {
         refusals.add(attribute.span(), "Empty expressions are not allowed");
@@ -93,6 +94,39 @@ fn check_binding(
     {
         refusals.add(attribute.span(), "Unsupported expression in a two-way binding");
     }
+}
+
+/// Checks the code of an attribute, and tells whether nothing is wrong in it.
+fn check_value(
+    template: &Template<'_>,
+    attribute: &Attribute<'_>,
+    kind: &AngularAttribute<'_>,
+    refusals: &mut Refusals,
+) -> bool {
+    let kinds: &[ExpressionKind] = match kind {
+        AngularAttribute::Property(..) => &[ExpressionKind::Binding],
+        AngularAttribute::TwoWay(..) => &[ExpressionKind::Binding, ExpressionKind::Action],
+        AngularAttribute::Event(..) => &[ExpressionKind::Action],
+        AngularAttribute::Template(_) => &[ExpressionKind::TemplateBindings],
+        AngularAttribute::Interpolation(interpolations) => {
+            return check_interpolations(template, interpolations, refusals);
+        }
+        AngularAttribute::I18n => &[],
+    };
+    attribute.value.is_none_or(|value| {
+        kinds.iter().all(|kind| refusals.check_code(template, value.span, *kind))
+    })
+}
+
+fn check_interpolations(
+    template: &Template<'_>,
+    interpolations: &[AngularValueInterpolation<'_>],
+    refusals: &mut Refusals,
+) -> bool {
+    interpolations.iter().fold(true, |is_right, interpolation| {
+        let expression = interpolation.expression;
+        refusals.check_code(template, expression, ExpressionKind::Interpolation) && is_right
+    })
 }
 
 /// Whether a two-way binding can write to `expression`.

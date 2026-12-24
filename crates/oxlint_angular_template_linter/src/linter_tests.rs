@@ -35,13 +35,123 @@ fn comments_disable_rules() {
     insta::assert_snapshot!(reports.join("\n"));
 }
 
+/// The diagnostics of unused directives, with everything else off or on.
+fn unused(source: &str, lint: fn(&Linter, &str) -> Vec<Diagnostic>) -> String {
+    let config = r#"{ "options": { "reportUnusedDisableDirectives": "warn" } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let mut report = String::new();
+    for diagnostic in lint(&linter, source) {
+        let span = diagnostic.span.slice(source);
+        writeln!(report, "{} {} at `{span}`", diagnostic.rule, diagnostic.message).unwrap();
+    }
+    report
+}
+
+#[test]
+fn reports_unused_directives() {
+    let cases = [
+        "<!-- eslint-disable-next-line -->\n{{ a }}",
+        "<!-- eslint-disable-next-line eqeqeq -- why -->\n{{ a }}",
+        "<!-- eslint-disable-next-line eqeqeq -->\n{{ a == b }}",
+        "<!-- eslint-disable-next-line @angular-eslint/template/eqeqeq, alt-text, a/b -->\n{{ a == b }}",
+        "<!-- eslint-disable-next-line eqeqeq, alt-text, a/b -->\n{{ a }}",
+        "{{ a === b }} <!-- oxlint-disable-line eqeqeq -->",
+        "{{ a == b }} <!-- eslint-disable-line eqeqeq -->",
+        "<!-- eslint-disable -->\n{{ a == b }}\n<!-- eslint-enable -->",
+        "<!-- eslint-disable eqeqeq -->\n{{ a }}\n<!-- eslint-enable eqeqeq -->\n{{ a == b }}",
+        "<!-- eslint-enable -->\n<!-- eslint-enable eqeqeq, alt-text -->",
+        "<!-- eslint-disable -->\n<!-- eslint-disable eqeqeq -->\n{{ a == b }}",
+        "<!-- eslint-disable eqeqeq -->\n<!-- eslint-disable-next-line eqeqeq -->\n{{ a == b }}",
+        // Nothing tells what is wrong in what is not read
+        "<!-- eslint-disable eqeqeq -->\n{{ 1.5.2 }}",
+    ];
+    let reports =
+        cases.map(|source| format!("{source}\n=> {}", unused(source, Linter::lint_template)));
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
+#[test]
+fn reports_unused_directives_in_components() {
+    let cases = [
+        "// eslint-disable-next-line angular-template/eqeqeq\n@Component({ template: '{{ a }}' }) class A {}",
+        "// eslint-disable-next-line angular-template/eqeqeq\n@Component({ template: '{{ a == b }}' }) class A {}",
+        // They may be for the rules of TypeScript code
+        "// eslint-disable-next-line\n// eslint-disable-next-line eqeqeq\n@Component({ template: '{{ a }}' }) class A {}",
+        "/* eslint-disable eqeqeq, angular-template/alt-text */\n@Component({ template: '{{ a }}' }) class A {}",
+        "@Component({ template: '<!-- eslint-disable eqeqeq -->{{ a }}' }) class A {}",
+        "// eslint-disable-next-line angular-template/eqeqeq\n@Component({ template: `<!-- eslint-disable eqeqeq -->${a}` }) class A {}",
+    ];
+    let reports =
+        cases.map(|source| format!("{source}\n=> {}", unused(source, Linter::lint_component)));
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
 #[test]
 fn reports_what_it_cannot_check() {
     assert_eq!(lint("@if (a) {"), "Error syntax at `@`\n");
     assert_eq!(
-        lint("{{ a b }}{{ c == d }}"),
-        "Warning unchecked at `a b`\nError eqeqeq at `c == d`\n"
+        lint("{{ 1.5.2 }}{{ c == d }}"),
+        "Warning unchecked at `1.5.2`\nError eqeqeq at `c == d`\n"
     );
+}
+
+#[test]
+fn names_the_unknown_block_before_a_brace() {
+    let report = |source: &str| {
+        let diagnostics = linter().lint_template(source);
+        let [only] = diagnostics.as_slice() else { panic!("{diagnostics:?}") };
+        (only.message.clone(), only.span.slice(source).to_owned())
+    };
+    for (source, message, span) in [
+        ("@foo {}", "Unrecognized block @foo.", "@foo {"),
+        ("<p>@foo (a; (b)) { {{ c }} }</p>", "Unrecognized block @foo.", "@foo (a; (b)) {"),
+        ("a @foo bar\n{ b }", "Unrecognized block @foo bar.", "@foo bar\n{"),
+        ("@iffy {}", "Unrecognized block @iffy.", "@iffy {"),
+        ("me@foo.com {}", "invalid ICU message", "{"),
+        ("me@foo {}", "invalid ICU message", "{"),
+        ("@ {}", "invalid ICU message", "{"),
+        ("(a) {}", "invalid ICU message", "{"),
+        ("{ a }", "invalid ICU message", "{"),
+        ("{ n, plural }", "invalid ICU message", "{"),
+    ] {
+        assert_eq!(report(source), (message.to_owned(), span.to_owned()), "{source}");
+    }
+}
+
+#[test]
+fn refuses_expressions_the_compiler_does_not_read() {
+    for (source, expected) in [
+        ("{{ a. }}", "Error syntax at `a.`\n"),
+        ("{{ a b }}", "Error syntax at `b`\n"),
+        ("{{ a | }}", "Error syntax at `a |`\n"),
+        ("<p title=\"{{ a. }}\"></p>", "Error syntax at `a.`\n"),
+        ("<p [x]=\"a = b\"></p>", "Error syntax at `=`\n"),
+        ("<p (x)=\"a | b\"></p>", "Error syntax at `|`\n"),
+        ("<p *x=\"let a of b |\"></p>", "Error syntax at `let a of b |`\n"),
+        ("@if (a b) {}", "Error syntax at `b`\n"),
+        ("@for (a of b c; track a) {}", "Error syntax at `c`\n"),
+        ("@let a = b c;", "Error syntax at `c`\n"),
+        ("{n, plural, =0 {{{ a b }}}}", "Error syntax at `b`\n"),
+    ] {
+        assert_eq!(lint(source), expected, "{source}");
+    }
+    assert_eq!(linter().lint_template("{{ }}").len(), 1);
+}
+
+/// angular-eslint does not look into them.
+#[test]
+fn no_rule_checks_icu_messages() {
+    // It counts characters, whatever they are
+    let rules = crate::rules::ALL.iter().filter(|rule| rule.name != "max-len");
+    let names = rules.map(|rule| format!(r#""{}": "error""#, rule.name));
+    let config = format!(r#"{{ "rules": {{ {} }} }}"#, names.collect::<Vec<_>>().join(", "));
+    let linter = Linter::new(Config::from_json(&config).unwrap());
+    let faults = "<img src=\"a\"><button (click)=\"b(c == !(d | async))\"><h1></h1></button>\
+                  <a href=\"e {{ f == g }}\" style=\"h\"></a>{{ i() + 'j' }}<p *ngIf=\"k\" ([l])=\"m n\"></p>";
+    let lint = |source: &str| describe(source, &linter.lint_template(source));
+    let message = format!("<p i18n=\"a@@b\">{{n, plural, =0 {{{faults}}} other {{{faults}}}}}</p>");
+    assert_eq!(lint(&message), "");
+    assert_eq!(lint(faults).lines().filter(|line| line.contains("alt-text")).count(), 1);
 }
 
 #[test]
@@ -120,7 +230,7 @@ fn typescript_comments_disable_rules_in_inline_templates() {
 #[test]
 fn lints_inline_templates_with_escape_sequences_and_constants() {
     let cases = [
-        ("", r#"'<p title="{{ a == \'b\' }}">\n{{ é == c }}</p>'"#),
+        ("", r#"'<p title="{{ a == \'b\' }}">\n{{ "é" == c }}</p>'"#),
         (
             "const kind = 'link', size = 2;",
             "`<button type=\"${kind}\">{{ a == ${size} }}</button>`",

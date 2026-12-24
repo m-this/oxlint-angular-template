@@ -31,9 +31,12 @@ fn graphical(outcome: &Outcome) -> Result<String, CliError> {
         handler.render_report(&mut output, error.as_ref())?;
         output.push('\n');
     }
-    let errors = outcome.severities().filter(|severity| *severity == Severity::Error).count();
-    let warnings = outcome.severities().count() - errors;
+    let warnings = outcome.warnings_count();
+    let errors = outcome.errors_count();
     writeln!(output, "Found {} and {}.", count(warnings, "warning"), count(errors, "error"))?;
+    if outcome.exceeds_warnings() {
+        writeln!(output, "Exceeded maximum number of warnings. Found {warnings}.")?;
+    }
     writeln!(
         output,
         "Finished in {}ms on {} with {} using {}.",

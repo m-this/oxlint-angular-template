@@ -1,0 +1,19 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_len_tests.rs
+expression: "invalid(&trailing, &[sources[0], sources[2], sources[3]])"
+---
+<!-- 1234567890 -->
+max-len "This line has a length of 19. Maximum allowed is 10."
+  at `<!-- 1234567890 -->`
+
+<p>123456</p> <!-- 1 -->
+max-len "This line has a length of 13. Maximum allowed is 10."
+  at `<p>123456</p>`
+
+<!-- 1
+ 2345678901234
+ --> <p>1234567</p>
+max-len "This line has a length of 14. Maximum allowed is 10."
+  at ` 2345678901234`
+max-len "This line has a length of 19. Maximum allowed is 10."
+  at ` --> <p>1234567</p>`

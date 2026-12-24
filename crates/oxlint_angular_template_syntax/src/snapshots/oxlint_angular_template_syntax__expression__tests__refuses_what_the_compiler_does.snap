@@ -1,0 +1,86 @@
+---
+source: crates/oxlint_angular_template_syntax/src/expression_tests.rs
+expression: reports
+---
+ 
+  Blank expressions are not allowed in interpolated strings at `the end`
+// a
+  Interpolation expression cannot only contain a comment at `the end`
+{{ a }}
+  Got interpolation ({{}}) where expression was expected at `the end`
+a.
+  Unexpected end of input, expected identifier or keyword at `the end`
+a |
+  Unexpected end of input, expected identifier or keyword at `the end`
+a.'b'
+  Unexpected token b, expected identifier or keyword at `'b'`
+a b
+  Unexpected token 'b' at `b`
+new Date()
+  Unexpected token 'Date' at `Date`
+a +
+  Unexpected end of expression at `the end`
+a + )
+  Unexpected token ) at `)`
+a; b
+  Binding expression cannot contain chained expression at `b`
+a = b
+  Bindings cannot contain assignments at `=`
+a++
+  Bindings cannot contain assignments at `the end`
+a ? b
+  Conditional expression a ? b requires all 3 expressions at `the end`
+(a
+  Missing closing parentheses at `the end`
+[a
+  Missing expected ] at `the end`
+f(a b)
+  Missing expected ) at `b`
+{ a b }
+  Missing expected } at `b`
+{ 1: a }
+  Unexpected token 1, expected identifier, keyword, or string at `1`
+a.#b
+  Private identifiers are not supported. Unexpected private identifier: #b, expected identifier or keyword at `#b`
+#b
+  Private identifiers are not supported. Unexpected private identifier: #b at `#b`
+é
+  Unexpected character [é] at `é`
+a..b
+  Unexpected character [.] at `.`
+'a
+  Unterminated quote at `'a`
+'\uzz'
+  Invalid unicode escape [\uzz'] at `'\`
+`a${b
+  Missing expected } at `the end`
+`a${}`
+  Unexpected token } at `}`
+/a
+  Unterminated regular expression at `/a`
+/a/gg
+  Duplicate regular expression flag "g" at `gg`
+/a/x
+  Unsupported regular expression flag "x". The supported flags are: "d", "g", "i", "m", "s", "u", "v", "y" at `x`
+1__0
+  Invalid numeric separator at `1`
+1e
+  Invalid exponent at `1e`
+() => { a }
+  Multi-line arrow functions are not supported. If you meant to return an object literal, wrap it with parentheses. at `{`
+(x,) => x
+  Unexpected token ) at `)`
+-a ** b
+  Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence at `**`
+a | b
+  Cannot have a pipe in an action expression at `|`
+a?.b = c
+  The '?.' operator cannot be used in the assignment at `=`
+a() ++
+  The expression cannot be used in the assignment at `the end`
+(a
+  Missing closing parentheses at `the end`
+let
+  Unexpected end of input, expected identifier, keyword, or string at `the end`
+let a of b |
+  Unexpected end of input, expected identifier or keyword at `the end`

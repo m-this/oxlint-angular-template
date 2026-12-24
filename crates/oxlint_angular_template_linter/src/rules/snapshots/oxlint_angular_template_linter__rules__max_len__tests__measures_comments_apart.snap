@@ -1,0 +1,13 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/max_len_tests.rs
+expression: "invalid(&ignored, &sources[2..])"
+---
+<p>123456</p> <!-- 1 -->
+max-len "This line has a length of 13. Maximum allowed is 10."
+  at `<p>123456</p>`
+
+<!-- 1
+ 2345678901234
+ --> <p>1234567</p>
+max-len "This line has a length of 19. Maximum allowed is 10."
+  at ` --> <p>1234567</p>`

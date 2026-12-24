@@ -1,12 +1,12 @@
 use oxlint_angular_template_syntax::{
-    Span, Template,
+    ExpressionKind, Span, Template,
     ast::{
         AngularBlock, AngularBlockKind, AngularBlockParameter, AngularBlockParameterKind, Node,
         NodeId, NodeKind,
     },
 };
 
-use super::Refusals;
+use super::{Refusals, is_empty};
 
 const FOR_VARIABLES: [&str; 6] = ["$index", "$first", "$last", "$even", "$odd", "$count"];
 
@@ -17,6 +17,7 @@ pub(super) fn check(
     refusals: &mut Refusals,
 ) {
     let node = &template.root[id];
+    check_parameters(template, block, refusals);
     match block.kind {
         AngularBlockKind::If => {
             check_condition(template, block, refusals);
@@ -52,6 +53,38 @@ pub(super) fn check(
             refusals.add(block.open, message);
         }
     }
+}
+
+fn check_parameters(template: &Template<'_>, block: &AngularBlock<'_>, refusals: &mut Refusals) {
+    let is_conditional = matches!(
+        block.kind,
+        AngularBlockKind::If
+            | AngularBlockKind::ElseIf
+            | AngularBlockKind::Switch
+            | AngularBlockKind::Case
+    );
+    for (index, parameter) in block.parameters.iter().enumerate() {
+        let expression = match &parameter.kind {
+            AngularBlockParameterKind::Plain(_) if is_conditional && index == 0 => parameter.span,
+            AngularBlockParameterKind::ForOf { expression, .. }
+            | AngularBlockParameterKind::When { expression, .. } => *expression,
+            AngularBlockParameterKind::Plain(_) if block.kind == AngularBlockKind::Error => {
+                let Some(condition) = error_condition(template, parameter.span) else { continue };
+                condition
+            }
+            _ => continue,
+        };
+        refusals.check_code(template, expression, ExpressionKind::Block);
+    }
+}
+
+/// The expression of an `@error (when …)`, of which the compiler only reads the first line.
+fn error_condition(template: &Template<'_>, parameter: Span) -> Option<Span> {
+    let line = parameter.slice(template.source).lines().next()?;
+    let condition = line.strip_prefix("when")?;
+    let start = parameter.start + 4;
+    let end = start + u32::try_from(condition.len()).ok()?;
+    condition.starts_with(char::is_whitespace).then_some(Span::new(start, end))
 }
 
 /// The blocks that go with the one of `node`, such as the `@else` of an `@if`.
@@ -179,7 +212,7 @@ fn check_for(template: &Template<'_>, block: &AngularBlock<'_>, refusals: &mut R
                 if has_track {
                     let message = "@for loop can only have one \"track\" expression";
                     refusals.add(parameter.span, message);
-                } else if expression.is_empty() {
+                } else if is_empty(expression.slice(template.source)) {
                     refusals.add(block.open, "@for loop must have a \"track\" expression");
                 } else {
                     check_track(template, *expression, parameter, refusals);
@@ -220,7 +253,9 @@ fn check_track(
     parameter: &AngularBlockParameter<'_>,
     refusals: &mut Refusals,
 ) {
-    if template.first_code(expression).is_some_and(|code| !code.pipelines.is_empty()) {
+    if refusals.check_code(template, expression, ExpressionKind::Block)
+        && template.first_code(expression).is_some_and(|code| !code.pipelines.is_empty())
+    {
         refusals.add(parameter.span, "Cannot use pipes in track expressions");
     }
 }
