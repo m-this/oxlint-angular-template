@@ -30,49 +30,28 @@ jobs:
 
   build:
     needs: version
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
     strategy:
       matrix:
         include:
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-24.04 }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
-          - { target: aarch64-apple-darwin, os: macos-latest }
-          - { target: x86_64-apple-darwin, os: macos-latest }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
-    defaults:
-      run:
-        shell: bash
-    env:
-      TARGET: ${{ matrix.target }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - run: rustup target add "$TARGET"
-      - run: cargo test --workspace --locked --target "$TARGET"
-      - run: cargo build --release --locked --package oxlint_angular_template --target "$TARGET"
-      - name: Pack the binary with its licenses
-        run: |
-          name="oxlint-angular-template-$TARGET"
-          binary="target/$TARGET/release/oxlint-angular-template"
-          mkdir "$name"
-          cp LICENSE README.md THIRD-PARTY-NOTICES.md "$name"
-          if [ "$RUNNER_OS" = Windows ]; then
-            cp "$binary.exe" "$name"
-            7z a "$name.zip" "$name"
-          else
-            cp "$binary" "$name"
-            tar -czf "$name.tar.gz" "$name"
-          fi
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.target }}
-          path: |
-            oxlint-angular-template-*.tar.gz
-            oxlint-angular-template-*.zip
-          if-no-files-found: error
-          retention-days: 1
+    uses: ./.github/workflows/build.yml
+    with:
+      target: ${{ matrix.target }}
+      os: ${{ matrix.os }}
+
+  # GitHub cancels these when it has no macOS runner to give: the release does not wait for them
+  build-macos:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+    uses: ./.github/workflows/build.yml
+    with:
+      target: ${{ matrix.target }}
+      os: macos-latest
 
   publish:
     needs: build
@@ -84,6 +63,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: archives
+          pattern: "x86_64-{unknown-linux,pc-windows}-*"
           merge-multiple: true
       - name: Write the checksums
         working-directory: archives
@@ -93,3 +73,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release create "$GITHUB_REF_NAME" archives/* --verify-tag --generate-notes
+
+  publish-macos:
+    needs: [publish, build-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: archives
+          pattern: "*-apple-darwin"
+          merge-multiple: true
+      - name: Add the archives and their checksums to the release
+        working-directory: archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS
+          sha256sum -- *.tar.gz >> SHA256SUMS
+          sort --key 2 --unique --output SHA256SUMS SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" ./* --clobber
