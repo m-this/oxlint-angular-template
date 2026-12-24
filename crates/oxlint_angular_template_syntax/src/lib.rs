@@ -12,6 +12,7 @@ mod component;
 mod error;
 pub mod limits;
 mod pipes;
+mod rewrite;
 mod source_text;
 mod static_text;
 mod template;

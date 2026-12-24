@@ -9,6 +9,7 @@ use crate::{
     Span,
     limits::EXPRESSION_BYTES_MAX,
     pipes::{self, PipeRun},
+    rewrite::rewrite,
     source_text::SourceText,
 };
 
@@ -86,7 +87,7 @@ pub(crate) fn read<'a>(
             rejected.push(span);
             continue;
         }
-        let text = SourceText::read(source, span, decode);
+        let text = rewrite(SourceText::read(source, span, decode));
         let runs = pipes::find(&text.text);
         let source_span = |range: &Range<usize>| {
             text.source_span(text_offset(range.start), text_offset(range.end))
@@ -134,7 +135,7 @@ fn blank_pipes(text: &str, runs: &[PipeRun]) -> String {
     blanked
 }
 
-/// Code is at most [`EXPRESSION_BYTES_MAX`] long, which fits.
+/// Code is at most [`EXPRESSION_BYTES_MAX`] long and rewriting adds little to it, which fits.
 fn text_offset(bytes: usize) -> u32 {
     u32::try_from(bytes).unwrap_or(u32::MAX)
 }

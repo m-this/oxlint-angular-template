@@ -74,7 +74,6 @@ This assumes that a value is whole: one that opens a comment or a quote closed b
 - Regular expressions in `ignoreWithDirectives`.
 - `overrides`, `extends` and `ignorePatterns` in the configuration.
 - Directives in TypeScript comments: they do not apply to the inline template below them.
-- Expressions Angular accepts but TypeScript does not, such as `{ \`a b\`: c }`. They are reported as `unchecked` too.
 - What the Angular compiler checks beyond syntax, such as nested `i18n` markers. The build reports those.
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.
@@ -107,7 +106,7 @@ The rules are `banana-in-box`, `button-has-type`, `eqeqeq`, `no-negated-async` a
 | `oxlint_angular_template_linter` | Runs the rules, reads the configuration and the `eslint-disable` comments |
 | `oxlint_angular_template` | The command line |
 
-The markup is parsed by [`oxc-htmlish-parser`](https://github.com/oxc-project/oxc-htmlish-parser), the parser of oxfmt, and the expressions by [`oxc_parser`](https://crates.io/crates/oxc_parser). Angular's pipes are taken out before TypeScript parses the rest, because it would read `a | b` as a bitwise or.
+The markup is parsed by [`oxc-htmlish-parser`](https://github.com/oxc-project/oxc-htmlish-parser), the parser of oxfmt, and the expressions by [`oxc_parser`](https://crates.io/crates/oxc_parser). Angular's pipes are taken out before TypeScript parses the rest, because it would read `a | b` as a bitwise or. What Angular accepts and TypeScript does not is rewritten first: template literals as keys (``{ `a b`: c }``), names reserved in TypeScript only (`delete(item)`), `??` next to `||` or `&&` without parentheses, and strings over several lines.
 
 Files over 4 MiB, expressions over 16 KiB and brackets nested more than 256 levels deep are refused. Those limits bound the recursion of the parsers.
 

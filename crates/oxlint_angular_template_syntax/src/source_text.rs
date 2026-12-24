@@ -1,5 +1,7 @@
 //! Text as Angular or TypeScript reads it, with its positions in the source.
 
+use std::ops::Range;
+
 use crate::Span;
 
 /// A run of the text, either copied from the source or standing for all of `source`: the
@@ -9,6 +11,13 @@ struct Segment {
     text_start: u32,
     source: Span,
     is_copied: bool,
+}
+
+/// A replacement in a [`SourceText`], an insertion when the range is empty.
+#[derive(Debug)]
+pub(crate) struct Edit {
+    pub(crate) range: Range<usize>,
+    pub(crate) text: String,
 }
 
 /// Text decoded from the source: `a &amp;&amp; b` in an attribute is `a && b`.
@@ -40,6 +49,40 @@ impl SourceText {
         }
         read.copy(source, within(copied, raw.len()));
         read
+    }
+
+    /// The text after `edits`, which are in order and do not overlap.
+    pub(crate) fn edited(&self, edits: &[Edit]) -> Self {
+        let mut edited = Self::default();
+        let mut copied = 0;
+        for Edit { range, text } in edits {
+            let (start, end) = (offset(range.start), offset(range.end));
+            edited.append(self, copied..start);
+            let source = if range.is_empty() && start > 0 {
+                Span::empty(self.source_span(start - 1, start).end)
+            } else {
+                self.source_span(start, end)
+            };
+            edited.replace(source, text);
+            copied = end;
+        }
+        edited.append(self, copied..offset(self.text.len()));
+        edited
+    }
+
+    /// Appends the part of `other` at `range`.
+    fn append(&mut self, other: &Self, range: Range<u32>) {
+        let mut start = range.start;
+        while start < range.end
+            && let Some(segment) = other.segment_at(start)
+        {
+            let after = other.segments.partition_point(|it| it.text_start <= start);
+            let end = other.segments.get(after).map_or(range.end, |it| it.text_start);
+            let end = end.min(range.end);
+            let text = other.text.get(start as usize..end as usize).unwrap_or_default();
+            self.push(other.source_span(start, end), text, segment.is_copied);
+            start = end;
+        }
     }
 
     /// Appends what `source` has at `span`.

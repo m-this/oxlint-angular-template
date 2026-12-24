@@ -45,6 +45,17 @@ fn reports_what_it_cannot_check() {
 }
 
 #[test]
+fn checks_code_only_angular_accepts() {
+    let report =
+        lint("{{ { `a b`: c == d } }}{{ delete(a == b) }}{{ a ?? b || c == d }}{{ class == 1 }}");
+    assert_eq!(
+        report,
+        "Error eqeqeq at `c == d`\nError eqeqeq at `a == b`\nError eqeqeq at `c == d`\n\
+         Error eqeqeq at `class == 1`\n"
+    );
+}
+
+#[test]
 fn lints_inline_templates_at_their_place_in_the_component() {
     let source = r"
         const é = a == b;
