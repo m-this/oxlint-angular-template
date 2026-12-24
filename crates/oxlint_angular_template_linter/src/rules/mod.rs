@@ -15,6 +15,7 @@ mod interactive_supports_focus;
 mod label_has_associated_control;
 mod mouse_events_have_key_events;
 mod no_autofocus;
+mod no_distracting_elements;
 mod no_interpolation_in_attributes;
 mod no_negated_async;
 mod prefer_at_else;
@@ -34,7 +35,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 17] = [
+pub(crate) const ALL: [RuleDefinition; 18] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -92,6 +93,11 @@ pub(crate) const ALL: [RuleDefinition; 17] = [
         name: "no-autofocus",
         is_recommended: false,
         build: |options| no_options(options, no_autofocus::NoAutofocus),
+    },
+    RuleDefinition {
+        name: "no-distracting-elements",
+        is_recommended: false,
+        build: |options| no_options(options, no_distracting_elements::NoDistractingElements),
     },
     RuleDefinition {
         name: "no-interpolation-in-attributes",
