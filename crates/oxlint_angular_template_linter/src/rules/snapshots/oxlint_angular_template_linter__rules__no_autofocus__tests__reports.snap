@@ -1,0 +1,22 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_autofocus.rs
+expression: "invalid(&only(\"no-autofocus\", \"\"),\n&[\"\n        <button autofocus>Click me!</button>\n      \",\nr#\"\n        <input [attr.autofocus]=\"false\">\n      \"#,\nr#\"\n        <app-test [autofocus]=\"true\"></app-test>\n        <select autofocus></select>\n      \"#,],)"
+---
+
+        <button autofocus>Click me!</button>
+      
+no-autofocus "The `autofocus` attribute should not be used, as it reduces usability and accessibility for users"
+  at `autofocus`
+
+
+        <input [attr.autofocus]="false">
+      
+no-autofocus "The `autofocus` attribute should not be used, as it reduces usability and accessibility for users"
+  at `[attr.autofocus]="false"`
+
+
+        <app-test [autofocus]="true"></app-test>
+        <select autofocus></select>
+      
+no-autofocus "The `autofocus` attribute should not be used, as it reduces usability and accessibility for users"
+  at `autofocus`
