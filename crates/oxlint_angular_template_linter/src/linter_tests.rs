@@ -95,7 +95,8 @@ fn checks_the_code_of_typescript_files() {
         "@angular-eslint/prefer-inject": "warn",
         "@typescript-eslint/naming-convention": ["error", { "selector": "variable", "format": ["camelCase"] }],
         "eslint/max-len": ["error", 60],
-        "no-restricted-syntax": ["error", "AwaitExpression", "Element[name='b']", "Program"]
+        "eslint/no-restricted-syntax": ["error", "AwaitExpression", "Program"],
+        "no-restricted-syntax": ["error", "Element[name='b']"]
     } }"#;
     let linter = Linter::new(Config::from_json(config).unwrap());
     let report = |source: &str| {
@@ -105,21 +106,38 @@ fn checks_the_code_of_typescript_files() {
         [
             "const A_B = await c;",
             "@Injectable() class A { constructor(private b: C) {} }",
-            // The line is measured once, and not as a line of the template
             "@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}",
             "const a = (;",
         ]
         .map(report)
         .join("\n")
     );
-    // It is not a name of the TypeScript
-    assert_eq!(linter.lint_template("const A_B = await c;").len(), 1);
+    assert_eq!(linter.lint_template("const A_B = await c;"), []);
+}
+
+#[test]
+fn rules_without_a_plugin_leave_typescript_code_alone() {
+    let config = r#"{ "options": { "reportUnusedDisableDirectives": "warn" }, "rules": {
+        "max-len": ["error", 20], "angular-template/no-restricted-syntax": ["error", "Element"]
+    } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let cases = [
+        "const a = await b('a line that is too long');",
+        "@Component({ template: '<b>a</b>' }) class ANameThatIsTooLong {}",
+        "@Component({ template: `\n<b>a line that is too long</b>` }) class A {}",
+        // Without its prefix, the name is that of the rule for TypeScript code
+        "// eslint-disable-next-line max-len\n@Component({ template: 'a line that is too long' }) class A {}",
+    ];
+    let report = |source: &str| {
+        format!("{source}\n=>\n{}", describe(source, &linter.lint_component(source)))
+    };
+    insta::assert_snapshot!(cases.map(report).join("\n"));
 }
 
 #[test]
 fn typescript_comments_disable_the_rules_for_code() {
     let config = r#"{ "options": { "reportUnusedDisableDirectives": "warn" }, "rules": {
-        "prefer-output-emitter-ref": "error", "naming-convention": "error", "max-len": ["error", 30]
+        "prefer-output-emitter-ref": "error", "naming-convention": "error", "eslint/max-len": ["error", 30]
     } }"#;
     let linter = Linter::new(Config::from_json(config).unwrap());
     let cases = [

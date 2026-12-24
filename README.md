@@ -86,7 +86,7 @@ The accessibility rules are those of angular-eslint's `templateAccessibility` co
 
 `attributeNamePattern` in `customGroups`, and `boundTextAllowedPattern`, take the [syntax of the `regex` crate](https://docs.rs/regex/latest/regex/#syntax), which has no lookaround and no backreferences.
 
-[`max-len`](https://eslint.org/docs/latest/rules/max-len) and [`max-lines`](https://eslint.org/docs/latest/rules/max-lines) count what ESLint counts on a template. That makes two of their options different from what they say. angular-eslint tells ESLint of no string and no template literal, so `ignoreStrings`, `ignoreTemplateLiterals` and `ignoreRegExpLiterals` are read and change nothing. For the same reason `skipComments` skips every line a comment is on, even next to an element. ESLint 10.17.0 crashes when `max-len` has an option about comments and a template has one; here it works. An inline template has its own line count, from its opening quote. `max-len` leaves inline templates to the lines of the [TypeScript file](#typescript).
+[`max-len`](https://eslint.org/docs/latest/rules/max-len) and [`max-lines`](https://eslint.org/docs/latest/rules/max-lines) count what ESLint counts on a template. That makes two of their options different from what they say. angular-eslint tells ESLint of no string and no template literal, so `ignoreStrings`, `ignoreTemplateLiterals` and `ignoreRegExpLiterals` are read and change nothing. For the same reason `skipComments` skips every line a comment is on, even next to an element. ESLint 10.17.0 crashes when `max-len` has an option about comments and a template has one; here it works. An inline template has its own line count, from its opening quote.
 
 [`no-restricted-syntax`](https://eslint.org/docs/latest/rules/no-restricted-syntax) takes the selectors that work with angular-eslint, on the same tree:
 
@@ -103,7 +103,7 @@ The accessibility rules are those of angular-eslint's `templateAccessibility` co
 }
 ```
 
-It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, `:not()`, `:has()`, and attributes: `[name]`, `[name='a']`, `[name!='a']`, `[name=/a/i]`. Anything else that ESLint takes, such as `a + b`, `:nth-child()` or `[name.length>1]`, only works for [TypeScript](#typescript). A selector that can match neither a template nor TypeScript is a configuration error, where ESLint ignores it. `:has(> a > b)` means what it does in CSS, where ESLint only finds an `a` with a `b` right inside it. These are the attributes that can be tested:
+It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, `:not()`, `:has()`, and attributes: `[name]`, `[name='a']`, `[name!='a']`, `[name=/a/i]`. Anything else that ESLint takes, such as `a + b`, `:nth-child()` or `[name.length>1]`, is a configuration error; `eslint/no-restricted-syntax` takes it for [TypeScript](#typescript). So is a kind of node that no template has, which ESLint ignores. `:has(> a > b)` means what it does in CSS, where ESLint only finds an `a` with a `b` right inside it. These are the attributes that can be tested:
 
 | Node | Attributes |
 | --- | --- |
@@ -130,7 +130,7 @@ These run on the code of `.ts` files. They are rules of [`@angular-eslint/eslint
 | `contextual-lifecycle` | |
 | `directive-class-suffix` | `suffixes` |
 | `directive-selector` | as `component-selector` |
-| `max-len` | as in ESLint |
+| `eslint/max-len` | as in ESLint |
 | `naming-convention` | as in typescript-eslint, without `types` and the `unused` modifier |
 | `no-empty-lifecycle-method` | |
 | `no-input-rename` | `allowedNames` |
@@ -139,7 +139,7 @@ These run on the code of `.ts` files. They are rules of [`@angular-eslint/eslint
 | `no-output-on-prefix` | |
 | `no-output-rename` | |
 | `no-outputs-metadata-property` | |
-| `no-restricted-syntax` | as in ESLint |
+| `eslint/no-restricted-syntax` | as in ESLint |
 | `no-undef-init` | |
 | `prefer-inject` | |
 | `prefer-on-push-component-change-detection` | `allowExplicitOnPush` |
@@ -153,12 +153,12 @@ These run on the code of `.ts` files. They are rules of [`@angular-eslint/eslint
 
 The rules read one file at a time, without its types. An option that needs them, or the scopes of the code, is a configuration error: `types` and `unused` in `naming-convention`, `useTypeChecking` in `prefer-signals`.
 
-`no-restricted-syntax` reads all of [esquery](https://github.com/estools/esquery) but `!a`, on the tree typescript-eslint makes:
+`eslint/no-restricted-syntax` reads all of [esquery](https://github.com/estools/esquery) but `!a`, on the tree typescript-eslint makes:
 
 ```json
 {
   "rules": {
-    "no-restricted-syntax": [
+    "eslint/no-restricted-syntax": [
       "error",
       { "selector": "CallExpression[callee.property.name='bypassSecurityTrustHtml']", "message": "Sanitize it." },
       "TSAsExpression > TSAsExpression.expression > TSUnknownKeyword.typeAnnotation"
@@ -169,13 +169,13 @@ The rules read one file at a time, without its types. An option that needs them,
 
 A kind of node or an attribute that TypeScript code never has is a configuration error, which catches typing mistakes.
 
-`max-len` and `no-restricted-syntax` check both templates and TypeScript. `overrides` on `**/*.html` or `**/*.ts` give them other options, or turn them off, for one of the two.
+`max-len` and `no-restricted-syntax` are the names of two rules each. Without `eslint/`, they check templates only, as in 0.2.0. With it, they check the code of `.ts` files only. Each has its own severity and options, so an ESLint configuration that has one of them for both kinds of files needs it twice here. `eslint/max-len` measures every line of a file, those of inline templates too.
 
 The tests run the test cases of the three projects and compare messages and positions with what ESLint reports. `scripts/generate-rule-cases.mjs` writes them.
 
 ### Configuration
 
-`oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes the rules. The prefixes are optional: `@angular-eslint/template/` for the rules of templates, `@angular-eslint/`, `@typescript-eslint/` and `eslint/` for the others.
+`oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes the rules. The prefixes are optional: `@angular-eslint/template/` for the rules of templates, `@angular-eslint/`, `@typescript-eslint/` and `eslint/` for the others. Only `eslint/max-len` and `eslint/no-restricted-syntax` need theirs.
 
 ```json
 {
@@ -217,7 +217,7 @@ An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression,
 
 They work in the TypeScript comments of a component as well, for its inline template. `eslint-disable-next-line` above the `template` property, or above the `const` it names, covers the whole template. The rules need their prefix there, `@angular-eslint/template/` or `angular-template/`: `eqeqeq` alone is the rule for TypeScript code.
 
-The rules for TypeScript code go by the names ESLint has for them, such as `max-len`, `@angular-eslint/prefer-inject` or `@typescript-eslint/naming-convention`.
+The rules for TypeScript code go by the names ESLint has for them, such as `max-len`, `@angular-eslint/prefer-inject` or `@typescript-eslint/naming-convention`. When both `max-len` rules are on, `max-len` in such a comment covers both.
 
 `--report-unused-disable-directives` warns about the comments that disable nothing, as `unused-disable-directive`. `--report-unused-disable-directives-severity` takes `off`, `warn` or `error` instead. A name that is not of a rule here counts as unused in a template. In TypeScript comments, only the names with a prefix are looked at. A template with a `syntax` or `unchecked` report is left out, since a comment may be there for what was not checked.
 

@@ -85,7 +85,7 @@ pub(crate) struct RuleDefinition {
 pub(crate) enum Plugin {
     /// `@angular-eslint/eslint-plugin-template`, and the rules of ESLint for templates only.
     Template,
-    /// ESLint, for TypeScript and for templates when that makes sense.
+    /// ESLint, on TypeScript code.
     Core,
     /// `@angular-eslint/eslint-plugin`.
     Angular,
@@ -105,6 +105,7 @@ impl Plugin {
         }
     }
 
+    /// Whether its rules check TypeScript code, and not templates.
     pub(crate) fn is_for_typescript(self) -> bool {
         self != Self::Template
     }
@@ -115,6 +116,11 @@ impl RuleDefinition {
     pub(crate) fn is_named(&self, written: &str) -> bool {
         let mut names = self.plugin.prefixes().iter().filter_map(|it| written.strip_prefix(it));
         names.any(|name| name == self.name)
+    }
+
+    /// Whether a rule for templates has the same name, which is then that one without a plugin.
+    pub(crate) fn needs_plugin(&self) -> bool {
+        self.plugin.is_for_typescript() && TEMPLATE.iter().any(|it| it.name == self.name)
     }
 }
 
@@ -220,7 +226,7 @@ const TEMPLATE: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "max-len",
-        plugin: Plugin::Core,
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Listed(|options| Ok(Box::new(max_len::MaxLen::new(options)?))),
     },
@@ -342,10 +348,10 @@ const TEMPLATE: [RuleDefinition; 47] = [
     },
     RuleDefinition {
         name: "no-restricted-syntax",
-        plugin: Plugin::Core,
+        plugin: Plugin::Template,
         is_recommended: false,
         build: Build::Listed(|options| {
-            Ok(Box::new(no_restricted_syntax::NoRestrictedSyntax::new(options)?))
+            Ok(Box::new(no_restricted_syntax::NoRestrictedSyntax::for_templates(options)?))
         }),
     },
     RuleDefinition {

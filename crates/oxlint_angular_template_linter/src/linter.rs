@@ -127,10 +127,8 @@ fn lint(
         Err(_) => return Vec::new(),
     };
     let mut diagnostics = Vec::new();
-    for configured in rules.iter().filter(|it| {
-        let is_checked = holes.is_empty() || it.rule.is_local();
-        is_checked && (file_name.is_some() || it.rule.is_for_inline_templates())
-    }) {
+    let rules = rules.iter().filter(|it| !it.plugin.is_for_typescript());
+    for configured in rules.filter(|it| holes.is_empty() || it.rule.is_local()) {
         let mut context = Context {
             template: &template,
             file_name,

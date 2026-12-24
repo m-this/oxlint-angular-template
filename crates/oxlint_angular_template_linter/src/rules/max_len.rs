@@ -16,7 +16,7 @@ use crate::{Context, Rule, TypeScriptContext};
 /// ESLint's, which finds enough of a URL to tell there is one.
 static URL: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new("[^:/?#]://[^?#]").ok());
 
-/// The rule of ESLint, on a template or on a whole TypeScript file.
+/// The rule of ESLint, on a template or, as another rule, on a whole TypeScript file.
 #[derive(Debug)]
 pub(crate) struct MaxLen {
     length_max: usize,
@@ -196,10 +196,6 @@ impl Rule for MaxLen {
                 context.report(span, message);
             }
         }
-    }
-
-    fn is_for_inline_templates(&self) -> bool {
-        false
     }
 }
 

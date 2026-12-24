@@ -15,11 +15,6 @@ pub trait Rule: Debug + Send + Sync {
         false
     }
 
-    /// Whether it checks a template written in TypeScript apart from the code around it.
-    fn is_for_inline_templates(&self) -> bool {
-        true
-    }
-
     fn check_template(&self, _context: &mut Context<'_, '_>) {}
 
     fn check_element<'a>(&self, _element: &Element<'a>, _context: &mut Context<'_, 'a>) {}

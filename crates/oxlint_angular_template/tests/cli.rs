@@ -129,8 +129,7 @@ fn checks_and_fixes_typescript_code() {
                 "spaced-comment": "warn",
                 "@typescript-eslint/naming-convention": "error",
                 "no-restricted-syntax": ["error", "Program"]
-            },
-            "overrides": [{ "files": ["**/*.ts"], "rules": { "no-restricted-syntax": "off" } }]
+            }
         }"#,
     )
     .unwrap();

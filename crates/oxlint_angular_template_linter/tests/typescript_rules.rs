@@ -32,7 +32,9 @@ fn differences(path: &Path) -> Vec<String> {
         rule => rule,
     };
     let name = match rule {
-        "max-len" | "no-restricted-syntax" | "no-undef-init" | "spaced-comment" => rule.to_owned(),
+        "max-len" | "no-restricted-syntax" | "no-undef-init" | "spaced-comment" => {
+            format!("eslint/{rule}")
+        }
         "naming-convention" => format!("@typescript-eslint/{rule}"),
         _ => format!("@angular-eslint/{rule}"),
     };

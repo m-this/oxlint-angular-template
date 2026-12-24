@@ -1,6 +1,6 @@
 ---
 source: crates/oxlint_angular_template_linter/src/rules/no_restricted_syntax_tests.rs
-expression: "refused(RULE,\n&[\"1\", r#\"{ \"message\": \"a\" }\"#, r#\"{ \"selector\": \"Text\", \"messages\": \"a\" }\"#,\nr#\"\"Text\", \"Element + Element\"\"#, r#\"\"CallExpresion\"\"#,\nr#\"\"Element:first-child\"\"#,],)"
+expression: "refused(RULE,\n&[\"1\", r#\"{ \"message\": \"a\" }\"#, r#\"{ \"selector\": \"Text\", \"messages\": \"a\" }\"#,\nr#\"\"Text\", \"Element + Element\"\"#, r#\"\"CallExpression\"\"#, r#\"\"CallExpresion\"\"#,\nr#\"\"Element:first-child\"\"#,],)"
 ---
 1
 => rule "no-restricted-syntax": takes selectors, or objects with a "selector"
@@ -9,8 +9,10 @@ expression: "refused(RULE,\n&[\"1\", r#\"{ \"message\": \"a\" }\"#, r#\"{ \"sele
 { "selector": "Text", "messages": "a" }
 => rule "no-restricted-syntax": unknown option "messages"
 "Text", "Element + Element"
-=> rule "no-restricted-syntax": the selector "Element + Element": for a template, "+" is not supported, at "+ Element"; for TypeScript, "Element" is not a node of TypeScript
+=> rule "no-restricted-syntax": the selector "Element + Element": "+" is not supported, at "+ Element"
+"CallExpression"
+=> rule "no-restricted-syntax": the selector "CallExpression": "CallExpression" is not a node of a template. "eslint/no-restricted-syntax" takes it
 "CallExpresion"
-=> rule "no-restricted-syntax": the selector "CallExpresion": for a template, "CallExpresion" is not a node of a template; for TypeScript, "CallExpresion" is not a node of TypeScript
+=> rule "no-restricted-syntax": the selector "CallExpresion": "CallExpresion" is not a node of a template
 "Element:first-child"
-=> rule "no-restricted-syntax": the selector "Element:first-child": for a template, ":first-child" is not supported; for TypeScript, "Element" is not a node of TypeScript
+=> rule "no-restricted-syntax": the selector "Element:first-child": ":first-child" is not supported

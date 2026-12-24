@@ -421,11 +421,13 @@ impl Level {
 
 /// Whether a configuration may name a rule so: without its plugin, or as ESLint does.
 fn is_name_of(definition: &RuleDefinition, name: &str) -> bool {
-    let is_for_templates = matches!(definition.plugin, Plugin::Template | Plugin::Core);
+    if definition.needs_plugin() {
+        return name != definition.name && definition.is_named(name);
+    }
     name == definition.name
         || name.strip_prefix(REPORTED_PREFIX) == Some(definition.name)
         || definition.is_named(name)
-        || (is_for_templates && rule_name(name) == definition.name)
+        || (definition.plugin == Plugin::Template && rule_name(name) == definition.name)
 }
 
 /// The name of a rule for templates without its plugin.

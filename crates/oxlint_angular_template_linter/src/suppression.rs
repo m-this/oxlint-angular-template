@@ -49,7 +49,10 @@ impl<'a> RuleName<'a> {
             return self.name;
         }
         let rule = rules::all().find(|rule| rule.is_named(self.written)).map(|rule| rule.name);
-        rule.filter(|name| enabled.iter().any(|it| it.name == *name)).unwrap_or(ELSEWHERE)
+        rule.filter(|name| {
+            enabled.iter().any(|it| it.plugin.is_for_typescript() && it.name == *name)
+        })
+        .unwrap_or(ELSEWHERE)
     }
 }
 

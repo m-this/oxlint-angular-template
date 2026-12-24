@@ -18,7 +18,6 @@ Warning prefer-inject at `private b: C`
 Error max-len at `@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}`
 Error no-restricted-syntax at `@Component({ template: '<b>{{ a }}</b><p>a long line of a template, in the file</p>' }) class A {}`
 Error no-restricted-syntax at `<b>`
-Error no-restricted-syntax at ``
 
 const a = (;
 =>

@@ -1,6 +1,6 @@
 //! The rules for TypeScript code only.
 
-use super::{Build, Plugin, RuleDefinition, no_options};
+use super::{Build, Plugin, RuleDefinition, max_len, no_options, no_restricted_syntax};
 
 mod bindings;
 mod class_suffix;
@@ -17,7 +17,7 @@ mod spaced_comment;
 #[cfg(test)]
 mod tests;
 
-pub(super) const ALL: [RuleDefinition; 23] = [
+pub(super) const ALL: [RuleDefinition; 25] = [
     RuleDefinition {
         name: "component-class-suffix",
         plugin: Plugin::Angular,
@@ -55,6 +55,12 @@ pub(super) const ALL: [RuleDefinition; 23] = [
         build: Build::Listed(|options| {
             Ok(Box::new(element_selector::ElementSelector::new("Directive", options)?))
         }),
+    },
+    RuleDefinition {
+        name: "max-len",
+        plugin: Plugin::Core,
+        is_recommended: false,
+        build: Build::Listed(|options| Ok(Box::new(max_len::MaxLen::new(options)?))),
     },
     RuleDefinition {
         name: "naming-convention",
@@ -112,6 +118,14 @@ pub(super) const ALL: [RuleDefinition; 23] = [
         build: Build::Named(|options| {
             let message = "Use `@Output` rather than the `outputs` metadata property";
             no_options(options, bindings::NoMetadataProperty::new("outputs", message)?)
+        }),
+    },
+    RuleDefinition {
+        name: "no-restricted-syntax",
+        plugin: Plugin::Core,
+        is_recommended: false,
+        build: Build::Listed(|options| {
+            Ok(Box::new(no_restricted_syntax::NoRestrictedSyntax::for_typescript(options)?))
         }),
     },
     RuleDefinition {

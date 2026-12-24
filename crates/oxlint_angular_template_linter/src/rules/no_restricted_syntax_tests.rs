@@ -91,6 +91,7 @@ fn refuses_other_options() {
             r#"{ "message": "a" }"#,
             r#"{ "selector": "Text", "messages": "a" }"#,
             r#""Text", "Element + Element""#,
+            r#""CallExpression""#,
             r#""CallExpresion""#,
             r#""Element:first-child""#,
         ],
