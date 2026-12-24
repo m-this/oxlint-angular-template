@@ -1,0 +1,27 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/elements_content.rs
+expression: "invalid(&only(\"elements-content\", \"\"),\n&[r#\"\n        <h1 class=\"size-1\"></h1>\n      \"#,\nr#\"\n        <H1 class=\"size-1\"></H1>\n      \"#,\nr##\"\n        <a href=\"#\" [routerLink]=\"['route1']\"></a>\n      \"##,\n\"\n        <button></button>\n      \",],)"
+---
+
+        <h1 class="size-1"></h1>
+      
+elements-content "<h1> should have content"
+  at `<h1 class="size-1">`
+
+
+        <H1 class="size-1"></H1>
+      
+elements-content "<H1> should have content"
+  at `<H1 class="size-1">`
+
+
+        <a href="#" [routerLink]="['route1']"></a>
+      
+elements-content "<a> should have content"
+  at `<a href="#" [routerLink]="['route1']">`
+
+
+        <button></button>
+      
+elements-content "<button> should have content"
+  at `<button>`

@@ -8,6 +8,7 @@ mod banana_in_box;
 mod button_has_type;
 mod click_events_have_key_events;
 mod elements;
+mod elements_content;
 mod eqeqeq;
 mod expressions;
 mod no_interpolation_in_attributes;
@@ -29,7 +30,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 12] = [
+pub(crate) const ALL: [RuleDefinition; 13] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -51,6 +52,11 @@ pub(crate) const ALL: [RuleDefinition; 12] = [
         build: |options| {
             Ok(Box::new(click_events_have_key_events::ClickEventsHaveKeyEvents::new(options)?))
         },
+    },
+    RuleDefinition {
+        name: "elements-content",
+        is_recommended: false,
+        build: |options| Ok(Box::new(elements_content::ElementsContent::new(options)?)),
     },
     RuleDefinition {
         name: "eqeqeq",
