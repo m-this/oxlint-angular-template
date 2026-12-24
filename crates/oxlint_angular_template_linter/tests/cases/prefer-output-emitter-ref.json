@@ -1,0 +1,7 @@
+[
+{"code":"\n    class Test {\n      change = outputValue();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      change = new EventEmitter();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      readonly change = output();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n    class Test {\n      readonly change = output<string>();\n    }\n    ","options":[],"reports":[]},
+{"code":"\n      class Test {\n        @Output()\n        \n        readonly change: EventEmitter<number>;\n      }\n      ","options":[],"reports":[["Use `OutputEmitterRef` via `output()` for Component and Directive outputs rather than the legacy `@Output()` decorator",28,37]]}
+]

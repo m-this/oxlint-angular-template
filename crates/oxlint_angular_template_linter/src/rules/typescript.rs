@@ -10,9 +10,11 @@ mod lifecycle;
 mod metadata;
 mod native_events;
 mod no_undef_init;
+mod prefer_inject;
+mod signals;
 mod spaced_comment;
 
-pub(super) const ALL: [RuleDefinition; 18] = [
+pub(super) const ALL: [RuleDefinition; 22] = [
     RuleDefinition {
         name: "component-class-suffix",
         plugin: Plugin::Angular,
@@ -108,10 +110,34 @@ pub(super) const ALL: [RuleDefinition; 18] = [
         build: Build::Named(|options| no_options(options, no_undef_init::NoUndefInit)),
     },
     RuleDefinition {
+        name: "prefer-inject",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| no_options(options, prefer_inject::PreferInject::new()?)),
+    },
+    RuleDefinition {
         name: "prefer-on-push-component-change-detection",
         plugin: Plugin::Angular,
         is_recommended: false,
         build: Build::Named(|options| Ok(Box::new(metadata::PreferOnPush::new(options)?))),
+    },
+    RuleDefinition {
+        name: "prefer-output-emitter-ref",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| no_options(options, signals::PreferOutputEmitterRef::new()?)),
+    },
+    RuleDefinition {
+        name: "prefer-output-readonly",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| no_options(options, signals::PreferOutputReadonly::new()?)),
+    },
+    RuleDefinition {
+        name: "prefer-signals",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| Ok(Box::new(signals::PreferSignals::new(options)?))),
     },
     RuleDefinition {
         name: "prefer-standalone",
