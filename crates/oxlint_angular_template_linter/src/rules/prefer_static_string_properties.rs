@@ -22,6 +22,10 @@ impl PreferStaticStringProperties {
 }
 
 impl Rule for PreferStaticStringProperties {
+    fn is_local(&self) -> bool {
+        true
+    }
+
     fn check_element<'a>(&self, element: &Element<'a>, context: &mut Context<'_, 'a>) {
         for attribute in &element.attributes {
             let AttributeKind::Angular(kind @ AngularAttribute::Property(..)) = &attribute.kind

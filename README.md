@@ -54,6 +54,18 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
+### Inline templates
+
+A `template` can be a string, a template literal or a sum of them, with escape sequences. A `${}` is replaced by its value when it holds a literal, or a `const` of the same file that is a string, a whole number or a template literal of those. Reports stay at their place in the file; one inside an inserted value covers the whole `${}`.
+
+The other values are not known, imported constants included. A warning, `unchecked`, marks the first one of a template, and what may depend on them is left out:
+
+- the start tags and the expressions that contain one are not checked;
+- `prefer-at-else`, `prefer-contextual-for-variables` and `require-switch-default`, which look further than one tag or expression, do not run on that template;
+- a syntax error is not reported.
+
+This assumes that a value is whole: one that opens a comment or a quote closed by another `${}` is misread.
+
 ## What is missing
 
 - 34 of the 44 rules angular-eslint has in version 22.9.0, all the accessibility ones included.
@@ -62,7 +74,6 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 - Regular expressions in `ignoreWithDirectives`.
 - `overrides`, `extends` and `ignorePatterns` in the configuration.
 - Directives in TypeScript comments: they do not apply to the inline template below them.
-- Inline templates with an escape sequence or a `${}`. They are reported as `unchecked`, with a warning.
 - Expressions Angular accepts but TypeScript does not, such as `{ \`a b\`: c }`. They are reported as `unchecked` too.
 - What the Angular compiler checks beyond syntax, such as nested `i18n` markers. The build reports those.
 
@@ -100,7 +111,7 @@ The markup is parsed by [`oxc-htmlish-parser`](https://github.com/oxc-project/ox
 
 Files over 4 MiB, expressions over 16 KiB and brackets nested more than 256 levels deep are refused. Those limits bound the recursion of the parsers.
 
-A rule is a type that implements `Rule`, listed in `crates/oxlint_angular_template_linter/src/rules/mod.rs`.
+A rule is a type that implements `Rule`, listed in `crates/oxlint_angular_template_linter/src/rules/mod.rs`. One that looks at nothing but a start tag or an expression says so with `is_local`, and then runs on inline templates with unknown values too.
 
 ## License
 

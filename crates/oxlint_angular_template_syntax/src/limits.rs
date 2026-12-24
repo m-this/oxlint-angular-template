@@ -12,6 +12,9 @@ pub const EXPRESSION_BYTES_MAX: usize = 16 * 1024;
 /// Deepest nesting of `(`, `[` and `{` accepted.
 pub const NESTING_DEPTH_MAX: usize = 256;
 
+/// Longest chain of constants followed to know what is in a `${}`.
+pub const CONSTANT_CHAIN_MAX: usize = 32;
+
 /// Stack a thread needs to parse and lint any input within the limits above.
 pub const STACK_BYTES_MIN: usize = 64 * 1024 * 1024;
 

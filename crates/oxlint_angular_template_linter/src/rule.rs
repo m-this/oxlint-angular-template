@@ -6,6 +6,13 @@ use crate::{Diagnostic, Severity};
 
 /// A lint rule, called on each part of a template it has a hook for.
 pub trait Rule: Debug + Send + Sync {
+    /// Whether what [`Rule::check_element`] reports depends on nothing but the start tag, and what
+    /// [`Rule::check_code`] reports on nothing but the code. The other rules do not run on inline
+    /// templates with a `${}` whose value is not known.
+    fn is_local(&self) -> bool {
+        false
+    }
+
     fn check_template(&self, _context: &mut Context<'_, '_>) {}
 
     fn check_element<'a>(&self, _element: &Element<'a>, _context: &mut Context<'_, 'a>) {}

@@ -27,6 +27,10 @@ impl ButtonHasType {
 }
 
 impl Rule for ButtonHasType {
+    fn is_local(&self) -> bool {
+        true
+    }
+
     fn check_element<'a>(&self, element: &Element<'a>, context: &mut Context<'_, 'a>) {
         if element.key != "button" {
             return;

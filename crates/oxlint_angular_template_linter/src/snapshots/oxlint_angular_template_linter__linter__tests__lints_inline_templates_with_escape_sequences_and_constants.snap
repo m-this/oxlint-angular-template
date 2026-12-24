@@ -1,0 +1,37 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "reports.join(\"\\n\")"
+---
+
+'<p title="{{ a == \'b\' }}">\n{{ é == c }}</p>'
+=> Error eqeqeq at `a == \'b\'`
+Error eqeqeq at `é == c`
+
+const kind = 'link', size = 2;
+`<button type="${kind}">{{ a == ${size} }}</button>`
+=> Error button-has-type at `type="${kind}"`
+Error eqeqeq at `a == ${size}`
+
+const kind = 'button';
+`<button type="${kind}"></button>`
+=> 
+const text = `{{ a == b }}`;
+text
+=> Error eqeqeq at `a == b`
+
+
+'<p>' +
+ '{{ a == b }}' + '</p>'
+=> Error eqeqeq at `a == b`
+
+
+'<!-- eslint-disable-next-line eqeqeq -->\n{{ a == b }}\n{{ c == d }}'
+=> Error eqeqeq at `c == d`
+
+const open = '@if (';
+`<p></p>${open}`
+=> Error syntax at `${open}`
+
+
+read('a.html')
+=> Warning unchecked at `read('a.html')`

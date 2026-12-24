@@ -55,11 +55,88 @@ fn lints_inline_templates_at_their_place_in_the_component() {
     let diagnostics = linter().lint_component(source);
     assert_eq!(
         describe(source, &diagnostics),
-        "Error eqeqeq at `a == b`\nWarning unchecked at ``<p>${text}</p>``\nError syntax at `(`\n"
+        "Error eqeqeq at `a == b`\nWarning unchecked at `${text}`\nError syntax at `(`\n"
     );
     let first = diagnostics.first().unwrap();
     assert_eq!(first.severity, Severity::Error);
     assert_eq!(Some(first.span.start as usize), source.rfind("a == b"));
+}
+
+fn lint_inline(config: &str, before: &str, template: &str) -> String {
+    let source = format!("{before}\n@Component({{ template: {template} }}) class A {{}}");
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    describe(&source, &linter.lint_component(&source))
+}
+
+#[test]
+fn lints_inline_templates_with_escape_sequences_and_constants() {
+    let cases = [
+        ("", r#"'<p title="{{ a == \'b\' }}">\n{{ é == c }}</p>'"#),
+        (
+            "const kind = 'link', size = 2;",
+            "`<button type=\"${kind}\">{{ a == ${size} }}</button>`",
+        ),
+        ("const kind = 'button';", "`<button type=\"${kind}\"></button>`"),
+        ("const text = `{{ a == b }}`;", "text"),
+        ("", "'<p>' +\n '{{ a == b }}' + '</p>'"),
+        ("", r"'<!-- eslint-disable-next-line eqeqeq -->\n{{ a == b }}\n{{ c == d }}'"),
+        ("const open = '@if (';", "`<p></p>${open}`"),
+        ("", "read('a.html')"),
+    ];
+    let config = r#"{ "rules": { "button-has-type": "error" } }"#;
+    let reports = cases.map(|(before, template)| {
+        format!("{before}\n{template}\n=> {}", lint_inline(config, before, template))
+    });
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
+/// Every rule, on templates that only the value of `x` makes right or wrong.
+#[test]
+fn reports_nothing_that_depends_on_an_unknown_value() {
+    let names = crate::rules::ALL.iter().map(|rule| format!(r#""{}": "error""#, rule.name));
+    let config = format!(r#"{{ "rules": {{ {} }} }}"#, names.collect::<Vec<_>>().join(", "));
+    for template in [
+        "<button ${x}></button>",
+        "<button type=\"${x}\"></button>",
+        "<button type=\"${x}ton\"></button>",
+        "<button [type]=\"'${x}'\"></button>",
+        "<${x}>a</${x}>",
+        "${x}</p>",
+        "<p>${x}",
+        "@if (a) { ${x}",
+        "@${x} (a) {}",
+        "@if (a) {} ${x} @if (!a) {}",
+        "@if (${x}) {} @if (!${x}) {}",
+        "@switch (a) { @case (1) {} ${x} }",
+        "@for (a of b; track ${x}) {}",
+        "@for (a of b; ${x}) {}",
+        "@for (a of b; track a; let i = ${x}) { {{ i }} }",
+        "{{ a ${x} b }}",
+        "{{ a ${x}= b }}",
+        "{{ a == ${x} }}",
+        "{{ !(a | ${x}) }}",
+        "{{ ${x} }}",
+        "<p ${x}=\"a b\" [${x}]=\"'a'\" (${x})=\"b\"></p>",
+        "<p *${x}=\"a\"></p>",
+        "@let a = ${x};",
+        "&${x};",
+        "<!-- ${x} -->",
+        "<style>${x}</style>",
+    ] {
+        let report =
+            lint_inline(&config, "import { x } from './x';", &format!("`${{y}}<i></i>{template}`"));
+        assert_eq!(report, "Warning unchecked at `${y}`\n", "{template}");
+    }
+}
+
+#[test]
+fn reports_what_an_unknown_value_does_not_change() {
+    let template = "`<p>${x} {{ a == b }}</p>{{ c d }}<i ([e])=\"f\">${x}</i>`";
+    assert_eq!(
+        lint_inline("{}", "", template),
+        "Warning unchecked at `${x}`\nError eqeqeq at `a == b`\nWarning unchecked at `c d`\n\
+         Error banana-in-box at `([e])=\"f\"`\n"
+    );
 }
 
 #[test]

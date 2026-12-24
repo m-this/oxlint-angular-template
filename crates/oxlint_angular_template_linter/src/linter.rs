@@ -1,5 +1,5 @@
 use oxlint_angular_template_syntax::{
-    Allocator, InlineTemplateContent, Span, SyntaxError, Template, inline_templates,
+    Allocator, InlineTemplate, Span, SyntaxError, Template, inline_templates,
 };
 
 use crate::{Config, Context, Diagnostic, Severity, suppression};
@@ -32,13 +32,26 @@ impl Linter {
     /// Lints a template file.
     #[must_use]
     pub fn lint_template(&self, source: &str) -> Vec<Diagnostic> {
+        self.lint(source, &[])
+    }
+
+    /// Lints a template that has placeholders in its `holes`. What could be right or wrong
+    /// depending on their values is not reported.
+    fn lint(&self, source: &str, holes: &[Span]) -> Vec<Diagnostic> {
+        let has_hole = |span: Span| {
+            let first = holes.partition_point(|hole| hole.end <= span.start);
+            holes.get(first).is_some_and(|hole| hole.start < span.end)
+        };
         let allocator = Allocator::default();
         let template = match Template::parse(&allocator, source) {
             Ok(template) => template,
-            Err(error) => return vec![syntax_diagnostic(&error)],
+            Err(error) if holes.is_empty() => return vec![syntax_diagnostic(&error)],
+            // A value may close what is open around it
+            Err(_) => return Vec::new(),
         };
         let mut diagnostics = Vec::new();
-        for configured in &self.config.rules {
+        let rules = self.config.rules.iter();
+        for configured in rules.filter(|it| holes.is_empty() || it.rule.is_local()) {
             let mut context = Context {
                 template: &template,
                 rule: configured.name,
@@ -46,14 +59,15 @@ impl Linter {
                 diagnostics: &mut diagnostics,
             };
             configured.rule.check_template(&mut context);
-            for element in template.elements() {
+            for element in template.elements().filter(|element| !has_hole(element.start_tag)) {
                 configured.rule.check_element(element, &mut context);
             }
-            for code in &template.codes {
+            for code in template.codes.iter().filter(|code| !has_hole(code.span)) {
                 configured.rule.check_code(code, &mut context);
             }
         }
-        diagnostics.extend(template.rejected.iter().map(|&span| Diagnostic {
+        let rejected = template.rejected.iter().filter(|span| !has_hole(**span));
+        diagnostics.extend(rejected.map(|&span| Diagnostic {
             rule: UNCHECKED,
             severity: Severity::Warning,
             message: "This expression could not be parsed, no rule checked it".to_owned(),
@@ -72,25 +86,34 @@ impl Linter {
             Ok(templates) => templates,
             Err(error) => return vec![syntax_diagnostic(&error)],
         };
-        let mut diagnostics = Vec::new();
-        for template in templates {
-            match template.content {
-                InlineTemplateContent::Verbatim => {
-                    let found = self.lint_template(template.span.slice(source));
-                    diagnostics.extend(found.into_iter().map(|diagnostic| Diagnostic {
-                        span: shift(diagnostic.span, template.span.start),
-                        ..diagnostic
-                    }));
-                }
-                InlineTemplateContent::Computed => diagnostics.push(Diagnostic {
-                    rule: UNCHECKED,
-                    severity: Severity::Warning,
-                    message: "This template is not a plain literal, no rule checked it".to_owned(),
-                    help: Some("Write it without escape sequences or `${}`"),
-                    span: template.span,
-                }),
-            }
+        templates.iter().flat_map(|template| self.lint_inline_template(template)).collect()
+    }
+
+    fn lint_inline_template(&self, template: &InlineTemplate) -> Vec<Diagnostic> {
+        let Some(source) = template.source() else {
+            return vec![Diagnostic {
+                rule: UNCHECKED,
+                severity: Severity::Warning,
+                message: "This template is not known here, no rule checked it".to_owned(),
+                help: Some("Write it as a literal, or as a `const` of this file"),
+                span: template.span,
+            }];
+        };
+        let mut diagnostics = self.lint(source, template.holes());
+        for diagnostic in &mut diagnostics {
+            diagnostic.span = template.source_span(diagnostic.span);
         }
+        if let Some(hole) = template.holes().first() {
+            diagnostics.push(Diagnostic {
+                rule: UNCHECKED,
+                severity: Severity::Warning,
+                message: "This value is not known here, what may depend on it was not checked"
+                    .to_owned(),
+                help: Some("Only literals and the string `const` of this file are known"),
+                span: template.source_span(*hole),
+            });
+        }
+        diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
         diagnostics
     }
 }
@@ -103,10 +126,6 @@ fn syntax_diagnostic(error: &SyntaxError) -> Diagnostic {
         help: None,
         span: error.span(),
     }
-}
-
-fn shift(span: Span, by: u32) -> Span {
-    Span::new(span.start + by, span.end + by)
 }
 
 #[cfg(test)]

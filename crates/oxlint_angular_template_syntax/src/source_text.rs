@@ -1,17 +1,18 @@
-//! Code as TypeScript reads it, with its positions in the template.
+//! Text as Angular or TypeScript reads it, with its positions in the source.
 
 use crate::Span;
 
-/// A run of the text, either copied from the template or decoded from one character reference.
+/// A run of the text, either copied from the source or standing for all of `source`: the
+/// character of a reference or an escape sequence, the value of a `${}`.
 #[derive(Clone, Copy, Debug)]
 struct Segment {
     text_start: u32,
     source: Span,
-    is_reference: bool,
+    is_copied: bool,
 }
 
-/// Text decoded from the template: `a &amp;&amp; b` in an attribute is `a && b`.
-#[derive(Debug)]
+/// Text decoded from the source: `a &amp;&amp; b` in an attribute is `a && b`.
+#[derive(Debug, Default)]
 pub(crate) struct SourceText {
     pub(crate) text: String,
     segments: Vec<Segment>,
@@ -20,8 +21,9 @@ pub(crate) struct SourceText {
 impl SourceText {
     /// The text at `span` of `source`, its character references decoded when `decode` is set.
     pub(crate) fn read(source: &str, span: Span, decode: bool) -> Self {
-        let mut read = Self { text: String::new(), segments: Vec::new() };
+        let mut read = Self::default();
         let raw = span.slice(source);
+        let within = |start, end| Span::new(span.start + offset(start), span.start + offset(end));
         let mut copied = 0;
         if decode {
             for (at, _) in raw.match_indices('&') {
@@ -31,53 +33,50 @@ impl SourceText {
                 let Some((character, length)) = raw.get(at..).and_then(character_reference) else {
                     continue;
                 };
-                read.push(raw, copied..at, span.start, None);
-                read.push(raw, at..at + length, span.start, Some(character));
+                read.copy(source, within(copied, at));
+                read.replace(within(at, at + length), character.encode_utf8(&mut [0; 4]));
                 copied = at + length;
             }
         }
-        read.push(raw, copied..raw.len(), span.start, None);
+        read.copy(source, within(copied, raw.len()));
         read
     }
 
-    fn push(
-        &mut self,
-        raw: &str,
-        range: std::ops::Range<usize>,
-        base: u32,
-        reference: Option<char>,
-    ) {
-        if range.is_empty() {
-            return;
-        }
-        self.segments.push(Segment {
-            text_start: offset(self.text.len()),
-            source: Span::new(base + offset(range.start), base + offset(range.end)),
-            is_reference: reference.is_some(),
-        });
-        match reference {
-            Some(character) => self.text.push(character),
-            None => self.text.push_str(raw.get(range).unwrap_or_default()),
-        }
+    /// Appends what `source` has at `span`.
+    pub(crate) fn copy(&mut self, source: &str, span: Span) {
+        self.push(span, span.slice(source), true);
     }
 
-    /// Where the text from `start` to `end` is in the template.
+    /// Appends `text` for what is at `span` of the source.
+    pub(crate) fn replace(&mut self, span: Span, text: &str) {
+        self.push(span, text, false);
+    }
+
+    fn push(&mut self, source: Span, text: &str, is_copied: bool) {
+        if text.is_empty() {
+            return;
+        }
+        self.segments.push(Segment { text_start: offset(self.text.len()), source, is_copied });
+        self.text.push_str(text);
+    }
+
+    /// Where the text from `start` to `end` is in the source.
     pub(crate) fn source_span(&self, start: u32, end: u32) -> Span {
         let source_start = self.segment_at(start).map_or(0, |segment| {
-            if segment.is_reference {
-                segment.source.start
-            } else {
+            if segment.is_copied {
                 segment.source.start + (start - segment.text_start)
+            } else {
+                segment.source.start
             }
         });
         if end <= start {
             return Span::empty(source_start);
         }
         let source_end = self.segment_at(end - 1).map_or(source_start, |segment| {
-            if segment.is_reference {
-                segment.source.end
-            } else {
+            if segment.is_copied {
                 segment.source.start + (end - segment.text_start)
+            } else {
+                segment.source.end
             }
         });
         Span::new(source_start, source_end)
@@ -90,7 +89,7 @@ impl SourceText {
 }
 
 /// Sources are at most [`crate::limits::SOURCE_BYTES_MAX`] long, which fits.
-fn offset(bytes: usize) -> u32 {
+pub(crate) fn offset(bytes: usize) -> u32 {
     u32::try_from(bytes).unwrap_or(u32::MAX)
 }
 

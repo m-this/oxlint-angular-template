@@ -25,6 +25,10 @@ impl Eqeqeq {
 }
 
 impl Rule for Eqeqeq {
+    fn is_local(&self) -> bool {
+        true
+    }
+
     fn check_code<'a>(&self, code: &Code<'a>, context: &mut Context<'_, 'a>) {
         Visitor { rule: self, code, context }.visit_expression(code.expression());
     }
