@@ -42,11 +42,9 @@ pub(crate) fn find(paths: &[PathBuf]) -> Result<Vec<LintedFile>, CliError> {
 }
 
 fn kind(path: &Path) -> Option<FileKind> {
-    let stem = Path::new(path.file_stem()?);
-    match (path.extension()?.to_str()?, stem.extension()) {
-        ("ts", Some(inner)) if inner == "d" => None,
-        ("ts", _) => Some(FileKind::Component),
-        ("html", _) => Some(FileKind::Template),
+    match path.extension()?.to_str()? {
+        "ts" => Some(FileKind::Component),
+        "html" => Some(FileKind::Template),
         _ => None,
     }
 }

@@ -105,16 +105,36 @@ fn fails_on_warnings_when_asked() {
 }
 
 #[test]
-fn skips_dependencies_and_declarations() {
+fn skips_dependencies() {
     let directory = directory("skipped");
     let template = "{{ a == b }}";
     std::fs::create_dir_all(directory.join("node_modules/dependency")).unwrap();
     std::fs::write(directory.join("node_modules/dependency/a.html"), template).unwrap();
-    std::fs::write(directory.join("b.d.ts"), "@Component({ template: '{{ a == b }}' })").unwrap();
     std::fs::write(directory.join("c.html"), template).unwrap();
     let report = stdout(&run(&directory, &["-f", "unix"]));
     assert!(report.starts_with("c.html:1:4: "), "{report}");
     assert!(report.ends_with("\n1 problem\n"), "{report}");
+}
+
+#[test]
+fn checks_declaration_files() {
+    let directory = directory("declarations");
+    let source = "export const Bad_name: string;\nexport declare class A { b(): void; }\n";
+    std::fs::write(directory.join("x.d.ts"), source).unwrap();
+    std::fs::write(
+        directory.join("rules.json"),
+        r#"{ "rules": { "naming-convention": ["error", { "selector": "variable", "format": ["camelCase"] }] } }"#,
+    )
+    .unwrap();
+    for arguments in
+        [&["-c", "rules.json", "-f", "unix"][..], &["-c", "rules.json", "-f", "unix", "x.d.ts"]]
+    {
+        let output = run(&directory, arguments);
+        assert_eq!(output.status.code(), Some(1), "{arguments:?}");
+        let report = stdout(&output);
+        assert!(report.starts_with("x.d.ts:1:14: Variable name `Bad_name` must"), "{report}");
+        assert!(report.ends_with("\n1 problem\n"), "{report}");
+    }
 }
 
 #[test]
