@@ -9,7 +9,9 @@ fn run(directory: &Path, arguments: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_oxlint-angular-template"))
         .args(arguments)
         .current_dir(directory)
-        .env("NO_COLOR", "1")
+        // Both force colors, which a CI runner would otherwise write into the snapshots.
+        .env_remove("CI")
+        .env_remove("FORCE_COLOR")
         .output()
         .unwrap()
 }
