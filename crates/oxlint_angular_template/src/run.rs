@@ -75,7 +75,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<Outcome, CliError> {
     if let Some(level) = arguments.unused_directives {
         options.unused_directives = level.0;
     }
-    let options = *options;
+    let options = options.clone();
     let linter = Linter::new(config);
     let mut files = files::find(&arguments.paths)?;
     files.retain(|file| !linter.is_ignored(&file.path));

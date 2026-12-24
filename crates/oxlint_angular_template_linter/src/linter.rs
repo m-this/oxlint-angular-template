@@ -5,8 +5,8 @@ use oxlint_angular_template_syntax::{
 };
 
 use crate::{
-    Config, Context, Diagnostic, Edit, Fix, Remedy, Severity, Suggestion, TypeScriptContext,
-    compiler, config::ConfiguredRule, suppression,
+    Config, Context, Diagnostic, Edit, Fix, LinterOptions, Remedy, Severity, Suggestion,
+    TypeScriptContext, compiler, config::ConfiguredRule, suppression,
 };
 
 /// Reported when a file or a template could not be parsed, or the compiler refuses it.
@@ -53,8 +53,7 @@ impl Linter {
     #[must_use]
     pub fn lint_template_at(&self, path: &Path, source: &str) -> Vec<Diagnostic> {
         let file_name = path.file_name().unwrap_or_default().to_string_lossy();
-        let unused = self.config.options.unused_directives;
-        lint(&self.config.rules_for(path), Some(&file_name), source, &[], unused)
+        lint(&self.config.rules_for(path), Some(&file_name), source, &[], &self.config.options)
     }
 
     /// Lints a TypeScript file, and the templates written in its components.
@@ -67,7 +66,9 @@ impl Linter {
     #[must_use]
     pub fn lint_component_at(&self, path: &Path, source: &str) -> Vec<Diagnostic> {
         let rules = self.config.rules_for(path);
-        let is_code_checked = rules.iter().any(|it| it.plugin.is_for_typescript());
+        let options = &self.config.options;
+        let is_code_checked = rules.iter().any(|it| it.plugin.is_for_typescript())
+            || options.unused_directives.is_some() && options.external_rules.is_some();
         if !is_code_checked && !source.contains("Component") {
             return Vec::new();
         }
@@ -76,13 +77,12 @@ impl Linter {
             Ok(file) => file,
             Err(error) => return vec![syntax_diagnostic(&error)],
         };
-        let unused = self.config.options.unused_directives;
         let templates = file.templates.iter();
         let mut diagnostics =
-            templates.flat_map(|it| lint_inline_template(&rules, it, unused)).collect::<Vec<_>>();
+            templates.flat_map(|it| lint_inline_template(&rules, it, options)).collect::<Vec<_>>();
         lint_typescript(&rules, source, &file, &mut diagnostics);
         diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
-        suppression::apply_component(source, &file, &rules, &mut diagnostics, unused);
+        suppression::apply_component(source, &file, &rules, &mut diagnostics, options);
         diagnostics
     }
 }
@@ -113,7 +113,7 @@ fn lint(
     file_name: Option<&str>,
     source: &str,
     holes: &[Span],
-    unused: Option<Severity>,
+    options: &LinterOptions,
 ) -> Vec<Diagnostic> {
     let has_hole = |span: Span| {
         let first = holes.partition_point(|hole| hole.end <= span.start);
@@ -171,14 +171,14 @@ fn lint(
         remedy: None,
     }));
     diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
-    suppression::apply(&template, &mut diagnostics, unused.filter(|_| holes.is_empty()));
+    suppression::apply(&template, &mut diagnostics, options, holes.is_empty());
     diagnostics
 }
 
 fn lint_inline_template(
     rules: &[&ConfiguredRule],
     template: &InlineTemplate,
-    unused: Option<Severity>,
+    options: &LinterOptions,
 ) -> Vec<Diagnostic> {
     let Some(source) = template.source() else {
         return vec![Diagnostic {
@@ -191,7 +191,7 @@ fn lint_inline_template(
         }];
     };
     let hole = template.holes().first();
-    let mut diagnostics = lint(rules, None, source, template.holes(), unused);
+    let mut diagnostics = lint(rules, None, source, template.holes(), options);
     for diagnostic in &mut diagnostics {
         diagnostic.span = template.source_span(diagnostic.span);
         // Next to an unknown value, nothing tells whether the template can still be read after it

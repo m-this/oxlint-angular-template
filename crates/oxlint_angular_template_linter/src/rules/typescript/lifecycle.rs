@@ -1,8 +1,11 @@
-use super::super::{
-    selector::{Language, Selector},
-    syntax_tree::{Tree, TreeId},
+use super::{
+    super::{
+        selector::{Language, Selector},
+        syntax_tree::{Tree, TreeId},
+    },
+    implements::add_interface,
 };
-use crate::{Rule, TypeScriptContext};
+use crate::{Remedy, Rule, TypeScriptContext};
 
 const CLASSES: [&str; 6] = ["Component", "Directive", "Injectable", "NgModule", "Pipe", "Service"];
 
@@ -96,6 +99,35 @@ impl Rule for NoEmptyLifecycleMethod {
     }
 }
 
+/// Whether a method can be the one of its interface, as far as its parameters tell.
+fn has_type_of(tree: &Tree, class: TreeId, method: &str) -> bool {
+    let parameter = match method {
+        "ngOnChanges" => Some("SimpleChanges"),
+        "ngDoBootstrap" => Some("ApplicationRef"),
+        _ => None,
+    };
+    let functions = tree.public_method(class, method);
+    !functions.is_empty()
+        && functions.into_iter().all(|function| {
+            let mut parameters = tree.children(function, "params");
+            parameter.is_none_or(|name| parameters.next().is_none_or(|it| takes(tree, it, name)))
+                && parameters.all(|it| {
+                    matches!(tree.kind(it), "AssignmentPattern" | "RestElement")
+                        || tree.flag(it, "optional")
+                })
+        })
+}
+
+/// Whether a parameter is of the type with this name, or of any.
+fn takes(tree: &Tree, parameter: TreeId, name: &str) -> bool {
+    let annotation = tree.child(parameter, "typeAnnotation");
+    let Some(annotation) = annotation.and_then(|it| tree.child(it, "typeAnnotation")) else {
+        return tree.kind(parameter) == "Identifier";
+    };
+    let named = tree.child(annotation, "typeName").and_then(|it| tree.identifier(it));
+    tree.kind(annotation) == "TSAnyKeyword" || named == Some(name)
+}
+
 #[derive(Debug)]
 pub(crate) struct UseLifecycleInterface;
 
@@ -113,12 +145,16 @@ impl Rule for UseLifecycleInterface {
             let is_of_angular = decorators
                 .any(|it| tree.decorator_name(it).is_some_and(|name| CLASSES.contains(&name)));
             if is_of_angular && tree.interfaces(class).all(|it| it != interface) {
-                context.report(
+                let fix = has_type_of(tree, class, name)
+                    .then(|| add_interface(context, class, interface, false))
+                    .flatten();
+                context.report_with(
                     tree.span(key),
                     format!(
                         "Lifecycle interface '{interface}' should be implemented for method \
                          '{name}'. (https://angular.dev/style-guide#use-lifecycle-hook-interfaces)"
                     ),
+                    fix.map(Remedy::Fix),
                 );
             }
         }

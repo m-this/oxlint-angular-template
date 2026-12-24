@@ -66,7 +66,7 @@ pub struct Config {
 }
 
 /// The `options` of oxlint that exist here. The caller applies those about warnings.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct LinterOptions {
     /// Whether a warning is a failure.
     pub deny_warnings: bool,
@@ -74,6 +74,16 @@ pub struct LinterOptions {
     pub warnings_max: Option<usize>,
     /// How to report the comments that disable nothing, if at all.
     pub unused_directives: Option<Severity>,
+    /// Globs of the rules other tools run on TypeScript code. Without it, any rule that does not
+    /// run here may be one of theirs.
+    pub external_rules: Option<Vec<String>>,
+}
+
+impl LinterOptions {
+    /// Whether another tool is known to run a rule, by its name in a comment.
+    pub(crate) fn is_external(&self, name: &str) -> bool {
+        self.external_rules.iter().flatten().any(|glob| fast_glob::glob_match(glob, name))
+    }
 }
 
 #[derive(Debug)]
@@ -306,6 +316,11 @@ fn set_options(value: Option<Value>, options: &mut LinterOptions) -> Result<(), 
             "reportUnusedDisableDirectives" => {
                 options.unused_directives = severity("\"reportUnusedDisableDirectives\"", &value)?;
             }
+            "externalRules" => {
+                let globs = strings(Some(value), "\"externalRules\"")?;
+                paths::validate(&globs)?;
+                options.external_rules = Some(globs);
+            }
             _ => return Err(ConfigError::UnknownKey(key)),
         }
     }
@@ -530,6 +545,8 @@ mod tests {
             r#"{ "options": { "denyWarnings": 1 } }"#,
             r#"{ "options": { "maxWarnings": -1 } }"#,
             r#"{ "options": { "reportUnusedDisableDirectives": true } }"#,
+            r#"{ "options": { "externalRules": "no-console" } }"#,
+            r#"{ "options": { "externalRules": ["{a"] } }"#,
             r#"{ "options": { "typeAware": true } }"#,
             r#"{ "rules": [] }"#,
             r#"{ "rules": { "not-a-rule": "error" } }"#,

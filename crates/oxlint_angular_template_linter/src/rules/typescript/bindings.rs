@@ -16,7 +16,8 @@ use super::{
     },
     native_events::NATIVE_EVENTS,
 };
-use crate::{Rule, TypeScriptContext};
+use crate::{Fix, Remedy, Rule, TypeScriptContext};
+use oxlint_angular_template_syntax::Span;
 
 /// `no-inputs-metadata-property` and `no-outputs-metadata-property`.
 #[derive(Debug)]
@@ -214,7 +215,8 @@ impl Rule for NoRename {
             if self.class_selectors.matches(tree, id) {
                 names.read(&tree.written(id));
             }
-            let binding = if self.aliases.matches(tree, id) {
+            let is_alias = self.aliases.matches(tree, id);
+            let binding = if is_alias {
                 property_of(tree, id).map(|property| (property, tree.written(id)))
             } else if self.in_metadata.matches(tree, id)
                 && !tree.is_in_host_directives(tree.ancestor(id, 5))
@@ -236,9 +238,74 @@ impl Rule for NoRename {
                 "Output bindings should not be aliased \
                  (https://angular.dev/guide/components/outputs#choosing-event-names)"
             };
-            context.report(tree.span(id), message);
+            let fix = match property == alias {
+                true if is_alias => remove_alias(context.source, tree, id),
+                true => replace_text(tree, id, &property),
+                false => None,
+            };
+            context.report_with(tree.span(id), message.to_owned(), fix.map(Remedy::Fix));
         }
     }
+}
+
+/// Removes an alias that repeats the name of its property, with the object it was alone in. `None`
+/// where the code around it needs it.
+fn remove_alias(source: &str, tree: &Tree, id: TreeId) -> Option<Fix> {
+    let text = whole_text(tree, id)?;
+    let parent = tree.parent(text)?;
+    let option = Some(parent).filter(|it| tree.child(*it, "value") == Some(text));
+    let argument = option.map_or(Some(text), |option| tree.parent(option))?;
+    let call = tree.parent(argument).filter(|it| tree.kind(*it) == "CallExpression")?;
+    let owner = tree.parent(call)?;
+    let arguments = tree.children(call, "arguments").collect::<Vec<_>>();
+    // The first argument of `input()` is the value of the property
+    let index = usize::from(tree.callee_name(call) == Some("input"));
+    if !matches!(tree.kind(owner), "Decorator" | "PropertyDefinition")
+        || arguments.get(index) != Some(&argument)
+    {
+        return None;
+    }
+    let options = tree.children(argument, "properties").collect::<Vec<_>>();
+    let removed = match option {
+        Some(option) if options.len() > 1 => item_span(source, tree, &options, option)?,
+        // `input<string>(undefined)` is not the same without its options
+        _ if tree.identifier(*arguments.first()?) == Some("undefined") => return None,
+        _ if index == 1 => item_span(source, tree, &arguments, argument)?,
+        _ => {
+            let span = tree.span(argument);
+            let after = Span::new(span.end, tree.span(call).end).slice(source);
+            (after.trim() == ")").then_some(span)?
+        }
+    };
+    Some(Fix::replace(removed, ""))
+}
+
+/// An item of a list and the comma next to it.
+fn item_span(source: &str, tree: &Tree, items: &[TreeId], item: TreeId) -> Option<Span> {
+    let index = items.iter().position(|it| *it == item)?;
+    let span = tree.span(item);
+    if let Some(next) = items.get(index + 1) {
+        return Some(Span::new(span.start, tree.span(*next).start));
+    }
+    let before = tree.span(*items.get(index.checked_sub(1)?)?).end;
+    let between = Span::new(before, span.start).slice(source);
+    let blank = u32::try_from(between.len() - between.trim_start().len()).ok()?;
+    (between.trim() == ",").then(|| Span::new(before + blank, span.end))
+}
+
+/// The literal `id` is all of, without a `${}`.
+fn whole_text(tree: &Tree, id: TreeId) -> Option<TreeId> {
+    if tree.kind(id) != "TemplateElement" {
+        return Some(id);
+    }
+    tree.parent(id).filter(|it| tree.children(*it, "expressions").next().is_none())
+}
+
+fn replace_text(tree: &Tree, id: TreeId, text: &str) -> Option<Fix> {
+    let literal = whole_text(tree, id)?;
+    let quote = if literal == id { '\'' } else { '`' };
+    let is_plain = !text.contains(['\'', '`', '\\', '$']);
+    is_plain.then(|| Fix::replace(tree.span(literal), format!("{quote}{text}{quote}")))
 }
 
 /// The name of the property or of the method an alias is for.

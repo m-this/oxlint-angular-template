@@ -182,6 +182,65 @@ fn reports_unused_directives_in_components() {
 }
 
 #[test]
+fn reports_unused_directives_of_rules_no_tool_runs() {
+    let unused = |external: &str, source: &str| {
+        let options =
+            format!(r#""reportUnusedDisableDirectives": "warn", "externalRules": {external}"#);
+        let config = format!(r#"{{ "options": {{ {options} }} }}"#);
+        let linter = Linter::new(Config::from_json(&config).unwrap());
+        let is_unused = |it: Diagnostic| {
+            assert_eq!(it.rule, "unused-disable-directive");
+            it.span.slice(source).to_owned()
+        };
+        linter.lint_component(source).into_iter().map(is_unused).collect::<Vec<_>>()
+    };
+    let no_console = "// eslint-disable-next-line no-console";
+    let source = format!("{no_console}\nexport const ok = 1;");
+    assert_eq!(unused("[]", &source), [no_console]);
+    assert_eq!(unused(r#"["no-alert"]"#, &source), [no_console]);
+    assert_eq!(unused(r#"["no-console"]"#, &source), [""; 0]);
+    assert_eq!(unused(r#"["no-*"]"#, &source), [""; 0]);
+
+    // Another tool may have a use for it, as long as there is one
+    let bare = "/* eslint-disable-next-line */";
+    let source = format!("{bare}\nexport const ok = 1;");
+    assert_eq!(unused("[]", &source), [bare]);
+    assert_eq!(unused(r#"["no-console"]"#, &source), [""; 0]);
+
+    let source =
+        "/* eslint-disable a/b, c/d */\n/* eslint-enable a/b */\n/* eslint-enable no-alert */";
+    assert_eq!(unused(r#"["a/*"]"#, source), ["c/d", "/* eslint-enable no-alert */"]);
+
+    let used = "// eslint-disable-next-line\n@Component({ template: '{{ a == b }}' }) class A {}";
+    assert_eq!(unused("[]", used), [""; 0]);
+
+    let template = "<!-- eslint-disable-next-line a/b, eqeqeq -->\n{{ a }}";
+    let source = format!("@Component({{ template: `{template}` }}) class A {{}}");
+    assert_eq!(unused(r#"["a/*"]"#, &source), ["eqeqeq"]);
+}
+
+#[test]
+fn comments_turn_rules_off_in_the_whole_file() {
+    for (comment, is_off) in [
+        ("/* eslint angular-template/eqeqeq: \"off\" */", true),
+        ("/*eslint no-console:0, '@angular-eslint/template/eqeqeq': off -- why*/", true),
+        ("/* eslint @angular-eslint/template/eqeqeq: [\"off\", { \"a\": 1 }] */", true),
+        ("/* eslint eqeqeq: off */", false),
+        ("/* eslint angular-template/eqeqeq: \"error\" */", false),
+        ("/* eslint angular-template/eqeqeq */", false),
+        ("// eslint angular-template/eqeqeq: off", false),
+    ] {
+        let source =
+            format!("@Component({{ template: '{{{{ a == b }}}}' }}) class A {{}}\n{comment}");
+        assert_eq!(linter().lint_component(&source).is_empty(), is_off, "{comment}");
+    }
+    assert_eq!(lint("{{ a == b }}<!-- eslint eqeqeq: off -->"), "");
+    assert_eq!(lint("{{ a == b }}<p /* eslint eqeqeq: off */></p>"), "");
+    assert_eq!(lint("{{ a == b }}<p\n// eslint eqeqeq: off\n></p>"), "Error eqeqeq at `a == b`\n");
+    assert_eq!(unused("<!-- eslint eqeqeq: off -->", Linter::lint_template), "");
+}
+
+#[test]
 fn checks_the_code_of_typescript_files() {
     let config = r#"{ "rules": {
         "@angular-eslint/prefer-inject": "warn",
