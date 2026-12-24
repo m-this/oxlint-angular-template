@@ -45,6 +45,29 @@ fn reports_what_it_cannot_check() {
 }
 
 #[test]
+fn names_the_unknown_block_before_a_brace() {
+    let report = |source: &str| {
+        let diagnostics = linter().lint_template(source);
+        let [only] = diagnostics.as_slice() else { panic!("{diagnostics:?}") };
+        (only.message.clone(), only.span.slice(source).to_owned())
+    };
+    for (source, message, span) in [
+        ("@foo {}", "Unrecognized block @foo.", "@foo {"),
+        ("<p>@foo (a; (b)) { {{ c }} }</p>", "Unrecognized block @foo.", "@foo (a; (b)) {"),
+        ("a @foo bar\n{ b }", "Unrecognized block @foo bar.", "@foo bar\n{"),
+        ("@iffy {}", "Unrecognized block @iffy.", "@iffy {"),
+        ("me@foo.com {}", "invalid ICU message", "{"),
+        ("me@foo {}", "invalid ICU message", "{"),
+        ("@ {}", "invalid ICU message", "{"),
+        ("(a) {}", "invalid ICU message", "{"),
+        ("{ a }", "invalid ICU message", "{"),
+        ("{ n, plural }", "invalid ICU message", "{"),
+    ] {
+        assert_eq!(report(source), (message.to_owned(), span.to_owned()), "{source}");
+    }
+}
+
+#[test]
 fn refuses_expressions_the_compiler_does_not_read() {
     for (source, expected) in [
         ("{{ a. }}", "Error syntax at `a.`\n"),

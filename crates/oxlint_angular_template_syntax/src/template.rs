@@ -1,6 +1,6 @@
 use oxc_allocator::Allocator;
 use oxc_htmlish_parser::{
-    Dialect, Parser, Span,
+    DiagnosticKind, Dialect, Parser, Span,
     ast::{
         self, AngularAttribute, AngularBlock, AngularBlockKind, AngularBlockParameter,
         AngularBlockParameterKind, AngularExpression, AngularTemplateBinding, Attribute,
@@ -13,6 +13,7 @@ use crate::{
     code::{self, Code, CodeSite},
     expression::{ExpressionKind, trim},
     limits,
+    source_text::offset,
 };
 
 /// A parsed template.
@@ -42,6 +43,11 @@ impl<'a> Template<'a> {
         limits::check(source)?;
         let mut root =
             Parser::new(allocator, source, Dialect::Angular).parse().map_err(|error| {
+                if error.kind == DiagnosticKind::InvalidIcu
+                    && let Some(error) = unknown_block(source, error.span)
+                {
+                    return error;
+                }
                 let at = format!(" at {}..{}", error.span.start, error.span.end);
                 let message = error.to_string();
                 let message = message.strip_suffix(&at).unwrap_or(&message).to_owned();
@@ -90,6 +96,33 @@ impl<'a> Template<'a> {
         let is_readable = self.rejected.get(first).is_none_or(|it| it.start > code.span.start);
         is_readable.then_some(code)
     }
+}
+
+/// The error for the `{` at `brace` when a block starts there. Angular only knows its own blocks, and
+/// reads the `{` after another name as the start of an ICU message.
+fn unknown_block(source: &str, brace: Span) -> Option<SyntaxError> {
+    let mut head = source.get(..brace.start as usize)?.trim_end();
+    if head.ends_with(')') {
+        let mut depth = 0_usize;
+        let open = head.bytes().rposition(|byte| {
+            match byte {
+                b')' => depth += 1,
+                b'(' => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        })?;
+        head = head.get(..open)?.trim_end();
+    }
+    let (before, name) = head.rsplit_once('@')?;
+    let is_name = name.starts_with(|first: char| first.is_ascii_alphabetic())
+        && name.chars().all(|it| it.is_ascii_alphanumeric() || matches!(it, '_' | '-' | ' '));
+    // An email address
+    let is_in_word = before.ends_with(|last: char| last.is_alphanumeric());
+    (is_name && !is_in_word).then(|| SyntaxError::Template {
+        message: format!("Unrecognized block @{name}."),
+        span: Span::new(offset(before.len()), brace.end),
+    })
 }
 
 /// Blanks what is in the ICU messages of `root`, and returns the code that was there.
