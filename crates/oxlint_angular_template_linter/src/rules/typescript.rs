@@ -7,11 +7,12 @@ mod class_suffix;
 mod classes;
 mod element_selector;
 mod lifecycle;
+mod metadata;
 mod native_events;
 mod no_undef_init;
 mod spaced_comment;
 
-pub(super) const ALL: [RuleDefinition; 15] = [
+pub(super) const ALL: [RuleDefinition; 18] = [
     RuleDefinition {
         name: "component-class-suffix",
         plugin: Plugin::Angular,
@@ -107,6 +108,18 @@ pub(super) const ALL: [RuleDefinition; 15] = [
         build: Build::Named(|options| no_options(options, no_undef_init::NoUndefInit)),
     },
     RuleDefinition {
+        name: "prefer-on-push-component-change-detection",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| Ok(Box::new(metadata::PreferOnPush::new(options)?))),
+    },
+    RuleDefinition {
+        name: "prefer-standalone",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| Ok(Box::new(metadata::PreferStandalone::new(options)?))),
+    },
+    RuleDefinition {
         name: "spaced-comment",
         plugin: Plugin::Core,
         is_recommended: false,
@@ -117,5 +130,11 @@ pub(super) const ALL: [RuleDefinition; 15] = [
         plugin: Plugin::Angular,
         is_recommended: false,
         build: Build::Named(|options| no_options(options, lifecycle::UseLifecycleInterface)),
+    },
+    RuleDefinition {
+        name: "use-pipe-transform-interface",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| no_options(options, metadata::UsePipeTransformInterface)),
     },
 ];
