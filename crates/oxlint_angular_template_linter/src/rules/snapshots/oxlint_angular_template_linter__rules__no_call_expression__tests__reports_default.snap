@@ -1,0 +1,197 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_call_expression_tests.rs
+expression: "invalid(&only(\"no-call-expression\", \"\"), INVALID_DEFAULT)"
+---
+<div>{{ getInfo() }}</div>
+no-call-expression "Avoid calling expressions in templates"
+  at `getInfo()`
+
+<a href="{{ getUrls().user }}"></a>
+no-call-expression "Avoid calling expressions in templates"
+  at `getUrls()`
+
+<p [test]="test?.getInfo()"></p>
+no-call-expression "Avoid calling expressions in templates"
+  at `test?.getInfo()`
+
+<a [href]="id && createUrl() && test($any)">info</a>
+{{ id || obj?.nested1() }}
+no-call-expression "Avoid calling expressions in templates"
+  at `createUrl()`
+no-call-expression "Avoid calling expressions in templates"
+  at `test($any)`
+no-call-expression "Avoid calling expressions in templates"
+  at `obj?.nested1()`
+
+<a [href]="id ? a?.createUrl() : editUrl(3)">info</a>
+{{ 1 === 2 ? 3 : obj?.nested1() }}
+no-call-expression "Avoid calling expressions in templates"
+  at `a?.createUrl()`
+no-call-expression "Avoid calling expressions in templates"
+  at `editUrl(3)`
+no-call-expression "Avoid calling expressions in templates"
+  at `obj?.nested1()`
+
+{{ obj?.nested1() }} {{ obj!.nested1() }}
+<button [type]="obj!.$any(b)!.getType()">info</button>
+<a [href]="obj.propertyA?.href()">info</a>
+no-call-expression "Avoid calling expressions in templates"
+  at `obj?.nested1()`
+no-call-expression "Avoid calling expressions in templates"
+  at `obj!.nested1()`
+no-call-expression "Avoid calling expressions in templates"
+  at `obj!.$any(b)!.getType()`
+no-call-expression "Avoid calling expressions in templates"
+  at `obj.propertyA?.href()`
+
+@if (foo()) {
+  <div [id]="foo()"></div>
+} @else if (foo()) {
+  <div [id]="foo()"></div>
+} @else {
+  <div [id]="foo()"></div>
+}
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+
+@switch (foo()) {
+  @case(foo()) {
+    <div [id]="foo()"></div>
+  }
+  @default {
+    <div [id]="foo()"></div>
+  }
+}
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+
+@for (item of getFooList(); track item.getId()) {
+  <div [id]="foo()"></div>
+} @empty {
+  <div [id]="foo()"></div>
+}
+no-call-expression "Avoid calling expressions in templates"
+  at `getFooList()`
+no-call-expression "Avoid calling expressions in templates"
+  at `item.getId()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+
+@defer (when foo(); prefetch when foo()) {
+  <div [id]="foo()"></div>
+} @error {
+  <div [id]="foo()"></div>
+} @loading {
+  <div [id]="foo()"></div>
+} @placeholder {
+  <div [id]="foo()"></div>
+}
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+
+@defer (on idle; hydrate when foo()) {
+  <div></div>
+}
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+
+@boundary {
+  <div></div>
+} @error (when isNetworkError($error)) {
+  <div></div>
+}
+no-call-expression "Avoid calling expressions in templates"
+  at `isNetworkError($error)`
+
+@boundary {
+  {{ load() }}
+} @error (let err = $error; when isNetworkError(err)) {
+  {{ retry() }}
+} @error {
+  {{ report($error) }}
+}
+no-call-expression "Avoid calling expressions in templates"
+  at `load()`
+no-call-expression "Avoid calling expressions in templates"
+  at `isNetworkError(err)`
+no-call-expression "Avoid calling expressions in templates"
+  at `retry()`
+no-call-expression "Avoid calling expressions in templates"
+  at `report($error)`
+
+{{ typeof getValue() }}
+@if (typeof getType() === 'string') {
+  <div></div>
+}
+no-call-expression "Avoid calling expressions in templates"
+  at `getValue()`
+no-call-expression "Avoid calling expressions in templates"
+  at `getType()`
+
+<div [title]="void getTitle()"></div>
+no-call-expression "Avoid calling expressions in templates"
+  at `getTitle()`
+
+{{ -getOffset() }} {{ +getCount() }}
+no-call-expression "Avoid calling expressions in templates"
+  at `getOffset()`
+no-call-expression "Avoid calling expressions in templates"
+  at `getCount()`
+
+{{ foo(bar(), baz()) }}
+no-call-expression "Avoid calling expressions in templates"
+  at `foo(bar(), baz())`
+no-call-expression "Avoid calling expressions in templates"
+  at `bar()`
+no-call-expression "Avoid calling expressions in templates"
+  at `baz()`
+
+{{ foo()() }}
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+
+{{ foo().bar() }}
+no-call-expression "Avoid calling expressions in templates"
+  at `foo().bar()`
+no-call-expression "Avoid calling expressions in templates"
+  at `foo()`
+
+<a *ngIf="show" [href]="getHref()">info</a>
+no-call-expression "Avoid calling expressions in templates"
+  at `getHref()`
+
+<ng-template *ngIf="show" [ngTemplateOutlet]="getTemplate()"></ng-template>
+no-call-expression "Avoid calling expressions in templates"
+  at `getTemplate()`
+
+<ng-template [ngIf]="show" [ngIfElse]="getTemplate()"></ng-template>
+no-call-expression "Avoid calling expressions in templates"
+  at `getTemplate()`

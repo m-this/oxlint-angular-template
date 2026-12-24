@@ -29,9 +29,19 @@ impl Linter {
         self.config.rules_count()
     }
 
-    /// Lints a template file.
+    /// Lints a template that has no file.
     #[must_use]
     pub fn lint_template(&self, source: &str) -> Vec<Diagnostic> {
+        self.lint_template_file("", source)
+    }
+
+    /// Lints a template file. Its name, without its directory, matters to some rules.
+    #[must_use]
+    pub fn lint_template_file(&self, file_name: &str, source: &str) -> Vec<Diagnostic> {
+        self.lint(Some(file_name), source)
+    }
+
+    fn lint(&self, file_name: Option<&str>, source: &str) -> Vec<Diagnostic> {
         let allocator = Allocator::default();
         let template = match Template::parse(&allocator, source) {
             Ok(template) => template,
@@ -41,6 +51,7 @@ impl Linter {
         for configured in &self.config.rules {
             let mut context = Context {
                 template: &template,
+                file_name,
                 rule: configured.name,
                 severity: configured.severity,
                 diagnostics: &mut diagnostics,
@@ -76,7 +87,7 @@ impl Linter {
         for template in templates {
             match template.content {
                 InlineTemplateContent::Verbatim => {
-                    let found = self.lint_template(template.span.slice(source));
+                    let found = self.lint(None, template.span.slice(source));
                     diagnostics.extend(found.into_iter().map(|diagnostic| Diagnostic {
                         span: shift(diagnostic.span, template.span.start),
                         ..diagnostic

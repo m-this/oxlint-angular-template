@@ -1,0 +1,14 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/cyclomatic_complexity_tests.rs
+expression: "invalid(&only(\"cyclomatic-complexity\", r#\", {\"maxComplexity\": 3}\"#),\nINVALID_MAX_COMPLEXITY_3)"
+---
+@if (cond) {
+  @for (item of items; track item.id) {
+    @switch (item) {
+      @case ('a') {}
+      @default {}
+    }
+  }
+}
+cyclomatic-complexity "The cyclomatic complexity 4 exceeds the defined limit 3"
+  at `@default {`

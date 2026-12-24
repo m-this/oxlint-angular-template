@@ -66,3 +66,12 @@ fn lints_inline_templates_at_their_place_in_the_component() {
 fn ignores_files_without_a_component() {
     assert_eq!(linter().lint_component("const a = b == c; ((("), []);
 }
+
+#[test]
+fn knows_the_name_of_a_file() {
+    let json = r#"{ "rules": { "prefer-self-closing-tags": "error" } }"#;
+    let linter = Linter::new(Config::from_json(json).unwrap());
+    let source = "<app-root></app-root>";
+    assert_eq!(linter.lint_template_file("index.html", source), []);
+    assert_eq!(linter.lint_template_file("app.component.html", source).len(), 1);
+}

@@ -12,6 +12,15 @@ pub(super) fn string_value<'a>(code: &Code<'a>) -> Option<&'a str> {
     }
 }
 
+/// The name a call is made by: `b` of `a.b()` and of `a?.b()`.
+pub(super) fn callee_name<'e>(callee: &'e Expression<'_>) -> Option<&'e str> {
+    match callee {
+        Expression::Identifier(identifier) => Some(identifier.name.as_str()),
+        Expression::StaticMemberExpression(member) => Some(member.property.name.as_str()),
+        _ => None,
+    }
+}
+
 pub(super) fn is_number(expression: &Expression<'_>, number: f64) -> bool {
     matches!(expression, Expression::NumericLiteral(literal) if literal.value.total_cmp(&number).is_eq())
 }

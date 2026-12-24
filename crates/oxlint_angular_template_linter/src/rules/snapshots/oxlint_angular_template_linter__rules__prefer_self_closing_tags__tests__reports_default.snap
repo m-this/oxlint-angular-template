@@ -1,0 +1,55 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_self_closing_tags_tests.rs
+expression: "invalid(&only(\"prefer-self-closing-tags\", \"\"), INVALID_DEFAULT)"
+---
+<my-component></my-component>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</my-component>`
+
+<my-component *ngIf="condition" type="text" [name]="foo"></my-component>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</my-component>`
+
+<my-component
+  type="text"
+  [name]="foo"
+  [items]="items">
+</my-component>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</my-component>`
+
+<my-component
+  type="text"
+  [name]="foo"
+  [items]="items"
+></my-component>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</my-component>`
+
+<ng-template></ng-template>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</ng-template>`
+
+<ng-template> </ng-template>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</ng-template>`
+
+<ng-content></ng-content>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</ng-content>`
+
+<ng-content
+  selector="my-selector"
+></ng-content>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</ng-content>`
+
+<ng-content>
+</ng-content>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</ng-content>`
+
+<ng-content select="foo>bar">
+</ng-content>
+prefer-self-closing-tags "Use self-closing tags for elements with a closing tag but no content."
+  at `</ng-content>`

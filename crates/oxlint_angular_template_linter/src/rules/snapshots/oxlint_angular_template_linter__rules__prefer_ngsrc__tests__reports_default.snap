@@ -1,0 +1,119 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_ngsrc_tests.rs
+expression: "invalid(&only(\"prefer-ngsrc\", \"\"), INVALID_DEFAULT)"
+---
+<img src="http://localhost">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `src="http://localhost"`
+
+<img src="http://src.com">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `src="http://src.com"`
+
+<img [src]="'http://localhost'">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[src]="'http://localhost'"`
+
+<img [src]="value">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[src]="value"`
+
+<img [attr.src]="value">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[attr.src]="value"`
+
+<img [attr.src]="'http://localhost'">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[attr.src]="'http://localhost'"`
+
+<img [src]="'http://' + value">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[src]="'http://' + value"`
+
+<IMG [src]="value">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[src]="value"`
+
+<img ngSrc="http://localhost" src="http://localhost">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `src="http://localhost"`
+
+<img ngSrc="http://src.com" src="http://src.com">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `src="http://src.com"`
+
+<img ngSrc="http://localhost" [src]="'http://localhost'">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[src]="'http://localhost'"`
+
+<img ngSrc="http://localhost" [src]="value">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[src]="value"`
+
+<img [ngSrc]="otherValue" src="http://localhost">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `src="http://localhost"`
+
+<img [ngSrc]="otherValue" [src]="'http://localhost'">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[src]="'http://localhost'"`
+
+<img [ngSrc]="otherValue" [src]="value">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[src]="value"`
+
+<img [src]="otherValue" [ngSrc]="value">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[src]="otherValue"`
+
+<img src="data:image/png;base64" [ngSrc]="otherValue">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `src="data:image/png;base64"`
+
+<img [attr.src]="'data:image/png;base64'" [ngSrc]="otherValue">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[attr.src]="'data:image/png;base64'"`
+
+<img [src]="'data:image/png;base64'" [ngSrc]="otherValue">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[src]="'data:image/png;base64'"`
+
+<img [src]="'data:' + value" [ngSrc]="otherValue">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[src]="'data:' + value"`
+
+<img
+  src="http://localhost">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `src="http://localhost"`
+
+<img
+  [src]="value"
+  alt="test">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[src]="value"`
+
+<img
+  [attr.src]="value"
+  width="100">
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[attr.src]="value"`
+
+<img
+  ngSrc="http://localhost"
+  src="http://localhost">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `src="http://localhost"`
+
+<img
+  [ngSrc]="otherValue"
+  [src]="value"
+  alt="test">
+prefer-ngsrc "Only [ngSrc] should exist on an img element. Delete the [src] attribute."
+  at `[src]="value"`
+
+<img alt="test"
+  [src]="value"
+>
+prefer-ngsrc "The attribute [ngSrc] should be used for img elements instead of [src]."
+  at `[src]="value"`

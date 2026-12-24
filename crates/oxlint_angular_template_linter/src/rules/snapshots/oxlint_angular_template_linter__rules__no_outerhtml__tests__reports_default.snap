@@ -1,0 +1,21 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_outerhtml_tests.rs
+expression: "invalid(&only(\"no-outerhtml\", \"\"), INVALID_DEFAULT)"
+---
+<div [outerHTML]="html"></div>
+no-outerhtml "Do not use `outerHTML`. Binding to `[outerHTML]` throws on update because setting `outerHTML` replaces the host element itself, so Angular loses its reference to the node (\"This element has no parent node\"); a static `outerHTML` attribute is not a real DOM attribute and has no effect. Use `[innerHTML]` (being mindful of sanitization) or restructure the template instead."
+  at `outerHTML`
+
+<p bind-outerHTML="html">lib works!</p>
+no-outerhtml "Do not use `outerHTML`. Binding to `[outerHTML]` throws on update because setting `outerHTML` replaces the host element itself, so Angular loses its reference to the node (\"This element has no parent node\"); a static `outerHTML` attribute is not a real DOM attribute and has no effect. Use `[innerHTML]` (being mindful of sanitization) or restructure the template instead."
+  at `outerHTML`
+
+<div outerHTML="static"></div>
+no-outerhtml "Do not use `outerHTML`. Binding to `[outerHTML]` throws on update because setting `outerHTML` replaces the host element itself, so Angular loses its reference to the node (\"This element has no parent node\"); a static `outerHTML` attribute is not a real DOM attribute and has no effect. Use `[innerHTML]` (being mindful of sanitization) or restructure the template instead."
+  at `outerHTML`
+
+@if (condition) {
+  <span [outerHTML]="html"></span>
+}
+no-outerhtml "Do not use `outerHTML`. Binding to `[outerHTML]` throws on update because setting `outerHTML` replaces the host element itself, so Angular loses its reference to the node (\"This element has no parent node\"); a static `outerHTML` attribute is not a real DOM attribute and has no effect. Use `[innerHTML]` (being mindful of sanitization) or restructure the template instead."
+  at `outerHTML`

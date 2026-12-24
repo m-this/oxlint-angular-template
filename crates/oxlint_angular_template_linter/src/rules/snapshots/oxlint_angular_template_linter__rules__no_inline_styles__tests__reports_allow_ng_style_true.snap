@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_inline_styles_tests.rs
+expression: "invalid(&only(\"no-inline-styles\", r#\", {\"allowNgStyle\": true}\"#),\nINVALID_ALLOW_NG_STYLE_TRUE)"
+---
+<input [style]="'border: 1px solid black;'" [ngStyle]="{ 'padding': '10px' }" [style.background-color]="'#fff'">
+no-inline-styles "<input/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<input [style]="'border: 1px solid black;'" [ngStyle]="{ 'padding': '10px' }" [style.background-color]="'#fff'">`

@@ -1,0 +1,39 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_inline_styles_tests.rs
+expression: "invalid(&only(\"no-inline-styles\", \"\"), INVALID_DEFAULT)"
+---
+<ng-template>
+  <div>
+    <img style="position: relative;">
+  </div>
+</ng-template>
+no-inline-styles "<img/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<img style="position: relative;">`
+
+<object style="padding: 30px;"></object>
+no-inline-styles "<object/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<object style="padding: 30px;">`
+
+<area style="padding: 30px;" />
+no-inline-styles "<area/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<area style="padding: 30px;" />`
+
+<input style="color: red;">
+no-inline-styles "<input/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<input style="color: red;">`
+
+<input [attr.style]="'padding: 10px;'">
+no-inline-styles "<input/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<input [attr.style]="'padding: 10px;'">`
+
+<input [style.background-color]="'#fff'">
+no-inline-styles "<input/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<input [style.background-color]="'#fff'">`
+
+<input [ngStyle]="'background-color: #fff'">
+no-inline-styles "<input/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<input [ngStyle]="'background-color: #fff'">`
+
+<input *ngIf="show" [attr.style]="'padding: 10px;'">
+no-inline-styles "<input/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<input *ngIf="show" [attr.style]="'padding: 10px;'">`

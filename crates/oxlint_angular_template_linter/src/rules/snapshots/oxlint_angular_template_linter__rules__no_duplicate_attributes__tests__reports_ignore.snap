@@ -1,0 +1,9 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_duplicate_attributes_tests.rs
+expression: "invalid(&only(\"no-duplicate-attributes\", r#\", {\"ignore\": [\"class\"]}\"#),\nINVALID_IGNORE)"
+---
+<input [name]="foo" class="css-static" name="bar" [class]="dynamic">
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="foo"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `name="bar"`

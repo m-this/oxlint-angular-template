@@ -114,7 +114,10 @@ fn lint_all(
 fn lint_file(linter: &Linter, file: &LintedFile) -> Result<Option<FileReport>, CliError> {
     let source = read(&file.path)?;
     let diagnostics = match file.kind {
-        FileKind::Template => linter.lint_template(&source),
+        FileKind::Template => {
+            let file_name = file.path.file_name().unwrap_or_default().to_string_lossy();
+            linter.lint_template_file(&file_name, &source)
+        }
         FileKind::Component => linter.lint_component(&source),
     };
     let name = file.path.display().to_string();

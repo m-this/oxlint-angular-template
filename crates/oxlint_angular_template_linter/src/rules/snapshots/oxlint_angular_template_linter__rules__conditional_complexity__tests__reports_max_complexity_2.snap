@@ -1,0 +1,63 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/conditional_complexity_tests.rs
+expression: "invalid(&only(\"conditional-complexity\", r#\", {\"maxComplexity\": 2}\"#),\nINVALID_MAX_COMPLEXITY_2)"
+---
+<ng-container *ngIf="control && control.invalid && (control.touched || (showOnDirty && control.dirty)) && control.errors | keys as errorKeys">
+  {{ errorKeys }}
+</ng-container>
+conditional-complexity "The conditional complexity 5 exceeds the defined limit 2"
+  at `control && control.invalid && (control.touched || (showOnDirty && control.dirty)) && control.errors | keys`
+
+@if (a && b && c && d; as result) {
+  {{ result }}
+}
+conditional-complexity "The conditional complexity 3 exceeds the defined limit 2"
+  at `a && b && c && d`
+
+@if ((a && b && c && d) | async; as result) {
+  {{ result }}
+}
+conditional-complexity "The conditional complexity 3 exceeds the defined limit 2"
+  at `(a && b && c && d) | async`
+
+@if (a) {
+  First
+} @else if (b && c && d && e) {
+  Second
+} @else {
+  Third
+}
+conditional-complexity "The conditional complexity 3 exceeds the defined limit 2"
+  at `b && c && d && e`
+
+@switch (a && b && c && d) {
+  @case (true) {
+    Content
+  }
+}
+conditional-complexity "The conditional complexity 3 exceeds the defined limit 2"
+  at `a && b && c && d`
+
+@let isReady = a && b && c && d;
+conditional-complexity "The conditional complexity 3 exceeds the defined limit 2"
+  at `a && b && c && d`
+
+@boundary {
+  <app-widget />
+} @error (when a && b && c && d) {
+  First fallback
+} @error {
+  Second fallback
+}
+conditional-complexity "The conditional complexity 3 exceeds the defined limit 2"
+  at `a && b && c && d`
+
+@boundary {
+  <app-widget />
+} @error (when isRetryable($error) && a) {
+  First fallback
+} @error (when (a && b && c && d) | async; let e = $error) {
+  {{ e }}
+}
+conditional-complexity "The conditional complexity 3 exceeds the defined limit 2"
+  at `(a && b && c && d) | async`

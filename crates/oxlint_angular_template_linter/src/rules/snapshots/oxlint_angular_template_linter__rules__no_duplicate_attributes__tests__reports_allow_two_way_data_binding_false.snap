@@ -1,0 +1,9 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_duplicate_attributes_tests.rs
+expression: "invalid(&only(\"no-duplicate-attributes\",\nr#\", {\"allowTwoWayDataBinding\": false}\"#),\nINVALID_ALLOW_TWO_WAY_DATA_BINDING_FALSE)"
+---
+<input [(ngModel)]="model" (ngModelChange)="modelChanged()">
+no-duplicate-attributes "Duplicate attribute `ngModelChange`"
+  at `[(ngModel)]="model"`
+no-duplicate-attributes "Duplicate attribute `ngModelChange`"
+  at `(ngModelChange)="modelChanged()"`

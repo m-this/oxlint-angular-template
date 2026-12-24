@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_inline_styles_tests.rs
+expression: "invalid(&only(\"no-inline-styles\", r#\", {\"allowBindToStyle\": true}\"#),\nINVALID_ALLOW_BIND_TO_STYLE_TRUE)"
+---
+<input [attr.style]="'padding: 10px;'">
+no-inline-styles "<input/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<input [attr.style]="'padding: 10px;'">`

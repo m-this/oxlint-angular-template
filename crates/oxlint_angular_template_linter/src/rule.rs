@@ -17,6 +17,8 @@ pub trait Rule: Debug + Send + Sync {
 #[derive(Debug)]
 pub struct Context<'t, 'a> {
     pub template: &'t Template<'a>,
+    /// Without its directory. `None` for the template of a component.
+    pub file_name: Option<&'t str>,
     pub(crate) rule: &'static str,
     pub(crate) severity: Severity,
     pub(crate) diagnostics: &'t mut Vec<Diagnostic>,

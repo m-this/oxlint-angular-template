@@ -1,0 +1,55 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_any_tests.rs
+expression: "invalid(&only(\"no-any\", \"\"), INVALID_DEFAULT)"
+---
+{{ $any(framework).name }}
+no-any "Avoid using \"$any\" in templates"
+  at `$any(framework)`
+
+{{ this.$any(framework).name }}
+no-any "Avoid using \"$any\" in templates"
+  at `this.$any(framework)`
+
+<a [href]="$any(getHref())">Click here</a>
+no-any "Avoid using \"$any\" in templates"
+  at `$any(getHref())`
+
+<div *ngIf="$any(attributeList)['NPSScore']">Content</div>
+no-any "Avoid using \"$any\" in templates"
+  at `$any(attributeList)`
+
+<div>{{ $any(attributeList)['NPSScore'] }}</div>
+no-any "Avoid using \"$any\" in templates"
+  at `$any(attributeList)`
+
+<div>{{ this.$any(attributeList)['NPSScore'] }}</div>
+no-any "Avoid using \"$any\" in templates"
+  at `this.$any(attributeList)`
+
+<div>{{ $any(attributeList)['NPSScore']['another'] }}</div>
+no-any "Avoid using \"$any\" in templates"
+  at `$any(attributeList)`
+
+{{ $any(framework).name }}
+<div>
+  {{ this.$any(framework).name }}
+</div>
+<a [href]="$any(getHref())">Click here</a>'
+no-any "Avoid using \"$any\" in templates"
+  at `$any(framework)`
+no-any "Avoid using \"$any\" in templates"
+  at `this.$any(framework)`
+no-any "Avoid using \"$any\" in templates"
+  at `$any(getHref())`
+
+<ng-template (activate)="value = $any(event)"></ng-template>
+no-any "Avoid using \"$any\" in templates"
+  at `$any(event)`
+
+<ng-template *ngIf="show" (activate)="value = $any(event)"></ng-template>
+no-any "Avoid using \"$any\" in templates"
+  at `$any(event)`
+
+<button *ngIf="show" (click)="value = $any(event)"></button>
+no-any "Avoid using \"$any\" in templates"
+  at `$any(event)`

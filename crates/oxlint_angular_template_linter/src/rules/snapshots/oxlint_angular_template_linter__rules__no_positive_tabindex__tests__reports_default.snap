@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_positive_tabindex_tests.rs
+expression: "invalid(&only(\"no-positive-tabindex\", \"\"), INVALID_DEFAULT)"
+---
+<div tabindex="5"></div>
+no-positive-tabindex "The `tabindex` attribute should not be positive"
+  at `5`
+
+<DIV tabindex="5"></DIV>
+no-positive-tabindex "The `tabindex` attribute should not be positive"
+  at `5`
+
+<div [attr.tabindex]="21"></div>
+no-positive-tabindex "The `tabindex` attribute should not be positive"
+  at `21`

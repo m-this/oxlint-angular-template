@@ -3,18 +3,35 @@ use serde_json::{Map, Value};
 use crate::Rule;
 
 mod banana_in_box;
+mod bindings;
 mod button_has_type;
+mod conditional_complexity;
+mod cyclomatic_complexity;
 mod eqeqeq;
 mod expressions;
+mod no_any;
+mod no_call_expression;
+mod no_duplicate_attributes;
+mod no_empty_control_flow;
+mod no_inline_styles;
 mod no_interpolation_in_attributes;
 mod no_negated_async;
+mod no_nested_tags;
+mod no_non_null_assertion;
+mod no_outerhtml;
+mod no_positive_tabindex;
 mod prefer_at_else;
+mod prefer_built_in_pipes;
+mod prefer_class_binding;
 mod prefer_contextual_for_variables;
 mod prefer_control_flow;
+mod prefer_ngsrc;
+mod prefer_self_closing_tags;
 mod prefer_static_string_properties;
 mod require_switch_default;
 #[cfg(test)]
 mod tests;
+mod use_track_by_function;
 
 type Options = Map<String, Value>;
 
@@ -25,7 +42,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 10] = [
+pub(crate) const ALL: [RuleDefinition; 26] = [
     RuleDefinition {
         name: "banana-in-box",
         is_recommended: true,
@@ -37,9 +54,46 @@ pub(crate) const ALL: [RuleDefinition; 10] = [
         build: |options| Ok(Box::new(button_has_type::ButtonHasType::new(options)?)),
     },
     RuleDefinition {
+        name: "conditional-complexity",
+        is_recommended: false,
+        build: |options| Ok(Box::new(conditional_complexity::ConditionalComplexity::new(options)?)),
+    },
+    RuleDefinition {
+        name: "cyclomatic-complexity",
+        is_recommended: false,
+        build: |options| Ok(Box::new(cyclomatic_complexity::CyclomaticComplexity::new(options)?)),
+    },
+    RuleDefinition {
         name: "eqeqeq",
         is_recommended: true,
         build: |options| Ok(Box::new(eqeqeq::Eqeqeq::new(options)?)),
+    },
+    RuleDefinition {
+        name: "no-any",
+        is_recommended: false,
+        build: |options| no_options(options, no_any::NoAny),
+    },
+    RuleDefinition {
+        name: "no-call-expression",
+        is_recommended: false,
+        build: |options| Ok(Box::new(no_call_expression::NoCallExpression::new(options)?)),
+    },
+    RuleDefinition {
+        name: "no-duplicate-attributes",
+        is_recommended: false,
+        build: |options| {
+            Ok(Box::new(no_duplicate_attributes::NoDuplicateAttributes::new(options)?))
+        },
+    },
+    RuleDefinition {
+        name: "no-empty-control-flow",
+        is_recommended: false,
+        build: |options| no_options(options, no_empty_control_flow::NoEmptyControlFlow),
+    },
+    RuleDefinition {
+        name: "no-inline-styles",
+        is_recommended: false,
+        build: |options| Ok(Box::new(no_inline_styles::NoInlineStyles::new(options)?)),
     },
     RuleDefinition {
         name: "no-interpolation-in-attributes",
@@ -54,9 +108,39 @@ pub(crate) const ALL: [RuleDefinition; 10] = [
         build: |options| no_options(options, no_negated_async::NoNegatedAsync),
     },
     RuleDefinition {
+        name: "no-nested-tags",
+        is_recommended: false,
+        build: |options| no_options(options, no_nested_tags::NoNestedTags),
+    },
+    RuleDefinition {
+        name: "no-non-null-assertion",
+        is_recommended: false,
+        build: |options| no_options(options, no_non_null_assertion::NoNonNullAssertion),
+    },
+    RuleDefinition {
+        name: "no-outerhtml",
+        is_recommended: false,
+        build: |options| no_options(options, no_outerhtml::NoOuterhtml),
+    },
+    RuleDefinition {
+        name: "no-positive-tabindex",
+        is_recommended: false,
+        build: |options| no_options(options, no_positive_tabindex::NoPositiveTabindex),
+    },
+    RuleDefinition {
         name: "prefer-at-else",
         is_recommended: false,
         build: |options| no_options(options, prefer_at_else::PreferAtElse),
+    },
+    RuleDefinition {
+        name: "prefer-built-in-pipes",
+        is_recommended: false,
+        build: |options| Ok(Box::new(prefer_built_in_pipes::PreferBuiltInPipes::new(options)?)),
+    },
+    RuleDefinition {
+        name: "prefer-class-binding",
+        is_recommended: false,
+        build: |options| no_options(options, prefer_class_binding::PreferClassBinding),
     },
     RuleDefinition {
         name: "prefer-contextual-for-variables",
@@ -73,6 +157,16 @@ pub(crate) const ALL: [RuleDefinition; 10] = [
         build: |options| no_options(options, prefer_control_flow::PreferControlFlow),
     },
     RuleDefinition {
+        name: "prefer-ngsrc",
+        is_recommended: false,
+        build: |options| no_options(options, prefer_ngsrc::PreferNgsrc),
+    },
+    RuleDefinition {
+        name: "prefer-self-closing-tags",
+        is_recommended: false,
+        build: |options| no_options(options, prefer_self_closing_tags::PreferSelfClosingTags),
+    },
+    RuleDefinition {
         name: "prefer-static-string-properties",
         is_recommended: false,
         build: |options| {
@@ -85,6 +179,11 @@ pub(crate) const ALL: [RuleDefinition; 10] = [
         name: "require-switch-default",
         is_recommended: false,
         build: |options| no_options(options, require_switch_default::RequireSwitchDefault),
+    },
+    RuleDefinition {
+        name: "use-track-by-function",
+        is_recommended: false,
+        build: |options| Ok(Box::new(use_track_by_function::UseTrackByFunction::new(options)?)),
     },
 ];
 
@@ -106,4 +205,32 @@ fn names(options: &Options, option: &str) -> Result<Vec<String>, String> {
     let Some(value) = options.get(option) else { return Ok(Vec::new()) };
     let names = value.as_array().ok_or_else(invalid)?.iter();
     names.map(|name| name.as_str().map(str::to_owned).ok_or_else(invalid)).collect()
+}
+
+fn flag(options: &Options, option: &str, default: bool) -> Result<bool, String> {
+    match options.get(option) {
+        None => Ok(default),
+        Some(Value::Bool(flag)) => Ok(*flag),
+        Some(_) => Err(format!("\"{option}\" must be true or false")),
+    }
+}
+
+fn text(options: &Options, option: &str) -> Result<Option<String>, String> {
+    match options.get(option) {
+        None => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text.clone())),
+        Some(_) => Err(format!("\"{option}\" must be a string")),
+    }
+}
+
+/// A limit of at least 1.
+fn limit(options: &Options, option: &str, default: u32) -> Result<u32, String> {
+    match options.get(option) {
+        None => Ok(default),
+        Some(value) => value
+            .as_u64()
+            .and_then(|limit| u32::try_from(limit).ok())
+            .filter(|&limit| limit > 0)
+            .ok_or_else(|| format!("\"{option}\" must be a whole number, 1 or more")),
+    }
 }

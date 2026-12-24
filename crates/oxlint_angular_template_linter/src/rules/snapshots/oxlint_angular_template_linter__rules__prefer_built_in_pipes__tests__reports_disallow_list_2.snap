@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_built_in_pipes_tests.rs
+expression: "invalid(&only(\"prefer-built-in-pipes\",\nr#\", {\"disallowList\": [\"toUpperCase\", \"toLowerCase\"]}\"#),\nINVALID_DISALLOW_LIST_2)"
+---
+{{ name.toUpperCase() }}
+prefer-built-in-pipes "Avoid using method \"toUpperCase\" in templates. Prefer the Angular built-in pipes instead (e.g. lowercase, uppercase, titlecase)."
+  at `name.toUpperCase`

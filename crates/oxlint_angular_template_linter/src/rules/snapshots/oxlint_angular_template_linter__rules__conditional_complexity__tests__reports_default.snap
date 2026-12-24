@@ -1,0 +1,25 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/conditional_complexity_tests.rs
+expression: "invalid(&only(\"conditional-complexity\", \"\"), INVALID_DEFAULT)"
+---
+<div *ngIf="a === '3' || (b === '3' && c.d !== '1' && e.f !== '6' && q !== g)">
+  Content
+</div>
+conditional-complexity "The conditional complexity 9 exceeds the defined limit 5"
+  at `a === '3' || (b === '3' && c.d !== '1' && e.f !== '6' && q !== g)`
+
+<div [class.px-4]="a <= b || (b > c && c >= d && d < e)">
+  Content
+</div>
+conditional-complexity "The conditional complexity 7 exceeds the defined limit 5"
+  at `a <= b || (b > c && c >= d && d < e)`
+
+<div [class.my-2]="a === 'x' ? v === c : b === 3 ? 0 : c > 3 && d === 9 ? 9 : 'xa'">
+  Content
+</div>
+conditional-complexity "The conditional complexity 9 exceeds the defined limit 5"
+  at `a === 'x' ? v === c : b === 3 ? 0 : c > 3 && d === 9 ? 9 : 'xa'`
+
+{{ test.xyz }} {{ ab > 2 && cd === 9 && control?.invalid && (control.touched || (showOnDirty && control.dirty)) ? 'some value' : 'another value' }} {{ control.touched }}
+conditional-complexity "The conditional complexity 8 exceeds the defined limit 5"
+  at `ab > 2 && cd === 9 && control?.invalid && (control.touched || (showOnDirty && control.dirty)) ? 'some value' : 'another value'`

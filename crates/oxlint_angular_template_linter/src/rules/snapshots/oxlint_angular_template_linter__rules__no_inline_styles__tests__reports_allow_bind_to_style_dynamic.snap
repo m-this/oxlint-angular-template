@@ -1,0 +1,39 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_inline_styles_tests.rs
+expression: "invalid(&only(\"no-inline-styles\", r#\", {\"allowBindToStyle\": \"dynamic\"}\"#),\nINVALID_ALLOW_BIND_TO_STYLE_DYNAMIC)"
+---
+<div [style.color]="'red'"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [style.color]="'red'">`
+
+<div [style.width.px]="100"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [style.width.px]="100">`
+
+<div [style]="'color: red'"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [style]="'color: red'">`
+
+<div [style]="{ color: 'red', 'background-color': '#fff' }"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [style]="{ color: 'red', 'background-color': '#fff' }">`
+
+<div [style.width]="10 + 'px'"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [style.width]="10 + 'px'">`
+
+<div [style.color]="true ? 'red' : 'blue'"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [style.color]="true ? 'red' : 'blue'">`
+
+<div [style.width]="`100px`"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [style.width]="`100px`">`
+
+<div style="color: {{ 'red' }}"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div style="color: {{ 'red' }}">`
+
+<div [attr.style]="styles"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [attr.style]="styles">`
