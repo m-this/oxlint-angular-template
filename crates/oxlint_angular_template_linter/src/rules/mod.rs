@@ -28,6 +28,7 @@ mod prefer_control_flow;
 mod prefer_ngsrc;
 mod prefer_self_closing_tags;
 mod prefer_static_string_properties;
+mod prefer_style_binding;
 mod require_switch_default;
 #[cfg(test)]
 mod tests;
@@ -42,7 +43,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 26] = [
+pub(crate) const ALL: [RuleDefinition; 27] = [
     RuleDefinition {
         name: "banana-in-box",
         is_recommended: true,
@@ -174,6 +175,11 @@ pub(crate) const ALL: [RuleDefinition; 26] = [
                 options,
             )?))
         },
+    },
+    RuleDefinition {
+        name: "prefer-style-binding",
+        is_recommended: false,
+        build: |options| Ok(Box::new(prefer_style_binding::PreferStyleBinding::new(options)?)),
     },
     RuleDefinition {
         name: "require-switch-default",

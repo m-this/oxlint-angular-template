@@ -1,0 +1,153 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_style_binding_tests.rs
+expression: "invalid(&only(\"prefer-style-binding\", r#\", {\"bindUnits\": true}\"#),\nINVALID_BIND_UNITS_TRUE)"
+---
+<div [style.width]="'30px'"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="'30px'"`
+
+<div [style.margin-top]="'-12.5%'"></div>
+prefer-style-binding "Consider using [style.margin-top.%] instead of embedding the unit in the bound value."
+  at `[style.margin-top]="'-12.5%'"`
+
+<div [style.height]="`${height()}em`"></div>
+prefer-style-binding "Consider using [style.height.em] instead of embedding the unit in the bound value."
+  at `[style.height]="`${height()}em`"`
+
+<div bind-style.width="'30px'"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `bind-style.width="'30px'"`
+
+<div [style.width]="`${sizes['md']}px`"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="`${sizes['md']}px`"`
+
+<div [ngStyle]="styles" [style.width]="'30px'"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="styles"`
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="'30px'"`
+
+<div *ngIf="visible" [style.width]="'30px'"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="'30px'"`
+
+<li *ngFor="let item of items" [style.width]="'30px'"></li>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="'30px'"`
+
+<div [style.--gap]="'8px'"></div>
+prefer-style-binding "Consider using [style.--gap.px] instead of embedding the unit in the bound value."
+  at `[style.--gap]="'8px'"`
+
+<div [style.width]="('30px')"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="('30px')"`
+
+<div [style.width]="`${sizes[&quot;md&quot;]}px`"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="`${sizes[&quot;md&quot;]}px`"`
+
+<div [style.width]="  '30px'  "></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="  '30px'  "`
+
+<div [style.width]="  `${width}px`  "></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="  `${width}px`  "`
+
+<div style.width="{{width}}px"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `style.width="{{width}}px"`
+
+<div style.height="{{ height() }}em"></div>
+prefer-style-binding "Consider using [style.height.em] instead of embedding the unit in the bound value."
+  at `style.height="{{ height() }}em"`
+
+<div [style.width]="'30PX'"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="'30PX'"`
+
+<div [style.width]="`${width}PX`"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="`${width}PX`"`
+
+<div [style.width]="'.5em'"></div>
+prefer-style-binding "Consider using [style.width.em] instead of embedding the unit in the bound value."
+  at `[style.width]="'.5em'"`
+
+<div [style.width]="'+30px'"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="'+30px'"`
+
+<div [style.--task-gap]="`${gap()}px`"></div>
+prefer-style-binding "Consider using [style.--task-gap.px] instead of embedding the unit in the bound value."
+  at `[style.--task-gap]="`${gap()}px`"`
+
+<div [style.width]="`${16}px`"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="`${16}px`"`
+
+<div [style.width]="`${'16'}px`"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="`${'16'}px`"`
+
+<div style.width="{{16}}px"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `style.width="{{16}}px"`
+
+<div [style.width]="`${null}px`"></div>
+prefer-style-binding "Consider using [style.width.px] instead of embedding the unit in the bound value."
+  at `[style.width]="`${null}px`"`
+
+<div [style.font-size]="'1.5rem'"></div>
+prefer-style-binding "Consider using [style.font-size.rem] instead of embedding the unit in the bound value."
+  at `[style.font-size]="'1.5rem'"`
+
+<div [style.height]="'100vh'"></div>
+prefer-style-binding "Consider using [style.height.vh] instead of embedding the unit in the bound value."
+  at `[style.height]="'100vh'"`
+
+<div [style.width]="'50vw'"></div>
+prefer-style-binding "Consider using [style.width.vw] instead of embedding the unit in the bound value."
+  at `[style.width]="'50vw'"`
+
+<div [style.height]="'100dvh'"></div>
+prefer-style-binding "Consider using [style.height.dvh] instead of embedding the unit in the bound value."
+  at `[style.height]="'100dvh'"`
+
+<div [style.transition-duration]="'200ms'"></div>
+prefer-style-binding "Consider using [style.transition-duration.ms] instead of embedding the unit in the bound value."
+  at `[style.transition-duration]="'200ms'"`
+
+<div [style.animation-duration]="'2s'"></div>
+prefer-style-binding "Consider using [style.animation-duration.s] instead of embedding the unit in the bound value."
+  at `[style.animation-duration]="'2s'"`
+
+<div [style.rotate]="'45deg'"></div>
+prefer-style-binding "Consider using [style.rotate.deg] instead of embedding the unit in the bound value."
+  at `[style.rotate]="'45deg'"`
+
+<div [style.grid-auto-rows]="'1fr'"></div>
+prefer-style-binding "Consider using [style.grid-auto-rows.fr] instead of embedding the unit in the bound value."
+  at `[style.grid-auto-rows]="'1fr'"`
+
+<div [style.font-size]="`${size()}rem`"></div>
+prefer-style-binding "Consider using [style.font-size.rem] instead of embedding the unit in the bound value."
+  at `[style.font-size]="`${size()}rem`"`
+
+<div [style.min-height]="`${height()}vh`"></div>
+prefer-style-binding "Consider using [style.min-height.vh] instead of embedding the unit in the bound value."
+  at `[style.min-height]="`${height()}vh`"`
+
+<div [style.transition-duration]="`${duration()}ms`"></div>
+prefer-style-binding "Consider using [style.transition-duration.ms] instead of embedding the unit in the bound value."
+  at `[style.transition-duration]="`${duration()}ms`"`
+
+<div [style.animation-delay]="`${delay}s`"></div>
+prefer-style-binding "Consider using [style.animation-delay.s] instead of embedding the unit in the bound value."
+  at `[style.animation-delay]="`${delay}s`"`
+
+<div [style.rotate]="`${angle()}deg`"></div>
+prefer-style-binding "Consider using [style.rotate.deg] instead of embedding the unit in the bound value."
+  at `[style.rotate]="`${angle()}deg`"`

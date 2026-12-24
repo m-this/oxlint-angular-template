@@ -1,0 +1,51 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_style_binding_tests.rs
+expression: "invalid(&only(\"prefer-style-binding\", \"\"), INVALID_DEFAULT)"
+---
+<div [ngStyle]="{ color: textColor, 'background-color': backgroundColor }"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="{ color: textColor, 'background-color': backgroundColor }"`
+
+<div [ngStyle]="styles"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="styles"`
+
+<div [ngStyle]="getStyles()"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="getStyles()"`
+
+<button [ngStyle]="isActive ? activeStyles : inactiveStyles"></button>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="isActive ? activeStyles : inactiveStyles"`
+
+<div style="margin: 0" [ngStyle]="dynamicStyles"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="dynamicStyles"`
+
+<div [ngStyle]="{ color: textColor }" [style.font-weight]="'bold'"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="{ color: textColor }"`
+
+<input type="text" [ngStyle]="inputStyles" [value]="text">
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="inputStyles"`
+
+<app-card [ngStyle]="cardStyles"></app-card>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="cardStyles"`
+
+<div [ngStyle]="{ 'max-width.px': width }"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="{ 'max-width.px': width }"`
+
+<div bind-ngStyle="styles"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `bind-ngStyle="styles"`
+
+<div *ngIf="visible" [ngStyle]="styles"></div>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="styles"`
+
+<li *ngFor="let item of items" [ngStyle]="item.styles"></li>
+prefer-style-binding "Consider using [style] or [style.property] bindings instead of [ngStyle] where applicable."
+  at `[ngStyle]="item.styles"`
