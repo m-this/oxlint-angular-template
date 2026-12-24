@@ -1,0 +1,14 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_restricted_syntax_tests.rs
+expression: "refused(RULE,\n&[\"1\", r#\"{ \"message\": \"a\" }\"#, r#\"{ \"selector\": \"Text\", \"messages\": \"a\" }\"#,\nr#\"\"Text\", \"Element + Element\"\"#, r#\"\"CallExpression\"\"#,],)"
+---
+1
+=> rule "no-restricted-syntax": takes selectors, or objects with a "selector"
+{ "message": "a" }
+=> rule "no-restricted-syntax": a restriction must have a "selector"
+{ "selector": "Text", "messages": "a" }
+=> rule "no-restricted-syntax": unknown option "messages"
+"Text", "Element + Element"
+=> rule "no-restricted-syntax": the selector "Element + Element": "+" is not supported, at "+ Element"
+"CallExpression"
+=> rule "no-restricted-syntax": the selector "CallExpression": "CallExpression" is not a node of a template

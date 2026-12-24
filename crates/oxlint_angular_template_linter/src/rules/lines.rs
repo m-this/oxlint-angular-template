@@ -1,4 +1,7 @@
-use oxlint_angular_template_syntax::{Span, Template, ast::NodeKind};
+use oxlint_angular_template_syntax::{
+    Span, Template,
+    ast::{AttributeKind, NodeKind},
+};
 
 /// The lines of `source` without their breaks, which are those of JavaScript.
 pub(super) fn lines(source: &str) -> Vec<Span> {
@@ -20,9 +23,20 @@ pub(super) fn lines(source: &str) -> Vec<Span> {
 }
 
 pub(super) fn comments(template: &Template<'_>) -> Vec<Span> {
-    let nodes = template.root.nodes.iter();
-    let comments = nodes.filter(|node| matches!(&node.kind, NodeKind::Comment(it) if !it.bogus));
-    comments.map(|node| node.span).collect()
+    let mut comments = Vec::new();
+    for node in &template.root.nodes {
+        match &node.kind {
+            NodeKind::Comment(comment) if !comment.bogus => comments.push(node.span),
+            NodeKind::Element(element) => {
+                let attributes = element.attributes.iter();
+                let in_tag =
+                    attributes.filter(|it| matches!(it.kind, AttributeKind::StartTagComment(_)));
+                comments.extend(in_tag.map(|attribute| attribute.name));
+            }
+            _ => {}
+        }
+    }
+    comments
 }
 
 /// Sources are at most [`oxlint_angular_template_syntax::limits::SOURCE_BYTES_MAX`] long, which fits.

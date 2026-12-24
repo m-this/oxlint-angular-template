@@ -1,0 +1,45 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_restricted_syntax_tests.rs
+expression: "invalid(&config,\n&[r#\"<li *ngFor=\"let a of b; trackBy: c\"></li>\"#,\nr#\"<p (window:resize)=\"a = 1; b()\" [style.width.px]=\"this.d\" [(value)]=\"null\"></p>\"#,\n\"<svg><rect/></svg><ng-content/><ng-template/>\",\n\"@if (a) {a} @else {b} @switch (a) { @case (1) @case (2) {} @default {} }\",\n\"@defer {a} @placeholder {b} @let c = 1 + 2;\",],)"
+---
+<li *ngFor="let a of b; trackBy: c"></li>
+no-restricted-syntax "Using 'Template[tagName='li'] > BoundAttribute[name='ngForTrackBy']' is not allowed."
+  at `trackBy: c`
+
+<p (window:resize)="a = 1; b()" [style.width.px]="this.d" [(value)]="null"></p>
+no-restricted-syntax "Using 'BoundEvent[name='resize'][target='window']' is not allowed."
+  at `(window:resize)="a = 1; b()"`
+no-restricted-syntax "Using 'Chain > Binary[operation='=']' is not allowed."
+  at `a = 1`
+no-restricted-syntax "Using 'BoundAttribute[name='width']' is not allowed."
+  at `[style.width.px]="this.d"`
+no-restricted-syntax "Using 'PropertyRead[name='d'] > ThisReceiver' is not allowed."
+  at `this`
+no-restricted-syntax "Using 'BoundEvent[name='valueChange']' is not allowed."
+  at `[(value)]="null"`
+syntax "Unsupported expression in a two-way binding"
+  at `[(value)]="null"`
+no-restricted-syntax "Using 'LiteralPrimitive[value=null]' is not allowed."
+  at `null`
+no-restricted-syntax "Using 'LiteralPrimitive[value=null]' is not allowed."
+  at `null`
+
+<svg><rect/></svg><ng-content/><ng-template/>
+no-restricted-syntax "Using 'Element[name=':svg:rect']' is not allowed."
+  at `<rect/>`
+no-restricted-syntax "Using 'Content[selector='*']' is not allowed."
+  at `<ng-content/>`
+no-restricted-syntax "Using 'Template[tagName='ng-template']' is not allowed."
+  at `<ng-template/>`
+
+@if (a) {a} @else {b} @switch (a) { @case (1) @case (2) {} @default {} }
+no-restricted-syntax "Using 'IfBlock > IfBlockBranch > Text[value='b']' is not allowed."
+  at `b`
+no-restricted-syntax "Using 'SwitchBlockCaseGroup:has(> SwitchBlockCase > * > LiteralPrimitive[value=1])' is not allowed."
+  at `@case (1)`
+
+@defer {a} @placeholder {b} @let c = 1 + 2;
+no-restricted-syntax "Using 'DeferredBlock > DeferredBlockPlaceholder' is not allowed."
+  at `@placeholder {`
+no-restricted-syntax "Using 'LetDeclaration[name='c'] > ASTWithSource > Binary[operation='+']' is not allowed."
+  at `1 + 2`

@@ -1,0 +1,65 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/selector_tests.rs
+expression: "errors.join(\"\\n\")"
+---
+
+=> ends too early
+Element >
+=> ends too early
+Element,
+=> ends too early
+Element + Text
+=> "+" is not supported, at "+ Text"
+Element ~ Text
+=> "~" is not supported, at "~ Text"
+Elment
+=> "Elment" is not a node of a template
+element
+=> "element" is not a node of a template
+:statement
+=> ":statement" is not supported
+:first-child
+=> ":first-child" is not supported
+Element:nth-child(1)
+=> ":nth-child" is not supported
+Element:not(Text
+=> ends too early
+Element:exit
+=> ":exit" is not supported
+!Element > Text
+=> "!" is not supported, at "!Element > Text"
+Element.children
+=> "." is not supported, at ".children"
+#Element
+=> "#" is not supported, at "#Element"
+Element[name.length=1]
+=> "name.length" cannot be tested on Element
+Element[value='a']
+=> "value" cannot be tested on Element
+[kind]
+=> "kind" cannot be tested on any node
+[name>1]
+=> ">" is not supported, at ">1]"
+[name=type(string)]
+=> "(" is not supported, at "(string)]"
+[name='a]
+=> has a string without its end
+[name=/a]
+=> has a regular expression without its end
+[name=/(/]
+=> /(/: regex parse error:
+    (
+    ^
+error: unclosed group
+[name=/a/y]
+=> /a/: unsupported flag "y"
+[name
+=> ends too early
+Element]
+=> "]" is not supported, at "]"
+[name=]
+=> "]" is not supported, at "]"
+Element:has(+ Text)
+=> "+" is not supported, at "+ Text)"
+Element:not(> Text)
+=> ">" is not supported, at "> Text)"

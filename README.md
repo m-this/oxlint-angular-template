@@ -28,7 +28,7 @@ It skips hidden files, files ignored by git, `node_modules` and `.d.ts` files.
 
 ## Rules
 
-The 44 rules of angular-eslint 22.9.0 and two of ESLint 10.17.0 that apply to any file, with the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
+The 44 rules of angular-eslint 22.9.0 and three of ESLint 10.17.0 that work on any file, with the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
 
 | Rule | Default | Options |
 | --- | --- | --- |
@@ -61,6 +61,7 @@ The 44 rules of angular-eslint 22.9.0 and two of ESLint 10.17.0 that apply to an
 | `no-non-null-assertion` | off | |
 | `no-outerhtml` | off | |
 | `no-positive-tabindex` | off | |
+| `no-restricted-syntax` | off | selectors, or objects with `selector` and `message` |
 | `prefer-at-else` | off | |
 | `prefer-at-empty` | off | |
 | `prefer-built-in-pipes` | off | `disallowList`, `allowInOutputHandlers` |
@@ -83,7 +84,38 @@ The accessibility rules are those of angular-eslint's `templateAccessibility` co
 
 `attributeNamePattern` in `customGroups`, and `boundTextAllowedPattern`, take the [syntax of the `regex` crate](https://docs.rs/regex/latest/regex/#syntax), which has no lookaround and no backreferences.
 
-[`max-len`](https://eslint.org/docs/latest/rules/max-len) and [`max-lines`](https://eslint.org/docs/latest/rules/max-lines) count what ESLint counts on a template. That makes two of their options different from what they say. angular-eslint tells ESLint of no string and no template literal, so `ignoreStrings`, `ignoreTemplateLiterals` and `ignoreRegExpLiterals` are read and change nothing. For the same reason `skipComments` skips every line a comment is on, even next to an element. ESLint 10.17.0 crashes when `max-len` has an option about comments and a template has one; here it works. A `/* */` in a start tag is not seen as a comment. An inline template has its own line count, from its opening quote.
+[`max-len`](https://eslint.org/docs/latest/rules/max-len) and [`max-lines`](https://eslint.org/docs/latest/rules/max-lines) count what ESLint counts on a template. That makes two of their options different from what they say. angular-eslint tells ESLint of no string and no template literal, so `ignoreStrings`, `ignoreTemplateLiterals` and `ignoreRegExpLiterals` are read and change nothing. For the same reason `skipComments` skips every line a comment is on, even next to an element. ESLint 10.17.0 crashes when `max-len` has an option about comments and a template has one; here it works. An inline template has its own line count, from its opening quote.
+
+[`no-restricted-syntax`](https://eslint.org/docs/latest/rules/no-restricted-syntax) takes the selectors that work with angular-eslint, on the same tree:
+
+```json
+{
+  "rules": {
+    "no-restricted-syntax": [
+      "error",
+      { "selector": "Element[name='marquee']", "message": "Use an animation." },
+      "Element[name='table']:not(:has(> Element[name='caption']))",
+      "BoundAttribute[name=/^aria-/] > * > LiteralPrimitive"
+    ]
+  }
+}
+```
+
+It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, `:not()`, `:has()`, and attributes: `[name]`, `[name='a']`, `[name!='a']`, `[name=/a/i]`. Anything else that ESLint takes, such as `a + b`, `:nth-child()` or `[name.length>1]`, is a configuration error. So is a kind of node that no template has, which ESLint ignores. These are the attributes that can be tested:
+
+| Node | Attributes |
+| --- | --- |
+| `Element`, `BoundAttribute`, `LetDeclaration`, `PropertyRead`, `SafePropertyRead`, `BindingPipe` | `name` |
+| `TextAttribute` | `name`, `value` |
+| `BoundEvent` | `name`, `target` |
+| `Template` | `tagName` |
+| `Content` | `name`, `selector` |
+| `Text`, `LiteralPrimitive` | `value` |
+| `Binary` | `operation` |
+| `Unary` | `operator` |
+| `Object`, a key of a `LiteralMap` | `key` |
+
+The other kinds are in `KINDS`, in `crates/oxlint_angular_template_linter/src/rules/syntax_tree.rs`. An attribute without a kind of node, as in `[value]`, is only looked for on the nodes of this table. The variables of the `@error` of a `@boundary` are not in the tree, and text under `ngNonBindable` is not split at its blocks.
 
 `oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes them. The `@angular-eslint/template/` prefix is optional.
 

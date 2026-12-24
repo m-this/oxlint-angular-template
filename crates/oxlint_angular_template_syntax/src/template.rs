@@ -13,7 +13,7 @@ use crate::{
     code::{self, Code, CodeSite},
     expression::{ExpressionKind, trim},
     limits,
-    source_text::offset,
+    source_text::{SourceText, offset},
 };
 
 /// A parsed template.
@@ -79,6 +79,12 @@ impl<'a> Template<'a> {
             NodeKind::AngularBlock(block) => Some((NodeId::from_index(index), &**block)),
             _ => None,
         })
+    }
+
+    /// The text at `span` with its character references decoded, as far as they are known here.
+    #[must_use]
+    pub fn decoded(&self, span: Span) -> String {
+        SourceText::read(self.source, span, true).text
     }
 
     /// The code of an attribute's value, or its first piece.

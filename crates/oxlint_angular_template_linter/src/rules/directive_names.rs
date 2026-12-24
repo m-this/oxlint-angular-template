@@ -39,7 +39,8 @@ fn literal(entry: &str) -> Option<(&str, &str)> {
     is_literal.then_some((pattern, flags))
 }
 
-fn compile(pattern: &str, flags: &str) -> Result<Regex, String> {
+/// A regular expression with the flags of JavaScript.
+pub(super) fn compile(pattern: &str, flags: &str) -> Result<Regex, String> {
     let mut builder = RegexBuilder::new(pattern);
     for flag in flags.chars() {
         match flag {

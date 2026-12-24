@@ -1,0 +1,37 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_restricted_syntax_tests.rs
+expression: "invalid(&config,\n&[r#\"<marquee onclick=\"a()\">b</marquee>\"#,\nr#\"<p [title]=\"'a'\" *ngIf=\"b\"></p><p [title]=\"c ? 'd' : 'e'\"></p>\"#,\nr#\"<p [title]=\"`a${b}`\"></p>\"#,\n\"<table><tr><caption>a</caption></tr></table>\",\n\"@for (a of b; track a) { @for (c of a; track c) {} }\",\n\"{{ (a | async)?.b | c: (d | async) | async }}\",\n\"<p>\\n  Lorem {{ a }}</p><p>\\n  Lorem &amp; ipsum</p>\",],)"
+---
+<marquee onclick="a()">b</marquee>
+no-restricted-syntax "Using 'Element[name='marquee']' is not allowed."
+  at `<marquee onclick="a()">`
+no-restricted-syntax "Bind the event."
+  at `onclick="a()"`
+
+<p [title]="'a'" *ngIf="b"></p><p [title]="c ? 'd' : 'e'"></p>
+no-restricted-syntax "Using 'BoundAttribute[name='title'] > * > :matches(LiteralPrimitive, TemplateLiteral)' is not allowed."
+  at `'a'`
+
+<p [title]="`a${b}`"></p>
+no-restricted-syntax "Using 'BoundAttribute[name='title'] > * > :matches(LiteralPrimitive, TemplateLiteral)' is not allowed."
+  at ``a${b}``
+
+<table><tr><caption>a</caption></tr></table>
+no-restricted-syntax "Using 'Element[name='table']:not(:has(> Element[name='caption']))' is not allowed."
+  at `<table>`
+
+@for (a of b; track a) { @for (c of a; track c) {} }
+no-restricted-syntax "Using 'ForLoopBlock ForLoopBlock, BindingPipe[name='async'] BindingPipe[name='async']' is not allowed."
+  at `@for (c of a; track c) {`
+
+{{ (a | async)?.b | c: (d | async) | async }}
+no-restricted-syntax "Using 'ForLoopBlock ForLoopBlock, BindingPipe[name='async'] BindingPipe[name='async']' is not allowed."
+  at `a | async`
+no-restricted-syntax "Using 'ForLoopBlock ForLoopBlock, BindingPipe[name='async'] BindingPipe[name='async']' is not allowed."
+  at `d | async`
+
+<p>
+  Lorem {{ a }}</p><p>
+  Lorem &amp; ipsum</p>
+no-restricted-syntax "Using 'Text[value=/lorem/i]' is not allowed."
+  at `Lorem &amp; ipsum`

@@ -40,6 +40,7 @@ mod no_nested_tags;
 mod no_non_null_assertion;
 mod no_outerhtml;
 mod no_positive_tabindex;
+mod no_restricted_syntax;
 mod prefer_at_else;
 mod prefer_at_empty;
 mod prefer_built_in_pipes;
@@ -54,6 +55,8 @@ mod prefer_style_binding;
 mod prefer_template_literal;
 mod require_switch_default;
 mod role_has_required_aria;
+mod selector;
+mod syntax_tree;
 mod table_scope;
 #[cfg(test)]
 mod tests;
@@ -80,7 +83,7 @@ pub(crate) enum Build {
     Listed(fn(&[Value]) -> BuildResult),
 }
 
-pub(crate) const ALL: [RuleDefinition; 46] = [
+pub(crate) const ALL: [RuleDefinition; 47] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -258,6 +261,13 @@ pub(crate) const ALL: [RuleDefinition; 46] = [
         is_recommended: false,
         build: Build::Named(|options| {
             no_options(options, no_positive_tabindex::NoPositiveTabindex)
+        }),
+    },
+    RuleDefinition {
+        name: "no-restricted-syntax",
+        is_recommended: false,
+        build: Build::Listed(|options| {
+            Ok(Box::new(no_restricted_syntax::NoRestrictedSyntax::new(options)?))
         }),
     },
     RuleDefinition {
