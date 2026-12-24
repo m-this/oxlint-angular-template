@@ -33,13 +33,15 @@ fn run(directory: &Path, arguments: &[&str]) -> Output {
         .unwrap()
 }
 
-/// The files with a report, with its severity.
+/// The files with a report, their path written with `/` on every system, and its severity.
 fn reported(output: &Output) -> Vec<(String, bool)> {
     let report = String::from_utf8(output.stdout.clone()).unwrap();
     let lines = report.lines().filter(|line| line.contains("eqeqeq"));
-    lines
-        .map(|line| (line.split(':').next().unwrap().to_owned(), line.contains("[Error/")))
-        .collect()
+    let reports = lines.map(|line| {
+        let path = line.split(':').next().unwrap();
+        (path.replace(std::path::MAIN_SEPARATOR, "/"), line.contains("[Error/"))
+    });
+    reports.collect()
 }
 
 fn error(path: &str) -> (String, bool) {
