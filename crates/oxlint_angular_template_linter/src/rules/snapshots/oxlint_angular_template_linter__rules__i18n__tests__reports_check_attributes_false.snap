@@ -1,0 +1,11 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/i18n_tests.rs
+expression: "invalid(&only(\"i18n\", r#\", {\"checkAttributes\": false}\"#),\nINVALID_CHECK_ATTRIBUTES_FALSE)"
+---
+{ value, plural, =0 {<div>No elements</div>} =1 {111} }
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `{ value, plural, =0 {<div>No elements</div>} =1 {111} }`
+
+{ value, plural, =0 {<ng-template>No elements</ng-template>} =1 {111} }
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `{ value, plural, =0 {<ng-template>No elements</ng-template>} =1 {111} }`

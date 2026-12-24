@@ -54,7 +54,7 @@ impl LabelHasAssociatedControl {
                 labels.push(LabelComponent { selector, inputs });
             }
         }
-        Ok(Self { controls, labels, check_ids: flag(options, CHECK_IDS)? })
+        Ok(Self { controls, labels, check_ids: flag(options, CHECK_IDS, false)? })
     }
 
     fn is_control(&self, tag: &str) -> bool {

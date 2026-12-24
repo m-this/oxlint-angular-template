@@ -1,0 +1,31 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/use_track_by_function_tests.rs
+expression: "invalid(&only(\"use-track-by-function\",\nr#\", {\"alias\": [\"ngForTrackByProperty\"]}\"#), INVALID_ALIAS)"
+---
+<ul>
+  <li *ngFor="let item of [1, 2, 3];">
+    {{ item }}
+  </li>
+</ul>
+use-track-by-function "Missing trackBy function in ngFor directive"
+  at `*ngFor="let item of [1, 2, 3];"`
+
+<ng-template ngFor let-item [ngForOf]="[1, 2, 3]" let-i="index">
+  {{ item }}
+</ng-template>
+use-track-by-function "Missing trackBy function in ngFor directive"
+  at `[ngForOf]="[1, 2, 3]"`
+
+<div *ngFor="let item of [1, 2, 3]; trackBy: trackByFn">
+  {{ item }}
+</div>
+<div *ngFor="let item of [1, 2, 3]; trackByProperty: trackByFn">
+  {{ item }}
+</div>
+<ul>
+  <li *ngFor="let item of [1, 2, 3];">
+    {{ item }}
+  </li>
+</ul>
+use-track-by-function "Missing trackBy function in ngFor directive"
+  at `*ngFor="let item of [1, 2, 3];"`

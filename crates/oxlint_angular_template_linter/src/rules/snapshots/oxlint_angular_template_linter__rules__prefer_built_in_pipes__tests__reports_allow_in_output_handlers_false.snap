@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_built_in_pipes_tests.rs
+expression: "invalid(&only(\"prefer-built-in-pipes\",\nr#\", {\"allowInOutputHandlers\": false}\"#),\nINVALID_ALLOW_IN_OUTPUT_HANDLERS_FALSE)"
+---
+<button (click)="handleClick(name.toLowerCase())">Click</button>
+prefer-built-in-pipes "Avoid using method \"toLowerCase\" in templates. Prefer the Angular built-in pipes instead (e.g. lowercase, uppercase, titlecase)."
+  at `name.toLowerCase`

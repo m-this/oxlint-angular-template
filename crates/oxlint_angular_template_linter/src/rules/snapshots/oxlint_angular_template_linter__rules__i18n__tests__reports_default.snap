@@ -1,0 +1,139 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/i18n_tests.rs
+expression: "invalid(&only(\"i18n\", \"\"), INVALID_DEFAULT)"
+---
+<div tooltip="This requires translation"></div>
+i18n "Attribute \"tooltip\" has no corresponding i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#mark-element-attributes-for-translations"
+  at `tooltip`
+
+{ value, plural, =0 {No elements} =1 {111} }
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `{ value, plural, =0 {No elements} =1 {111} }`
+
+<p>Lorem ipsum <em i18n="@@dolor">dolor</em> sit amet.</p>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Lorem ipsum `
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `sit amet.`
+
+<div tooltip="This requires translation" i18n-tooltip></div>
+i18n "Missing custom ID on attribute \"i18n-tooltip\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text"
+  at `tooltip`
+
+<div
+  i18n-tooltip="@@custom-id"
+  tooltip="This requires translation"
+  label="Custom label"
+  i18n-label="@@custom-id"
+></div>
+i18n "Duplicate custom ID \"@@custom-id\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `tooltip="This requires translation"`
+i18n "Duplicate custom ID \"@@custom-id\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `label="Custom label"`
+
+<div i18n-tooltip="@@custom-id" tooltip="This requires translation">
+  <span i18n="@@custom-id">Some text to translate</span>
+</div>
+i18n "Duplicate custom ID \"@@custom-id\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `tooltip="This requires translation"`
+i18n "Duplicate custom ID \"@@custom-id\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `<span i18n="@@custom-id">`
+
+<div i18n-tooltip="@@custom-id" tooltip="This requires translation">
+  <span i18n="@@custom-id">Some text to translate</span>
+</div>
+<div i18n-label="@@custom-id" label="A label"></div>
+i18n "Duplicate custom ID \"@@custom-id\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `tooltip="This requires translation"`
+i18n "Duplicate custom ID \"@@custom-id\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `<span i18n="@@custom-id">`
+i18n "Duplicate custom ID \"@@custom-id\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `label="A label"`
+
+<ng-template>No people or teams matched your search</ng-template>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `No people or teams matched your search`
+
+<ng-template>Lorem ipsum <ng-template i18n="@@dolor">dolor</ng-template> sit amet.</ng-template>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Lorem ipsum `
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `sit amet.`
+
+<ng-template i18n>
+  The author is {gender, select, male {male} female {female} other {other}}
+</ng-template>
+i18n "Missing custom ID on element. See more at https://angular.dev/guide/i18n-optional-manage-marked-text"
+  at `<ng-template i18n>`
+
+<p *ngIf="condition" i18n>Text</p>
+i18n "Missing custom ID on element. See more at https://angular.dev/guide/i18n-optional-manage-marked-text"
+  at `<p *ngIf="condition" i18n>`
+
+<div>
+  @if (a > b) {
+    <span>{{a}} is greater than {{b}}</span>
+  } @else if (b > a) {
+    <span>{{a}} is less than {{b}}</span>
+  } @else {
+    <span>{{a}} is equal to {{b}}</span>
+  }
+</div>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `{{a}} is greater than {{b}}`
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `{{a}} is less than {{b}}`
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `{{a}} is equal to {{b}}`
+
+<div>
+  @for (item of items; track item.id) {
+    <span>Item: {{ item.name }}</span>
+  } @empty {
+     <span>There are no items.</span>
+  }
+</div>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Item: {{ item.name }}`
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `There are no items.`
+
+<div>
+  @switch (condition) {
+    @case (caseA) {
+      <span>Case A.</span>
+    }
+    @case (caseB) {
+      <span>Case B.</span>
+    }
+    @default {
+      <span>Default case.</span>
+    }
+  }
+</div>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Case A.`
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Case B.`
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Default case.`
+
+<div>
+  @defer {
+    <p>Large component:</p> <large-component />
+  } @loading {
+    <p>Loading...</p>
+  } @error {
+    <p>Error</p>
+  } @placeholder (minimum 500ms) {
+    <p>Placeholder content</p>
+  }
+</div>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Large component:`
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Loading...`
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Error`
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Placeholder content`

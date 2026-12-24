@@ -26,33 +26,58 @@ It skips hidden files, files ignored by git, `node_modules` and `.d.ts` files.
 
 ## Rules
 
-They keep the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
+The 44 rules of angular-eslint 22.9.0, with the names, options and messages of [`@angular-eslint/eslint-plugin-template`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin-template).
 
 | Rule | Default | Options |
 | --- | --- | --- |
 | `alt-text` | off | |
+| `attributes-order` | off | `alphabetical`, `order`, `customGroups` |
 | `banana-in-box` | error | |
 | `button-has-type` | off | `ignoreWithDirectives` |
 | `click-events-have-key-events` | off | `ignoreWithDirectives`, `requireKeyCode`, `allowedKeyCodes` |
+| `conditional-complexity` | off | `maxComplexity` |
+| `cyclomatic-complexity` | off | `maxComplexity`, `variant` |
 | `elements-content` | off | `allowList` |
 | `eqeqeq` | error | `allowNullOrUndefined` |
+| `i18n` | off | `allowMarkupInContent`, `boundTextAllowedPattern`, `checkAttributes`, `checkDuplicateId`, `checkId`, `checkText`, `ignoreAttributes`, `ignoreTags`, `requireDescription`, `requireMeaning` |
 | `interactive-supports-focus` | off | `allowList` |
 | `label-has-associated-control` | off | `controlComponents`, `labelComponents`, `checkIds` |
 | `mouse-events-have-key-events` | off | |
+| `no-any` | off | |
 | `no-autofocus` | off | |
+| `no-call-expression` | off | `allowList`, `allowPrefix`, `allowSuffix` |
 | `no-distracting-elements` | off | |
+| `no-duplicate-attributes` | off | `allowTwoWayDataBinding`, `allowStylePrecedenceDuplicates`, `ignore` |
+| `no-empty-control-flow` | off | |
+| `no-inline-styles` | off | `allowNgStyle`, `allowBindToStyle` |
 | `no-interpolation-in-attributes` | off | `allowSubstringInterpolation` |
+| `no-multi-token-class-key` | off | |
 | `no-negated-async` | error | |
+| `no-nested-tags` | off | |
+| `no-non-null-assertion` | off | |
+| `no-outerhtml` | off | |
+| `no-positive-tabindex` | off | |
 | `prefer-at-else` | off | |
+| `prefer-at-empty` | off | |
+| `prefer-built-in-pipes` | off | `disallowList`, `allowInOutputHandlers` |
+| `prefer-class-binding` | off | |
 | `prefer-contextual-for-variables` | off | `allowedAliases` |
 | `prefer-control-flow` | error | |
+| `prefer-let-for-async-pipe` | off | |
+| `prefer-ngsrc` | off | |
+| `prefer-self-closing-tags` | off | |
 | `prefer-static-string-properties` | off | `ignore` |
+| `prefer-style-binding` | off | `bindUnits` |
+| `prefer-template-literal` | off | |
 | `require-switch-default` | off | |
 | `role-has-required-aria` | off | |
 | `table-scope` | off | |
+| `use-track-by-function` | off | `alias` |
 | `valid-aria` | off | |
 
 The accessibility rules are those of angular-eslint's `templateAccessibility` configuration. Their ARIA tables are generated from [`aria-query`](https://github.com/A11yance/aria-query) 5.3.2 and [`axobject-query`](https://github.com/A11yance/axobject-query) 4.1.0, the versions angular-eslint 22.9.0 uses, by `scripts/generate-aria-tables.mjs`. One difference: an element that `[ngStyle]="{ display: 'none' }"` or `{ visibility: 'hidden' }` hides is skipped, as angular-eslint means to but does not.
+
+`attributeNamePattern` in `customGroups`, and `boundTextAllowedPattern`, take the [syntax of the `regex` crate](https://docs.rs/regex/latest/regex/#syntax), which has no lookaround and no backreferences.
 
 `oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes them. The `@angular-eslint/template/` prefix is optional.
 
@@ -113,7 +138,7 @@ A `template` can be a string, a template literal or a sum of them, with escape s
 The other values are not known, imported constants included. A warning, `unchecked`, marks the first one of a template, and what may depend on them is left out:
 
 - the start tags and the expressions that contain one are not checked;
-- `prefer-at-else`, `prefer-contextual-for-variables` and `require-switch-default`, which look further than one tag or expression, do not run on that template;
+- the rules that look further than one tag or expression, such as `alt-text`, `i18n`, `no-call-expression`, `prefer-at-else` or `prefer-self-closing-tags`, do not run on that template;
 - a syntax error is not reported.
 
 This assumes that a value is whole: one that opens a comment or a quote closed by another `${}` is misread.
@@ -150,20 +175,27 @@ No fix is made, unlike in angular-eslint, when it would:
 
 ## What is missing
 
-- 23 of the 44 rules angular-eslint has in version 22.9.0.
-- The suggestions angular-eslint has for `no-autofocus`, `no-distracting-elements`, `role-has-required-aria`, `table-scope` and `valid-aria`.
+- The fixes and suggestions angular-eslint has for `attributes-order`, `i18n`, `no-any`, `no-autofocus`, `no-distracting-elements`, `no-duplicate-attributes`, `no-multi-token-class-key`, `no-outerhtml`, `no-positive-tabindex`, `prefer-at-empty`, `prefer-ngsrc`, `prefer-self-closing-tags`, `prefer-style-binding`, `prefer-template-literal`, `role-has-required-aria`, `table-scope` and `valid-aria`.
 - Editor integration.
 - Configuration files in nested directories.
 - What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate, and the expressions it refuses but TypeScript accepts, such as `a = b` in a binding. The build reports those, and all that takes types.
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.
 
-Some reports cover a different range than angular-eslint's, from the same start: a report on an element, such as a missing button type, marks the start tag instead of the whole element, and `prefer-control-flow` stops at the end of the expression.
+Some reports cover a different range than angular-eslint's, from the same start:
 
-Three rules find a little less than angular-eslint's:
+- a report on an element, such as those of `button-has-type`, `alt-text`, `i18n`, `no-inline-styles` and `no-nested-tags`, marks the start tag instead of the whole element.
+- `cyclomatic-complexity` marks the head of the block.
+- `no-empty-control-flow` and `prefer-at-empty` leave out the space after the name of the block.
+- `prefer-control-flow` stops at the end of the expression.
+
+`no-multi-token-class-key` marks the key even when the attribute has character references, where angular-eslint marks the whole value.
+
+Four rules find a little less than angular-eslint's:
 
 - `prefer-at-else` accepts `@if (a.length === 0) {} @if (b.length > 0) {}`, which tests two arrays, and two `@if` with `&nbsp;` between them.
 - `no-interpolation-in-attributes` misses braces written as character references (`&#123;&#123; a }}`).
+- `i18n` knows the character references of accented letters and ligatures (`&eacute;`, `&#233;`), not of other alphabets (`&alpha;`).
 - `prefer-contextual-for-variables` does not take `1 - $count` for `$count - 1`.
 
 ## Speed

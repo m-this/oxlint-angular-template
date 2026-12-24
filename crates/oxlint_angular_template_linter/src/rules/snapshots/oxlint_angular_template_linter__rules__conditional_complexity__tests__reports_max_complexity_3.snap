@@ -1,0 +1,16 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/conditional_complexity_tests.rs
+expression: "invalid(&only(\"conditional-complexity\", r#\", {\"maxComplexity\": 3}\"#),\nINVALID_MAX_COMPLEXITY_3)"
+---
+<ng-container *ngIf="control && control.invalid && (control.touched || (showOnDirty && control.dirty))">
+  Content
+</ng-container>
+conditional-complexity "The conditional complexity 4 exceeds the defined limit 3"
+  at `control && control.invalid && (control.touched || (showOnDirty && control.dirty))`
+
+<ng-container
+  *ngIf="(control | isDefined) && control.invalid && (control.touched || (showOnDirty && control.dirty))">
+  Content
+</ng-container>
+conditional-complexity "The conditional complexity 4 exceeds the defined limit 3"
+  at `(control | isDefined) && control.invalid && (control.touched || (showOnDirty && control.dirty))`

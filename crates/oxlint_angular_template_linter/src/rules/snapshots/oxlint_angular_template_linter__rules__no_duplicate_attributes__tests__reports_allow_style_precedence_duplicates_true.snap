@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_duplicate_attributes_tests.rs
+expression: "invalid(&only(\"no-duplicate-attributes\",\nr#\", {\"allowStylePrecedenceDuplicates\": true}\"#),\nINVALID_ALLOW_STYLE_PRECEDENCE_DUPLICATES_TRUE)"
+---
+<input class="foo" class="bar" [class]="dynamic">
+no-duplicate-attributes "Duplicate attribute `class`"
+  at `class="foo"`
+no-duplicate-attributes "Duplicate attribute `class`"
+  at `class="bar"`
+
+<input style="color: blue" [style]="styleExpression" style="width:50px">
+no-duplicate-attributes "Duplicate attribute `style`"
+  at `style="color: blue"`
+no-duplicate-attributes "Duplicate attribute `style`"
+  at `style="width:50px"`

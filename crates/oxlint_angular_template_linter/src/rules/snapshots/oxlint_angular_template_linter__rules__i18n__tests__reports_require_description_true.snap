@@ -1,0 +1,13 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/i18n_tests.rs
+expression: "invalid(&only(\"i18n\", r#\", {\"requireDescription\": true}\"#),\nINVALID_REQUIRE_DESCRIPTION_TRUE)"
+---
+<h1 i18n="@@custom-id">Hello</h1>
+i18n "Missing i18n description on element. See more at https://angular.dev/guide/i18n-common-prepare#i18n-metadata-for-translation"
+  at `<h1 i18n="@@custom-id">`
+
+<h1 i18n="Title of the sample@@custom-id" i18n-title="@@title-id" title="Translated title">
+  Hello
+</h1>
+i18n "Missing i18n description on element. See more at https://angular.dev/guide/i18n-common-prepare#i18n-metadata-for-translation"
+  at `title`

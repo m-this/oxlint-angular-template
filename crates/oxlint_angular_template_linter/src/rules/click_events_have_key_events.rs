@@ -30,7 +30,7 @@ impl ClickEventsHaveKeyEvents {
         let allowed_key_codes = names(options, ALLOWED)?;
         Ok(Self {
             ignored_directives: DirectiveNames::new(options, IGNORED)?,
-            require_key_code: flag(options, REQUIRE)?,
+            require_key_code: flag(options, REQUIRE, false)?,
             allowed_key_codes: allowed_key_codes.iter().map(|code| code.to_lowercase()).collect(),
         })
     }

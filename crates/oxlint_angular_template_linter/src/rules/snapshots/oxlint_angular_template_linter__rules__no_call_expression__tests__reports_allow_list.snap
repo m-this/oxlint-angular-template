@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_call_expression_tests.rs
+expression: "invalid(&only(\"no-call-expression\", r#\", {\"allowList\": [\"ok\"]}\"#),\nINVALID_ALLOW_LIST)"
+---
+{{ notOk().ok() }}
+no-call-expression "Avoid calling expressions in templates"
+  at `notOk()`

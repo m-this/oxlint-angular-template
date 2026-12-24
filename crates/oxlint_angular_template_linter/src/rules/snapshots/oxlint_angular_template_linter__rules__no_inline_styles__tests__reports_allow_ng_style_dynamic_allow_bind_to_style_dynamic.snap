@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_inline_styles_tests.rs
+expression: "invalid(&only(\"no-inline-styles\",\nr#\", {\"allowNgStyle\": \"dynamic\", \"allowBindToStyle\": \"dynamic\"}\"#),\nINVALID_ALLOW_NG_STYLE_DYNAMIC_ALLOW_BIND_TO_STYLE_DYNAMIC)"
+---
+<div [ngStyle]="{ color: 'red' }" [style.width.px]="column.width"></div>
+no-inline-styles "<div/> element should not have inline styles via style attribute. Please use classes instead."
+  at `<div [ngStyle]="{ color: 'red' }" [style.width.px]="column.width">`

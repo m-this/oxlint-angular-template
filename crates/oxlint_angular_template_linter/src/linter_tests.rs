@@ -1,4 +1,4 @@
-use std::fmt::Write as _;
+use std::{fmt::Write as _, path::Path};
 
 use crate::{Config, Diagnostic, Linter, Severity};
 
@@ -212,6 +212,104 @@ fn accessibility_rules_run_next_to_an_unknown_value_when_a_tag_is_enough() {
 }
 
 #[test]
+fn rules_read_keys_written_as_template_literals() {
+    let config = r#"{ "rules": {
+        "no-multi-token-class-key": "error",
+        "prefer-class-binding": "error"
+    } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let source = "<p [class]=\"{ `a b`: c }\"></p><p [ngClass]=\"{ `a b`: c }\"></p>";
+    let report = describe(source, &linter.lint_template(source));
+    assert_eq!(report, "Error no-multi-token-class-key at ``a b``\n");
+}
+
+#[test]
+fn rules_run_next_to_an_unknown_value_when_a_tag_or_an_expression_is_enough() {
+    let cases = [
+        ("no-any", "{{ $any(a) }}"),
+        ("no-duplicate-attributes", "<p id='a' id='b'></p>"),
+        ("no-inline-styles", "<p style='top: 0'></p>"),
+        ("no-multi-token-class-key", "<p [class]=\"{ 'a b': c }\"></p>"),
+        ("no-non-null-assertion", "{{ a! }}"),
+        ("no-outerhtml", "<p [outerHTML]='a'></p>"),
+        ("no-positive-tabindex", "<p tabindex='1'></p>"),
+        ("prefer-class-binding", "<p [ngClass]='a'></p>"),
+        ("prefer-ngsrc", "<img src='a.png'>"),
+        ("prefer-style-binding", "<p [ngStyle]='a'></p>"),
+        ("use-track-by-function", "<p *ngFor='let a of b'></p>"),
+    ];
+    for (rule, template) in cases {
+        let config =
+            format!(r#"{{ "rules": {{ "{rule}": "error", "prefer-control-flow": "off" }} }}"#);
+        let report = lint_inline(&config, "", &format!("`${{x}}{template}`"));
+        assert!(report.contains(&format!("Error {rule} at")), "{rule}: {report}");
+    }
+    // The value may be what is between the tags, or in the block
+    for (rule, template) in [
+        ("prefer-self-closing-tags", "<app-a>${x}</app-a>"),
+        ("no-empty-control-flow", "@if (a) {${x}}"),
+        ("no-nested-tags", "<p>${x}<p></p></p>"),
+    ] {
+        let config = format!(r#"{{ "rules": {{ "{rule}": "error" }} }}"#);
+        let report = lint_inline(&config, "", &format!("`{template}`"));
+        assert_eq!(report, "Warning unchecked at `${x}`\n", "{rule}");
+    }
+}
+
+#[test]
 fn ignores_files_without_a_component() {
     assert_eq!(linter().lint_component("const a = b == c; ((("), []);
+}
+
+#[test]
+fn knows_the_name_of_a_file() {
+    let json = r#"{ "rules": { "prefer-self-closing-tags": "error" } }"#;
+    let linter = Linter::new(Config::from_json(json).unwrap());
+    let source = "<app-root></app-root>";
+    assert_eq!(linter.lint_template_at(Path::new("src/index.html"), source), []);
+    assert_eq!(linter.lint_template_at(Path::new("app.component.html"), source).len(), 1);
+}
+
+#[test]
+fn leaves_the_strings_of_inline_templates_alone() {
+    let json = r#"{ "rules": { "prefer-template-literal": "error" } }"#;
+    let linter = Linter::new(Config::from_json(json).unwrap());
+    let template = r#"<p [title]="a + 'px'"></p>"#;
+    assert_eq!(linter.lint_template(template).len(), 1);
+    let component = format!("@Component({{ template: `{template}` }}) class A {{}}");
+    assert_eq!(linter.lint_component(&component), []);
+}
+
+#[test]
+fn survives_templates_cut_anywhere() {
+    let source = r#"<ng-template #t let-a="b"><p i18n="m|d@@id" i18n-title title="é" *ngIf="a | async as b; else t"
+        [class]="{ 'a b': c!, ...d }" [(ngModel)]="e" (click)="f($any(g))" style="top: 0">é &amp; {{ h?.[0] | i: 'j' }}</p>
+        </ng-template>@for (k of l | async; track k; let m = $index) { {n, plural, =1 {o} other {p}} } @empty {}
+        @let q = r + `s${t}`; @boundary {} @error (when $error | async; let u = $error) { <img [src]="u" /> }"#;
+    let names = crate::rules::ALL.iter().map(|rule| format!("\"{}\": \"error\"", rule.name));
+    let json = format!("{{ \"rules\": {{ {} }} }}", names.collect::<Vec<_>>().join(", "));
+    let linter = Linter::new(Config::from_json(&json).unwrap());
+    for (index, _) in source.char_indices() {
+        let (start, end) = source.split_at(index);
+        for part in [start, end] {
+            let mut spans = linter.lint_template(part).into_iter().map(|it| it.span);
+            assert!(spans.all(|span| part.get(span.start as usize..span.end as usize).is_some()));
+        }
+    }
+}
+
+#[test]
+fn refuses_invalid_options() {
+    let cases = [
+        r#""i18n": ["error", { "boundTextAllowedPattern": "(" }]"#,
+        r#""i18n": ["error", { "checkIds": true }]"#,
+        r#""attributes-order": ["error", { "order": ["INPUT_BINDING"] }]"#,
+        r#""attributes-order": ["error", { "customGroups": [{ "groupName": "a" }] }]"#,
+        r#""conditional-complexity": ["error", { "maxComplexity": 0 }]"#,
+    ];
+    let errors = cases.map(|rule| {
+        let error = Config::from_json(&format!(r#"{{ "rules": {{ {rule} }} }}"#)).unwrap_err();
+        format!("{rule}\n=> {error}")
+    });
+    insta::assert_snapshot!(errors.join("\n"));
 }

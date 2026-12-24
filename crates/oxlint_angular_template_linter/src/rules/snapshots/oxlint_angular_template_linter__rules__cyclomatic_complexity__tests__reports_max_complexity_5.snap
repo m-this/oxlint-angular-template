@@ -1,0 +1,19 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/cyclomatic_complexity_tests.rs
+expression: "invalid(&only(\"cyclomatic-complexity\", r#\", {\"maxComplexity\": 5}\"#),\nINVALID_MAX_COMPLEXITY_5)"
+---
+<div *ngIf="a === '1'">
+  <div *ngFor="let person of persons; trackBy: trackByFn">
+    <div *ngIf="a === '1'">{{ person.name }}</div>
+    <div [ngSwitch]="person.emotion">
+      <app-happy-hero    *ngSwitchCase="'happy'"    [hero]="currentHero"></app-happy-hero>
+      <app-sad-hero      *ngSwitchCase="'sad'"      [hero]="currentHero"></app-sad-hero>
+      <app-confused-hero *ngSwitchCase="'confused'" [hero]="currentHero"></app-confused-hero>
+      <app-unknown-hero  *ngSwitchDefault           [hero]="currentHero"></app-unknown-hero>
+    </div>
+  </div>
+</div>
+cyclomatic-complexity "The cyclomatic complexity 6 exceeds the defined limit 5"
+  at `ngSwitchCase="'confused'"`
+cyclomatic-complexity "The cyclomatic complexity 7 exceeds the defined limit 5"
+  at `ngSwitchDefault`

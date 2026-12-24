@@ -1,0 +1,404 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_template_literal_tests.rs
+expression: "invalid(&only(\"prefer-template-literal\", \"\"), INVALID_DEFAULT)"
+---
+<div [style.--row-height]="itemSize() + 'px'">Example</div>
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `itemSize() + 'px'`
+
+{{
+'a'
+ +
+'b'
+}}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'a'
+ +
+'b'`
+
+{{ 'pre"fix-' + '-suf\'fix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'pre"fix-' + '-suf\'fix'`
+
+{{ "pre'fix-" + "-suf\"fix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"pre'fix-" + "-suf\"fix"`
+
+{{ `prefix-${value}-suffix` + `-prefix2-${value2}-suffix2` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + `-prefix2-${value2}-suffix2``
+
+{{ `prefix-${a}-${b + '-special\'"\`-char'}-${d}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `b + '-special\'"\`-char'`
+
+{{ `prefix-${a}-${b + `-inside-${c}`}-${d}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `b + `-inside-${c}``
+
+{{ `prefix-${a}-${'b' + 'c'}-${d}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'b' + 'c'`
+
+{{ 'pre"fix-' + "-suf'fix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'pre"fix-' + "-suf'fix"`
+
+{{ 'pre`fix-' + `'pre\`fix"-${value}-"suf\`fix'` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'pre`fix-' + `'pre\`fix"-${value}-"suf\`fix'``
+
+{{ "pre'fix-" + '-suf"fix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"pre'fix-" + '-suf"fix'`
+
+{{ "pre`fix-" + `'pre\`fix"-${value}-"suf\`fix'` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"pre`fix-" + `'pre\`fix"-${value}-"suf\`fix'``
+
+<my-component [class]="'prefix-' + myClass | pipe"></my-component>
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + myClass`
+
+@if (value() + "-suffix" | pipe) {}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value() + "-suffix"`
+
+@defer (when value() + '-suffix' | pipe) {}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value() + '-suffix'`
+
+@let letValue = value() + '-suffix';
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value() + '-suffix'`
+
+{{ 'prefix-' + 42 }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + 42`
+
+{{ 'prefix-' + null }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + null`
+
+{{ 'prefix-' + undefined }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + undefined`
+
+{{ 'prefix-' + true }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + true`
+
+{{ 'prefix-' + value }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + value`
+
+{{ 'prefix-' + value() }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + value()`
+
+{{ 'prefix-' + [42] }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + [42]`
+
+{{ 'prefix-' + (condition ? 'true' : 'false') }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + (condition ? 'true' : 'false')`
+
+{{ 'prefix-' + ('value' | pipe) }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + ('value' | pipe)`
+
+{{ "prefix-" + 42 }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"prefix-" + 42`
+
+{{ "prefix-" + null }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"prefix-" + null`
+
+{{ "prefix-" + undefined }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"prefix-" + undefined`
+
+{{ "prefix-" + true }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"prefix-" + true`
+
+{{ "prefix-" + value }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"prefix-" + value`
+
+{{ "prefix-" + value() }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"prefix-" + value()`
+
+{{ "prefix-" + [42] }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `"prefix-" + [42]`
+
+{{ `prefix-${value}-suffix` + 42 }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + 42`
+
+{{ `prefix-${value}-suffix` + null }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + null`
+
+{{ `prefix-${value}-suffix` + undefined }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + undefined`
+
+{{ `prefix-${value}-suffix` + false }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + false`
+
+{{ `prefix-${value}-suffix` + value2 }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + value2`
+
+{{ `prefix-${value}-suffix` + value2() }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + value2()`
+
+{{ `prefix-${value}-suffix` + [42] }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + [42]`
+
+{{ `prefix-${value}-suffix` + (condition ? 'true' : 'false') }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + (condition ? 'true' : 'false')`
+
+{{ `prefix-${value}-suffix` + ('value' | pipe) }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``prefix-${value}-suffix` + ('value' | pipe)`
+
+{{ 42 + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `42 + '-suffix'`
+
+{{ null + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `null + '-suffix'`
+
+{{ undefined + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `undefined + '-suffix'`
+
+{{ true + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `true + '-suffix'`
+
+{{ value + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value + '-suffix'`
+
+{{ value() + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value() + '-suffix'`
+
+{{ [42] + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `[42] + '-suffix'`
+
+{{ `'pre\`fix"-${value}-"suf\`fix'` + '-suf`fix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``'pre\`fix"-${value}-"suf\`fix'` + '-suf`fix'`
+
+{{ (condition ? 'true' : 'false') + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `(condition ? 'true' : 'false') + '-suffix'`
+
+{{ (value + 1) + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `(value + 1) + '-suffix'`
+
+{{ ('value' | pipe) + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `('value' | pipe) + '-suffix'`
+
+{{ 42 + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `42 + "-suffix"`
+
+{{ null + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `null + "-suffix"`
+
+{{ undefined + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `undefined + "-suffix"`
+
+{{ true + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `true + "-suffix"`
+
+{{ value + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value + "-suffix"`
+
+{{ value() + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value() + "-suffix"`
+
+{{ [42] + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `[42] + "-suffix"`
+
+{{ `'pre\`fix"-${value}-"suf\`fix'` + "-suf`fix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``'pre\`fix"-${value}-"suf\`fix'` + "-suf`fix"`
+
+{{ (condition ? 'true' : 'false') + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `(condition ? 'true' : 'false') + "-suffix"`
+
+{{ ('value' | pipe) + "-suffix" }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `('value' | pipe) + "-suffix"`
+
+{{ 42 + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `42 + `prefix-${value}-suffix``
+
+{{ null + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `null + `prefix-${value}-suffix``
+
+{{ undefined + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `undefined + `prefix-${value}-suffix``
+
+{{ false + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `false + `prefix-${value}-suffix``
+
+{{ value2 + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value2 + `prefix-${value}-suffix``
+
+{{ value2() + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `value2() + `prefix-${value}-suffix``
+
+{{ [42] + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `[42] + `prefix-${value}-suffix``
+
+{{ (condition ? 'true' : 'false') + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `(condition ? 'true' : 'false') + `prefix-${value}-suffix``
+
+{{ ('value' | pipe) + `prefix-${value}-suffix` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `('value' | pipe) + `prefix-${value}-suffix``
+
+<ng-container
+    *ngTemplateOutlet="selector;
+        context: {
+            name: 'test-' + item.id,
+            value: 42
+        }
+    "
+/>
+<div></div>
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'test-' + item.id`
+
+<div [ngStyle]="{
+    width: 10 + 'px'
+}"></div>
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `10 + 'px'`
+
+<div [ngStyle]="
+     { width: 10 + 'px' }
+"></div>
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `10 + 'px'`
+
+<ng-container
+    *ngTemplateOutlet="
+      selector;
+        context: {
+            name: 'test-' + item.id,
+            value: 42
+        }
+    "
+/>
+<div></div>
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'test-' + item.id`
+
+<div [class]="
+     'a' + 'b'
+"></div>
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'a' + 'b'`
+
+{{ 'a' + 'b' + 'c' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'a' + 'b' + 'c'`
+
+{{ x.type + '' + y }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `x.type + '' + y`
+
+{{ x.type + '' + $any(x).label + '' + $any(x).to }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `x.type + '' + $any(x).label + '' + $any(x).to`
+
+{{ 'a' + 'b' + 'c' + 'd' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'a' + 'b' + 'c' + 'd'`
+
+{{ 'prefix-' + value + '-middle-' + value2 + '-suffix' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'prefix-' + value + '-middle-' + value2 + '-suffix'`
+
+{{ getValue() + '-' + getOther() + '-end' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `getValue() + '-' + getOther() + '-end'`
+
+{{ '\\' + name }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'\\' + name`
+
+{{ 'C:\\new\\' + name }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'C:\\new\\' + name`
+
+{{ 'a\\' + 'b' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'a\\' + 'b'`
+
+{{ 'cost: $' + '{' + n + '}' }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'cost: $' + '{' + n + '}'`
+
+{{ `a$${'{b}' + x}` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'{b}' + x`
+
+{{ `${x + '$'}{b}` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `x + '$'`
+
+{{ `$${'{' + 'b}'}` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'{' + 'b}'`
+
+{{ `a$${'{' + x}` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'{' + x`
+
+{{ `a$\{b}` + x }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at ``a$\{b}` + x`
+
+{{ `a$${'' + ''}{b}` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'' + ''`
+
+{{ `${'\r' + x}` }}
+prefer-template-literal "Prefer using template literal instead of concatenating strings or expressions"
+  at `'\r' + x`

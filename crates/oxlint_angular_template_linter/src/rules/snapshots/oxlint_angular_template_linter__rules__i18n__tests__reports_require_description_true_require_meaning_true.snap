@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/i18n_tests.rs
+expression: "invalid(&only(\"i18n\",\nr#\", {\"requireDescription\": true, \"requireMeaning\": true}\"#),\nINVALID_REQUIRE_DESCRIPTION_TRUE_REQUIRE_MEANING_TRUE)"
+---
+<h1 i18n="An introduction header for this sample@@custom-id">Hello</h1>
+i18n "Missing i18n meaning on element. See more at https://angular.dev/guide/i18n-common-prepare#i18n-metadata-for-translation"
+  at `<h1 i18n="An introduction header for this sample@@custom-id">`

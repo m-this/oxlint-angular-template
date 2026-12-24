@@ -1,0 +1,39 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/i18n_tests.rs
+expression: "invalid(&only(\"i18n\", r#\", {\"ignoreAttributes\": [\"span[label]\"]}\"#),\nINVALID_IGNORE_ATTRIBUTES)"
+---
+<div>
+  <span i18n label="label is ignored in 'ignoreAttributes'">
+    Missing custom ID
+  </span>
+</div>
+i18n "Missing custom ID on element. See more at https://angular.dev/guide/i18n-optional-manage-marked-text"
+  at `<span i18n label="label is ignored in 'ignoreAttributes'">`
+
+<div
+  tooltip="This requires translation"
+  i18n-placeholder
+  placeholder="More translation, please"
+  class="red"
+>
+  <div
+    *ngIf="true"
+    width="100px"
+    label="Templates need translation too."
+  >
+    <span i18n label="label is ignored in 'ignoreAttributes'">
+      Missing custom ID
+    </span>
+  </div>
+  <ng-template i18n="@@template">
+    <div>test{{binding}}</div>
+  </ng-template>
+</div>
+i18n "Attribute \"tooltip\" has no corresponding i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#mark-element-attributes-for-translations"
+  at `tooltip`
+i18n "Missing custom ID on attribute \"i18n-placeholder\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text"
+  at `placeholder`
+i18n "Attribute \"label\" has no corresponding i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#mark-element-attributes-for-translations"
+  at `label`
+i18n "Missing custom ID on element. See more at https://angular.dev/guide/i18n-optional-manage-marked-text"
+  at `<span i18n label="label is ignored in 'ignoreAttributes'">`

@@ -49,7 +49,8 @@ impl Linter {
     /// Lints a template file, with the rules the configuration has for its path.
     #[must_use]
     pub fn lint_template_at(&self, path: &Path, source: &str) -> Vec<Diagnostic> {
-        lint(&self.config.rules_for(path), source, &[])
+        let file_name = path.file_name().unwrap_or_default().to_string_lossy();
+        lint(&self.config.rules_for(path), Some(&file_name), source, &[])
     }
 
     /// Lints the templates written in the components of a TypeScript file.
@@ -77,7 +78,12 @@ impl Linter {
 
 /// Lints a template that has placeholders in its `holes`. What could be right or wrong
 /// depending on their values is not reported.
-fn lint(rules: &[&ConfiguredRule], source: &str, holes: &[Span]) -> Vec<Diagnostic> {
+fn lint(
+    rules: &[&ConfiguredRule],
+    file_name: Option<&str>,
+    source: &str,
+    holes: &[Span],
+) -> Vec<Diagnostic> {
     let has_hole = |span: Span| {
         let first = holes.partition_point(|hole| hole.end <= span.start);
         holes.get(first).is_some_and(|hole| hole.start < span.end)
@@ -93,6 +99,7 @@ fn lint(rules: &[&ConfiguredRule], source: &str, holes: &[Span]) -> Vec<Diagnost
     for configured in rules.iter().filter(|it| holes.is_empty() || it.rule.is_local()) {
         let mut context = Context {
             template: &template,
+            file_name,
             rule: configured.name,
             severity: configured.severity,
             diagnostics: &mut diagnostics,
@@ -142,7 +149,7 @@ fn lint_inline_template(rules: &[&ConfiguredRule], template: &InlineTemplate) ->
         }];
     };
     let hole = template.holes().first();
-    let mut diagnostics = lint(rules, source, template.holes());
+    let mut diagnostics = lint(rules, None, source, template.holes());
     for diagnostic in &mut diagnostics {
         diagnostic.span = template.source_span(diagnostic.span);
         // Next to an unknown value, nothing tells whether the template can still be read after it

@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/i18n_tests.rs
+expression: "invalid(&only(\"i18n\", r#\", {\"checkId\": false}\"#), INVALID_CHECK_ID_FALSE)"
+---
+<div>
+  <ng-container>Some text&nbsp;t&#64; tr1nslate</ng-container>
+</div>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Some text&nbsp;t&#64; tr1nslate`
+
+<div>
+  <ng-template>Some text&nbsp;t&#64; tr1nslate</ng-template>
+</div>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `Some text&nbsp;t&#64; tr1nslate`

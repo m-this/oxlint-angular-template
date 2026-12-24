@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/attributes_order_tests.rs
+expression: "invalid(&only(\"attributes-order\",\nr#\", {\"alphabetical\": false, \"order\": [\"TEMPLATE_REFERENCE\", \"ATTRIBUTE_BINDING\", \"STRUCTURAL_DIRECTIVE\", \"INPUT_BINDING\", \"OUTPUT_BINDING\", \"TWO_WAY_BINDING\"]}\"#),\nINVALID_ALPHABETICAL_FALSE_ORDER)"
+---
+<input *ngIf="flag" class="className">
+attributes-order "The element's attributes/bindings did not match the expected order: expected `class`, `*ngIf` instead of `*ngIf`, `class`"
+  at `*ngIf="flag" class="className"`

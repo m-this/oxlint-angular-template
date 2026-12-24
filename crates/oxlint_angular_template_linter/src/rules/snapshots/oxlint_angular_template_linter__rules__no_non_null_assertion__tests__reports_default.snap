@@ -1,0 +1,183 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_non_null_assertion_tests.rs
+expression: "invalid(&only(\"no-non-null-assertion\", \"\"), INVALID_DEFAULT)"
+---
+{{ foo! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `foo!`
+
+{{ foo!.bar }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `foo!`
+
+{{ user.name! | uppercase }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `user.name!`
+
+{{ user | uppercase : firstArg : secondArg! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `secondArg!`
+
+{{ user.name | uppercase : (prefix! | lowercase) }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `prefix!`
+
+<div [title]="user!.name"></div>
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `user!`
+
+@let user = a.b!.c;
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `a.b!`
+
+@let user = getUser()!;
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `getUser()!`
+
+{{ x.y({ param: a.b!.c }) }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `a.b!`
+
+{{ getValue()! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `getValue()!`
+
+{{ foo.bar!.baz }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `foo.bar!`
+
+{{ foo?.bar!.baz }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `foo?.bar!`
+
+<button (click)="handler(item!)">Click</button>
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `item!`
+
+<div *ngIf="foo!">Content</div>
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `foo!`
+
+@if (user!) { <div>Content</div> }
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `user!`
+
+@if (user!.isActive) { <div>Active</div> }
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `user!`
+
+@for (item of items!; track item.id) { <div>{{ item.name }}</div> }
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `items!`
+
+@for (item of items; track item!.id) { <div>{{ item.name }}</div> }
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `item!`
+
+@switch (status!) { @case ('active') { <div>Active</div> } }
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `status!`
+
+@switch (status) { @case (activeStatus!) { <div>Active</div> } }
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `activeStatus!`
+
+{{ user.getProfile()!.getName() }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `user.getProfile()!`
+
+@if ((data!.items?.length ?? 0) > 0) { <div>Has items</div> }
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `data!`
+
+{{ user! ? user.name : 'Guest' }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `user!`
+
+{{ items![0] }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `items!`
+
+{{ items![0]?.[0] }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `items!`
+
+{{ items[0]! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `items[0]!`
+
+{{ value! + 10 }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `value!`
+
+{{ 10 + value! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `value!`
+
+{{ value! === 'test' }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `value!`
+
+{{ !value! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `value!`
+
+{{ condition! ? 'yes' : 'no' }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `condition!`
+
+{{ condition ? value! : 'no' }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `value!`
+
+{{ a + b?.c! - d == 42 }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `b?.c!`
+
+{{ a + b?.c! - d === 42 }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `b?.c!`
+
+{{ a + b?.c! - d < 42 }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `b?.c!`
+
+{{ a + b?.c! - d <= 42 }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `b?.c!`
+
+{{ a + b?.c! - d > 42 }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `b?.c!`
+
+{{ a + b?.c! - d >= 42 }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `b?.c!`
+
+{{ condition ?? value! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `value!`
+
+{{ condition ? 'yes' : value! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `value!`
+
+{{ service!.getData() }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `service!`
+
+{{ x[y]![z] }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `x[y]!`
+
+{{ x[y][z]! }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `x[y][z]!`
+
+{{ x.y.z!() }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `x.y.z!`
+
+{{ x.y?.z!() }}
+no-non-null-assertion "Avoid using the non-null assertion operator (!) in templates. This bypasses type safety and can lead to runtime errors."
+  at `x.y?.z!`

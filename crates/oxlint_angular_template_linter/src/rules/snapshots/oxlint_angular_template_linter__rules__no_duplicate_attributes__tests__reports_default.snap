@@ -1,0 +1,120 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_duplicate_attributes_tests.rs
+expression: "invalid(&only(\"no-duplicate-attributes\", \"\"), INVALID_DEFAULT)"
+---
+<input [name]="foo" [name]="bar">
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="foo"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="bar"`
+
+<input [name]="foo" name="bar">
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="foo"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `name="bar"`
+
+<input name="foo" name="bar">
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `name="foo"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `name="bar"`
+
+<input (change)="foo($event)" (change)="bar($event)">
+no-duplicate-attributes "Duplicate attribute `change`"
+  at `(change)="foo($event)"`
+no-duplicate-attributes "Duplicate attribute `change`"
+  at `(change)="bar($event)"`
+
+<input [(ngModel)]="model" [(ngModel)]="otherModel">
+no-duplicate-attributes "Duplicate attribute `ngModel`"
+  at `[(ngModel)]="model"`
+no-duplicate-attributes "Duplicate attribute `ngModel`"
+  at `[(ngModel)]="otherModel"`
+
+<input [name]="foo" [other]="bam" [name]="bar">
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="foo"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="bar"`
+
+<input [name]="foo" [name]="bar" [name]="bam">
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="foo"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="bar"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="bam"`
+
+<input [(ngModel)]="model" [name]="foo" [(ngModel)]="otherModel" name="bar">
+no-duplicate-attributes "Duplicate attribute `ngModel`"
+  at `[(ngModel)]="model"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `[name]="foo"`
+no-duplicate-attributes "Duplicate attribute `ngModel`"
+  at `[(ngModel)]="otherModel"`
+no-duplicate-attributes "Duplicate attribute `name`"
+  at `name="bar"`
+
+<input (@fade.start)="animationStarted($event)" (@fade.start)="animationStarted($event)">
+no-duplicate-attributes "Duplicate attribute `@fade.start`"
+  at `(@fade.start)="animationStarted($event)"`
+no-duplicate-attributes "Duplicate attribute `@fade.start`"
+  at `(@fade.start)="animationStarted($event)"`
+
+<input (window:resize)="windowResized($event)" (resize)="resize()" (window:resize)="windowResized2($event)">
+no-duplicate-attributes "Duplicate attribute `window:resize`"
+  at `(window:resize)="windowResized($event)"`
+no-duplicate-attributes "Duplicate attribute `window:resize`"
+  at `(window:resize)="windowResized2($event)"`
+
+<div title="one" title="two"></div>
+no-duplicate-attributes "Duplicate attribute `title`"
+  at `title="one"`
+no-duplicate-attributes "Duplicate attribute `title`"
+  at `title="two"`
+
+<div
+  title="one"
+  title="two"
+></div>
+no-duplicate-attributes "Duplicate attribute `title`"
+  at `title="one"`
+no-duplicate-attributes "Duplicate attribute `title`"
+  at `title="two"`
+
+<input
+  type="text" [value]="a" [value]="b"
+/>
+no-duplicate-attributes "Duplicate attribute `value`"
+  at `[value]="a"`
+no-duplicate-attributes "Duplicate attribute `value`"
+  at `[value]="b"`
+
+<button
+  type="button" (click)="a()" (click)="b()"
+></button>
+no-duplicate-attributes "Duplicate attribute `click`"
+  at `(click)="a()"`
+no-duplicate-attributes "Duplicate attribute `click`"
+  at `(click)="b()"`
+
+<input
+  type="text" [(ngModel)]="a" [(ngModel)]="b"
+/>
+no-duplicate-attributes "Duplicate attribute `ngModel`"
+  at `[(ngModel)]="a"`
+no-duplicate-attributes "Duplicate attribute `ngModel`"
+  at `[(ngModel)]="b"`
+
+<div title="one"title="two"></div>
+no-duplicate-attributes "Duplicate attribute `title`"
+  at `title="one"`
+no-duplicate-attributes "Duplicate attribute `title`"
+  at `title="two"`
+
+<div id=keep  title="one" title="two"></div>
+no-duplicate-attributes "Duplicate attribute `title`"
+  at `title="one"`
+no-duplicate-attributes "Duplicate attribute `title`"
+  at `title="two"`
