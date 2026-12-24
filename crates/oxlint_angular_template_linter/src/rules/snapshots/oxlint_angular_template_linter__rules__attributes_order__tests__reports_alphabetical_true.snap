@@ -1,0 +1,65 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/attributes_order_tests.rs
+expression: "invalid(&only(\"attributes-order\", r#\", {\"alphabetical\": true}\"#),\nINVALID_ALPHABETICAL_TRUE)"
+---
+<li><input type="text" id="input"></li>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `id`, `type` instead of `type`, `id`"
+  at `type="text" id="input"`
+
+<div [disabled]="disabled" [class.disabled]="disabled"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `[class.disabled]`, `[disabled]` instead of `[disabled]`, `[class.disabled]`"
+  at `[disabled]="disabled" [class.disabled]="disabled"`
+
+<ng-template let-value #Template></ng-template>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `#Template`, `let-value` instead of `let-value`, `#Template`"
+  at `let-value #Template`
+
+<ng-template let-value="something" let-anotherValue="else" #Template></ng-template>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `#Template`, `let-anotherValue`, `let-value` instead of `let-value`, `let-anotherValue`, `#Template`"
+  at `let-value="something" let-anotherValue="else" #Template`
+
+<svg>
+  <ng-template let-value #Template></ng-template>
+</svg>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `#Template`, `let-value` instead of `let-value`, `#Template`"
+  at `let-value #Template`
+
+<td mat-cell *matCellDef="let element"></td>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*matCellDef`, `mat-cell` instead of `mat-cell`, `*matCellDef`"
+  at `mat-cell *matCellDef="let element"`
+
+<td mat-cell *matCellDef="
+  let element
+"></td>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*matCellDef`, `mat-cell` instead of `mat-cell`, `*matCellDef`"
+  at `mat-cell *matCellDef="
+  let element
+"`
+
+<div class="abc" *ngIf="sth.property as property "></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*ngIf`, `class` instead of `class`, `*ngIf`"
+  at `class="abc" *ngIf="sth.property as property "`
+
+<div title="abc" *structuralDirective abbr="abc"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*structuralDirective`, `abbr`, `title` instead of `title`, `*structuralDirective`, `abbr`"
+  at `title="abc" *structuralDirective abbr="abc"`
+
+<div i18n-alpha="a1" beta="b" alpha="a" i18n-beta="b1"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `alpha`, `i18n-alpha`, `beta` instead of `i18n-alpha`, `beta`, `alpha`"
+  at `i18n-alpha="a1" beta="b" alpha="a"`
+
+<div i18n="i" beta="b" alpha="a" pi="p">x</div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `alpha`, `beta`, `i18n` instead of `i18n`, `beta`, `alpha`"
+  at `i18n="i" beta="b" alpha="a"`
+
+<div #alpha *ngIf="true" (epsilon)="e" beta="b" [gamma]="'g'" i18n-beta="b18" [(delta)]="d" pi="p"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*ngIf`, `#alpha`, `beta`, `i18n-beta`, `pi`, `[gamma]`, `[(delta)]`, `(epsilon)` instead of `#alpha`, `*ngIf`, `(epsilon)`, `beta`, `[gamma]`, `i18n-beta`, `[(delta)]`, `pi`"
+  at `#alpha *ngIf="true" (epsilon)="e" beta="b" [gamma]="'g'" i18n-beta="b18" [(delta)]="d" pi="p"`
+
+<div [beta]="'b'" alpha="a" [gamma]="g" i18n-alpha="a18" i18n-beta="b18"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `alpha`, `i18n-alpha`, `[beta]`, `i18n-beta`, `[gamma]` instead of `[beta]`, `alpha`, `[gamma]`, `i18n-alpha`, `i18n-beta`"
+  at `[beta]="'b'" alpha="a" [gamma]="g" i18n-alpha="a18" i18n-beta="b18"`
+
+<ng-template i18n="@@a:b" let-foo #template>The value is {{ foo }}.</ng-template>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `#template`, `i18n`, `let-foo` instead of `i18n`, `let-foo`, `#template`"
+  at `i18n="@@a:b" let-foo #template`

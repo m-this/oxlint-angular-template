@@ -1,0 +1,76 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/attributes_order_tests.rs
+expression: "invalid(&only(\"attributes-order\", \"\"), INVALID_DEFAULT)"
+---
+<div on-click="go()" id="a" title="i18n-"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `id`, `title`, `(click)` instead of `(click)`, `id`, `title`"
+  at `on-click="go()" id="a" title="i18n-"`
+
+<input #inputRef *ngIf="flag" class="className">
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*ngIf`, `#inputRef` instead of `#inputRef`, `*ngIf`"
+  at `#inputRef *ngIf="flag"`
+
+<input *ngIf="flag" class="className" #inputRef [binding]="true" [(ngModel)]="model" (output)="handleOutput($event)">
+attributes-order "The element's attributes/bindings did not match the expected order: expected `#inputRef`, `class` instead of `class`, `#inputRef`"
+  at `class="className" #inputRef`
+
+<input *ngFor="inputs" [binding]="true" class="className" (output)="handleOutput($event)">
+attributes-order "The element's attributes/bindings did not match the expected order: expected `class`, `[binding]` instead of `[binding]`, `class`"
+  at `[binding]="true" class="className"`
+
+<input *ngIf="flag" #inputRef class="className" [(ngModel)]="model" [binding]="true" (output)="handleOutput($event)">
+attributes-order "The element's attributes/bindings did not match the expected order: expected `[binding]`, `[(ngModel)]` instead of `[(ngModel)]`, `[binding]`"
+  at `[(ngModel)]="model" [binding]="true"`
+
+<input *ngIf="flag" #inputRef class="className" (output)="handleOutput($event)" [binding]="true">
+attributes-order "The element's attributes/bindings did not match the expected order: expected `[binding]`, `(output)` instead of `(output)`, `[binding]`"
+  at `(output)="handleOutput($event)" [binding]="true"`
+
+<input
+  [(ngModel)]="model"
+  *ngIf="flag"
+  #inputRef
+  id="input"
+  class="className"
+  (output)="handleOutput($event)"
+  [binding]="true">
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*ngIf`, `#inputRef`, `id`, `class`, `[binding]`, `[(ngModel)]`, `(output)` instead of `[(ngModel)]`, `*ngIf`, `#inputRef`, `id`, `class`, `(output)`, `[binding]`"
+  at `[(ngModel)]="model"
+  *ngIf="flag"
+  #inputRef
+  id="input"
+  class="className"
+  (output)="handleOutput($event)"
+  [binding]="true"`
+
+<ng-container (click)="bar = []" id="issue" *ngFor="let foo of bar"></ng-container>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*ngFor`, `id`, `(click)` instead of `(click)`, `id`, `*ngFor`"
+  at `(click)="bar = []" id="issue" *ngFor="let foo of bar"`
+
+<ng-container (click)="bar = []" id="issue" *ngFor="let foo of bar; index as i; first as isFirst"></ng-container>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*ngFor`, `id`, `(click)` instead of `(click)`, `id`, `*ngFor`"
+  at `(click)="bar = []" id="issue" *ngFor="let foo of bar; index as i; first as isFirst"`
+
+<div id="id" *ngIf="bar as foo"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*ngIf`, `id` instead of `id`, `*ngIf`"
+  at `id="id" *ngIf="bar as foo"`
+
+<div id="id" *ngIf="condition then foo else bar"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*ngIf`, `id` instead of `id`, `*ngIf`"
+  at `id="id" *ngIf="condition then foo else bar"`
+
+<div class="abc" *structuralDirective></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `*structuralDirective`, `class` instead of `class`, `*structuralDirective`"
+  at `class="abc" *structuralDirective`
+
+<div [delta]="d" beta="b" alpha="{{ a }}"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `beta`, `alpha`, `[delta]` instead of `[delta]`, `beta`, `alpha`"
+  at `[delta]="d" beta="b" alpha="{{ a }}"`
+
+<button type="button" [disabled]="busy" title="Hi {{ name }}" i18n-title></button>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `title`, `i18n-title`, `[disabled]` instead of `[disabled]`, `title`, `i18n-title`"
+  at `[disabled]="busy" title="Hi {{ name }}" i18n-title`
+
+<button [title]="label" i18n-title type="button"></button>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `type`, `[title]`, `i18n-title` instead of `[title]`, `i18n-title`, `type`"
+  at `[title]="label" i18n-title type="button"`

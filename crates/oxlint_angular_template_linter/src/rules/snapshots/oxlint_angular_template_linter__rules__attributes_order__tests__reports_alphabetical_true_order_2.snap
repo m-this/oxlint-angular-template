@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/attributes_order_tests.rs
+expression: "invalid(&only(\"attributes-order\",\nr#\", {\"alphabetical\": true, \"order\": [\"ATTRIBUTE_BINDING\", \"OUTPUT_BINDING\", \"INPUT_BINDING\", \"STRUCTURAL_DIRECTIVE\", \"TEMPLATE_REFERENCE\", \"TWO_WAY_BINDING\"]}\"#),\nINVALID_ALPHABETICAL_TRUE_ORDER_2)"
+---
+<div alpha="a" (gamma)="g()" beta="{{ b }}" [delta]="d"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `beta`, `(gamma)` instead of `(gamma)`, `beta`"
+  at `(gamma)="g()" beta="{{ b }}"`

@@ -1,7 +1,9 @@
+use regex::Regex;
 use serde_json::{Map, Value};
 
 use crate::Rule;
 
+mod attributes_order;
 mod banana_in_box;
 mod bindings;
 mod button_has_type;
@@ -36,6 +38,7 @@ mod prefer_template_literal;
 mod require_switch_default;
 #[cfg(test)]
 mod tests;
+mod translations;
 mod use_track_by_function;
 mod views;
 
@@ -48,7 +51,12 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 31] = [
+pub(crate) const ALL: [RuleDefinition; 32] = [
+    RuleDefinition {
+        name: "attributes-order",
+        is_recommended: false,
+        build: |options| Ok(Box::new(attributes_order::AttributesOrder::new(options)?)),
+    },
     RuleDefinition {
         name: "banana-in-box",
         is_recommended: true,
@@ -252,6 +260,13 @@ fn text(options: &Options, option: &str) -> Result<Option<String>, String> {
         Some(Value::String(text)) => Ok(Some(text.clone())),
         Some(_) => Err(format!("\"{option}\" must be a string")),
     }
+}
+
+/// A regular expression, in the syntax of the `regex` crate: it has no lookaround.
+fn pattern(options: &Options, option: &str) -> Result<Option<Regex>, String> {
+    let Some(pattern) = text(options, option)? else { return Ok(None) };
+    let regex = Regex::new(&pattern).map_err(|error| format!("\"{option}\": {error}"))?;
+    Ok(Some(regex))
 }
 
 /// A limit of at least 1.

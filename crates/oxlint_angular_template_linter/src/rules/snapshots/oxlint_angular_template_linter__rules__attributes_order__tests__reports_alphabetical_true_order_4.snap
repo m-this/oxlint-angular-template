@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/attributes_order_tests.rs
+expression: "invalid(&only(\"attributes-order\",\nr#\", {\"alphabetical\": true, \"order\": [\"ATTRIBUTE_BINDING\", \"TEMPLATE_REFERENCE\", \"INPUT_BINDING\", \"OUTPUT_BINDING\", \"TWO_WAY_BINDING\", \"STRUCTURAL_DIRECTIVE\"]}\"#),\nINVALID_ALPHABETICAL_TRUE_ORDER_4)"
+---
+<div *structuralDirective class="abc"></div>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `class`, `*structuralDirective` instead of `*structuralDirective`, `class`"
+  at `*structuralDirective class="abc"`

@@ -1,0 +1,11 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/attributes_order_tests.rs
+expression: "invalid(&only(\"attributes-order\",\nr#\", {\"alphabetical\": false, \"customGroups\": [{\"groupName\": \"tooltip\", \"attributeNamePattern\": \"^matTooltip\"}, {\"groupName\": \"material\", \"attributeNamePattern\": \"^mat\"}], \"order\": [\"STRUCTURAL_DIRECTIVE\", \"TEMPLATE_REFERENCE\", \"material\", \"tooltip\", \"ATTRIBUTE_BINDING\", \"INPUT_BINDING\", \"TWO_WAY_BINDING\", \"OUTPUT_BINDING\"]}\"#),\nINVALID_ALPHABETICAL_FALSE_CUSTOM_GROUPS_ORDER_2)"
+---
+<button type="button" matTooltip="Save changes" i18n-matTooltip></button>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `matTooltip`, `i18n-matTooltip`, `type` instead of `type`, `matTooltip`, `i18n-matTooltip`"
+  at `type="button" matTooltip="Save changes" i18n-matTooltip`
+
+<button matTooltip="Save changes" matButton type="button"></button>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `matButton`, `matTooltip` instead of `matTooltip`, `matButton`"
+  at `matTooltip="Save changes" matButton`

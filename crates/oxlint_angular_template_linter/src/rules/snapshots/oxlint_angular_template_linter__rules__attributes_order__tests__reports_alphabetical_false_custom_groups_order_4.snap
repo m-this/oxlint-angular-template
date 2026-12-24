@@ -1,0 +1,7 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/attributes_order_tests.rs
+expression: "invalid(&only(\"attributes-order\",\nr#\", {\"alphabetical\": false, \"customGroups\": [{\"groupName\": \"i18nSave\", \"attributeNamePattern\": \"^i18n-save$\"}], \"order\": [\"i18nSave\", \"STRUCTURAL_DIRECTIVE\", \"TEMPLATE_REFERENCE\", \"ATTRIBUTE_BINDING\", \"INPUT_BINDING\", \"TWO_WAY_BINDING\", \"OUTPUT_BINDING\"]}\"#),\nINVALID_ALPHABETICAL_FALSE_CUSTOM_GROUPS_ORDER_4)"
+---
+<button type="button" (i18n-save)="save()"></button>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `(i18n-save)`, `type` instead of `type`, `(i18n-save)`"
+  at `type="button" (i18n-save)="save()"`

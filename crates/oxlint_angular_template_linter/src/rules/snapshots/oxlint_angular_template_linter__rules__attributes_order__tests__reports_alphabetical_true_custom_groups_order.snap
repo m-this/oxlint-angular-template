@@ -1,0 +1,11 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/attributes_order_tests.rs
+expression: "invalid(&only(\"attributes-order\",\nr#\", {\"alphabetical\": true, \"customGroups\": [{\"groupName\": \"neoAttr\", \"attributeNamePattern\": \"^neo\"}], \"order\": [\"STRUCTURAL_DIRECTIVE\", \"TEMPLATE_REFERENCE\", \"neoAttr\", \"ATTRIBUTE_BINDING\", \"INPUT_BINDING\", \"TWO_WAY_BINDING\", \"OUTPUT_BINDING\"]}\"#),\nINVALID_ALPHABETICAL_TRUE_CUSTOM_GROUPS_ORDER)"
+---
+<button *ngIf="flag" class="c" neoAlignment="a" neoButton type="button" [color]="x" [neoSize]="s" (click)="h()"></button>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `neoAlignment`, `neoButton`, `[neoSize]`, `class`, `type`, `[color]` instead of `class`, `neoAlignment`, `neoButton`, `type`, `[color]`, `[neoSize]`"
+  at `class="c" neoAlignment="a" neoButton type="button" [color]="x" [neoSize]="s"`
+
+<button neoValue="Save" i18n-neoValue #neoValue></button>
+attributes-order "The element's attributes/bindings did not match the expected order: expected `#neoValue`, `neoValue`, `i18n-neoValue` instead of `neoValue`, `i18n-neoValue`, `#neoValue`"
+  at `neoValue="Save" i18n-neoValue #neoValue`
