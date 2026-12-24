@@ -101,7 +101,7 @@ The accessibility rules are those of angular-eslint's `templateAccessibility` co
 }
 ```
 
-It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, `:not()`, `:has()`, and attributes: `[name]`, `[name='a']`, `[name!='a']`, `[name=/a/i]`. Anything else that ESLint takes, such as `a + b`, `:nth-child()` or `[name.length>1]`, is a configuration error. So is a kind of node that no template has, which ESLint ignores. These are the attributes that can be tested:
+It reads `*`, the kinds of node, `a > b`, `a b`, `a, b`, `:matches()`, `:is()`, `:not()`, `:has()`, and attributes: `[name]`, `[name='a']`, `[name!='a']`, `[name=/a/i]`. Anything else that ESLint takes, such as `a + b`, `:nth-child()` or `[name.length>1]`, is a configuration error. So is a kind of node that no template has, which ESLint ignores. `:has(> a > b)` means what it does in CSS, where ESLint only finds an `a` with a `b` right inside it. These are the attributes that can be tested:
 
 | Node | Attributes |
 | --- | --- |

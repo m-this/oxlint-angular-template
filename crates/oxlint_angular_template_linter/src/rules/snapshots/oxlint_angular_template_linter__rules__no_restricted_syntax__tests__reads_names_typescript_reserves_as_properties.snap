@@ -1,0 +1,21 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_restricted_syntax_tests.rs
+expression: "invalid(&config,\n&[r#\"<p (a)=\"export()\"></p>\"#, \"{{ class }}\", \"{{ { new } }}\",\n\"{{ this.delete }}\"],)"
+---
+<p (a)="export()"></p>
+no-restricted-syntax "Using 'PropertyRead' is not allowed."
+  at `export`
+no-restricted-syntax "Using 'Call > PropertyRead > ImplicitReceiver' is not allowed."
+  at ``
+
+{{ class }}
+no-restricted-syntax "Using 'PropertyRead' is not allowed."
+  at `class`
+
+{{ { new } }}
+no-restricted-syntax "Using 'PropertyRead' is not allowed."
+  at `new`
+
+{{ this.delete }}
+no-restricted-syntax "Using 'PropertyRead' is not allowed."
+  at `this.delete`

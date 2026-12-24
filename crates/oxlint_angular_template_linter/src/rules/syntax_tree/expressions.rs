@@ -99,9 +99,9 @@ impl<'t, 'a> Builder<'_, 't, 'a> {
                 self.push(parent, "LiteralPrimitive", span);
             }
             Expression::Identifier(_) => self.variable(span, parent),
-            // It also stands for names TypeScript reserves, such as `delete`
-            Expression::ThisExpression(_) if self.context.text(span) != "this" => {
-                self.variable(span, parent);
+            // Not in the source: it makes `this.delete` of a name TypeScript reserves
+            Expression::ThisExpression(_) if span.is_empty() => {
+                self.push(parent, "ImplicitReceiver", span);
             }
             Expression::ThisExpression(_) => {
                 self.push(parent, "ThisReceiver", span);

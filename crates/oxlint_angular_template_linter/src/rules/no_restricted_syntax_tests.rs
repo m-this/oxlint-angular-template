@@ -74,6 +74,15 @@ fn names_nodes_as_angular_eslint() {
 }
 
 #[test]
+fn reads_names_typescript_reserves_as_properties() {
+    let config = only(RULE, r#", "PropertyRead", "Call > PropertyRead > ImplicitReceiver""#);
+    insta::assert_snapshot!(invalid(
+        &config,
+        &[r#"<p (a)="export()"></p>"#, "{{ class }}", "{{ { new } }}", "{{ this.delete }}"],
+    ));
+}
+
+#[test]
 fn refuses_other_options() {
     insta::assert_snapshot!(refused(
         RULE,
