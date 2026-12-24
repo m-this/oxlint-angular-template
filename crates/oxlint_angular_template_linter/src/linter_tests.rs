@@ -75,3 +75,13 @@ fn knows_the_name_of_a_file() {
     assert_eq!(linter.lint_template_file("index.html", source), []);
     assert_eq!(linter.lint_template_file("app.component.html", source).len(), 1);
 }
+
+#[test]
+fn leaves_the_strings_of_inline_templates_alone() {
+    let json = r#"{ "rules": { "prefer-template-literal": "error" } }"#;
+    let linter = Linter::new(Config::from_json(json).unwrap());
+    let template = r#"<p [title]="a + 'px'"></p>"#;
+    assert_eq!(linter.lint_template(template).len(), 1);
+    let component = format!("@Component({{ template: `{template}` }}) class A {{}}");
+    assert_eq!(linter.lint_component(&component), []);
+}
