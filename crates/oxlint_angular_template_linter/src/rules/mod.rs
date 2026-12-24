@@ -21,6 +21,7 @@ mod no_non_null_assertion;
 mod no_outerhtml;
 mod no_positive_tabindex;
 mod prefer_at_else;
+mod prefer_at_empty;
 mod prefer_built_in_pipes;
 mod prefer_class_binding;
 mod prefer_contextual_for_variables;
@@ -43,7 +44,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 27] = [
+pub(crate) const ALL: [RuleDefinition; 28] = [
     RuleDefinition {
         name: "banana-in-box",
         is_recommended: true,
@@ -132,6 +133,11 @@ pub(crate) const ALL: [RuleDefinition; 27] = [
         name: "prefer-at-else",
         is_recommended: false,
         build: |options| no_options(options, prefer_at_else::PreferAtElse),
+    },
+    RuleDefinition {
+        name: "prefer-at-empty",
+        is_recommended: false,
+        build: |options| no_options(options, prefer_at_empty::PreferAtEmpty),
     },
     RuleDefinition {
         name: "prefer-built-in-pipes",

@@ -1,0 +1,293 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_at_empty_tests.rs
+expression: "invalid(&only(\"prefer-at-empty\", \"\"), INVALID_DEFAULT)"
+---
+@for (item of items; track $index) {}
+@if (items.length === 0) {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@for (item of items; track $index) {}
+@if (items.length == 0) {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@for (item of items; track $index) {}
+@if (0 === items.length) {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@for (item of items; track $index) {}
+@if (0 == items.length) {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@for (item of items; track $index) {}
+@if (!items.length) {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length === 0) {
+  No items
+}
+@for (item of items; track $index) {}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length == 0) {
+  No items
+}
+@for (item of items; track $index) {}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (0 === items.length) {
+  No items
+}
+@for (item of items; track $index) {}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (0 == items.length) {
+  No items
+}
+@for (item of items; track $index) {}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (!items.length) {
+  No items
+}
+@for (item of items; track $index) {}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length > 0) {
+  @for (item of items; track $index) {}
+} @else {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length !== 0) {
+  @for (item of items; track $index) {}
+} @else {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length != 0) {
+  @for (item of items; track $index) {}
+} @else {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (0 < items.length) {
+  @for (item of items; track $index) {}
+} @else {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (0 !== items.length) {
+  @for (item of items; track $index) {}
+} @else {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (0 != items.length) {
+  @for (item of items; track $index) {}
+} @else {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length) {
+  @for (item of items; track $index) {}
+} @else {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length === 0) {
+  No items
+} @else {
+  @for (item of items; track $index) {}
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length == 0) {
+  No items
+} @else {
+  @for (item of items; track $index) {}
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (0 === items.length) {
+  No items
+} @else {
+  @for (item of items; track $index) {}
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (0 == items.length) {
+  No items
+} @else {
+  @for (item of items; track $index) {}
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (!items.length) {
+  No items
+} @else {
+  @for (item of items; track $index) {}
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length > 0) {
+  @for (item of items; track $index) {}
+}
+@if (items.length === 0) {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length === 0) {
+  No items
+}
+@if (items.length > 0) {
+  @for (item of items; track $index) {}
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length > 0) {
+  @for (item of items; track $index) {}
+} @else if (condition) {
+ Condition is true
+} @else {
+ Condition is false
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@for (item of items; track $index) {}
+<!-- comment -->
+@if (items.length === 0) {
+  No items
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+<!-- The Angular compiler will ignore the space between the two blocks. -->
+@for (item of items; track $index) {}
+&nbsp;
+@if (items.length === 0) {
+  Not empty
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length === 0) {
+  Not empty
+}
+@for (item of items; track $index) {}
+@empty {
+  Existing
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@for (item of items; track $index) {}
+@empty {
+  Existing
+}
+@if (items.length === 0) {
+  Not empty
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length > 0) {
+  @for (item of items; track $index) {}
+  @empty {
+    Existing
+  }
+} @else {
+  Empty
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length === 0) {
+  Empty
+} @else {
+  @for (item of items; track $index) {}
+  @empty {
+    Existing
+  }
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length === 0) {
+  Empty
+} @else {
+  @for (item of items; track $index) {}
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length > 0) {
+  <!-- before -->
+  @for (item of items; track $index) {}
+  <!-- after -->
+} @else {
+  Empty
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@if (items.length === 0) {
+  Empty
+} @else {
+  <!-- before -->
+  @for (item of items; track $index) {}
+  <!-- after -->
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
+
+@for (evt of eventQueue(); track evt) {
+  {{ evt }}
+}
+@if (eventQueue().length === 0) {
+  Awaiting app bootstrap...
+}
+prefer-at-empty "Prefer using `@for (...) {...} @empty {...}`."
+  at `@if`
