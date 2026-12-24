@@ -24,19 +24,21 @@ pub(super) fn absolute(path: &Path) -> PathBuf {
     normal
 }
 
+pub(super) fn validate(globs: &[String]) -> Result<(), ConfigError> {
+    globs
+        .iter()
+        .try_for_each(|glob| fast_glob::validate(glob).map_err(|error| invalid(glob, &error)))
+}
+
 /// The globs of `files` and `excludeFiles`: one without a `/` matches in every directory.
 pub(super) fn globs(patterns: &[String]) -> Result<Vec<String>, ConfigError> {
-    patterns
-        .iter()
-        .map(|pattern| {
-            fast_glob::validate(pattern).map_err(|error| invalid(pattern, &error))?;
-            Ok(match pattern.strip_prefix("./") {
-                Some(local) => local.to_owned(),
-                None if pattern.contains('/') => pattern.clone(),
-                None => format!("**/{pattern}"),
-            })
-        })
-        .collect()
+    validate(patterns)?;
+    let globs = patterns.iter().map(|pattern| match pattern.strip_prefix("./") {
+        Some(local) => local.to_owned(),
+        None if pattern.contains('/') => pattern.clone(),
+        None => format!("**/{pattern}"),
+    });
+    Ok(globs.collect())
 }
 
 pub(super) fn ignore_matcher(root: &Path, patterns: &[String]) -> Result<Gitignore, ConfigError> {

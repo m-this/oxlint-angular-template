@@ -30,6 +30,10 @@ expression: "errors.join(\"\\n\")"
   "maxWarnings" must be a whole number
 { "options": { "reportUnusedDisableDirectives": true } }
   "reportUnusedDisableDirectives" must be set to "off", "warn" or "error"
+{ "options": { "externalRules": "no-console" } }
+  "externalRules" must be an array of strings
+{ "options": { "externalRules": ["{a"] } }
+  invalid pattern "{a": unclosed brace expansion at byte 0; missing '}' (to match a literal '{', escape it as '\{' or '[{]')
 { "options": { "typeAware": true } }
   unknown key "typeAware"
 { "rules": [] }

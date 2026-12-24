@@ -9,7 +9,7 @@ use oxlint_angular_template_syntax::{
 };
 
 use crate::{
-    Diagnostic, Severity,
+    Diagnostic, LinterOptions, Severity,
     config::{ConfiguredRule, rule_name},
     linter::{SYNTAX, UNCHECKED, UNUSED_DIRECTIVE},
     rules,
@@ -21,9 +21,11 @@ enum Action {
     Enable,
     DisableLine,
     DisableNextLine,
+    /// `/* eslint eqeqeq: off */`, for the whole file.
+    TurnOff,
 }
 
-/// Stands for the rules of other linters for TypeScript code, which cover no diagnostic here.
+/// Stands for the rules that do not run on TypeScript code here, which cover no diagnostic.
 const ELSEWHERE: &str = "";
 
 /// What a comment says about one rule, or about all of them.
@@ -60,7 +62,12 @@ impl<'a> RuleName<'a> {
     }
 }
 
-impl Directive<'_> {
+impl<'a> Directive<'a> {
+    /// What tells its rule from the others.
+    fn rule_key(&self) -> Option<(&'a str, &'a str)> {
+        self.rule.map(|it| (it.name, if it.name == ELSEWHERE { it.written } else { "" }))
+    }
+
     fn covers(&self, rule: &str) -> bool {
         self.rule.is_none_or(|it| it.name == rule)
     }
@@ -75,22 +82,26 @@ struct DisabledRange {
 }
 
 /// Removes the diagnostics that the comments of `template` disable, and reports the directives
-/// that disable nothing when they have a severity.
+/// that disable nothing when they have a severity and the whole template `is_known`.
 ///
 /// `diagnostics` must be sorted by position, and stay so.
 pub(crate) fn apply(
     template: &Template<'_>,
     diagnostics: &mut Vec<Diagnostic>,
-    unused: Option<Severity>,
+    options: &LinterOptions,
+    is_known: bool,
 ) {
-    let unused = unused.filter(|_| is_all_read(diagnostics));
+    let unused = options.unused_directives.filter(|_| is_known && is_all_read(diagnostics));
     if diagnostics.is_empty() && unused.is_none() {
         return;
     }
     let directives = directives(template);
     let lines = disabled_lines(template.source, &directives);
-    let used = suppress(&directives, &[lines], diagnostics);
+    let mut used = suppress(&directives, &[lines], diagnostics);
     if let Some(severity) = unused {
+        for (directive, is_used) in directives.iter().zip(&mut used) {
+            *is_used |= directive.rule.is_some_and(|rule| options.is_external(rule.written));
+        }
         report_unused(&directives, &used, severity, diagnostics);
     }
 }
@@ -98,15 +109,17 @@ pub(crate) fn apply(
 /// [`apply`] for the TypeScript comments of `file`.
 ///
 /// A rule for templates must have its prefix there: `eqeqeq` alone is the rule for TypeScript code.
-/// A directive for every rule may be for those of other linters, so it is never reported.
+/// A directive that disables nothing here may be for another linter: one for every rule is only
+/// reported when the configuration says there is none, and one for a rule that does not run here
+/// when it says that no other linter runs it.
 pub(crate) fn apply_component(
     source: &str,
     file: &ComponentFile<'_>,
     rules: &[&ConfiguredRule],
     diagnostics: &mut Vec<Diagnostic>,
-    unused: Option<Severity>,
+    options: &LinterOptions,
 ) {
-    let unused = unused.filter(|_| is_all_read(diagnostics));
+    let unused = options.unused_directives.filter(|_| is_all_read(diagnostics));
     if diagnostics.is_empty() && unused.is_none() {
         return;
     }
@@ -123,7 +136,11 @@ pub(crate) fn apply_component(
     let mut used = suppress(&directives, &[lines, templates], diagnostics);
     if let Some(severity) = unused {
         for (directive, is_used) in directives.iter().zip(&mut used) {
-            *is_used |= directive.rule.is_none_or(|rule| rule.name == ELSEWHERE);
+            *is_used |= match (directive.rule, &options.external_rules) {
+                (None, external) => external.as_ref().is_none_or(|rules| !rules.is_empty()),
+                (Some(rule), None) => rule.name == ELSEWHERE,
+                (Some(rule), Some(_)) => options.is_external(rule.written),
+            };
         }
         report_unused(&directives, &used, severity, diagnostics);
     }
@@ -141,10 +158,14 @@ fn suppress(
     disabled: &[Vec<DisabledRange>],
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Vec<bool> {
-    let mut used = vec![false; directives.len()];
+    let is_off = |it: &Directive<'_>| it.action == Action::TurnOff;
+    let mut used = directives.iter().map(is_off).collect::<Vec<_>>();
     if directives.is_empty() {
         return used;
     }
+    diagnostics.retain(|diagnostic| {
+        !directives.iter().any(|directive| is_off(directive) && directive.covers(diagnostic.rule))
+    });
     let mut blocks = directives
         .iter()
         .enumerate()
@@ -182,7 +203,7 @@ fn mark_used_enables(directives: &[Directive<'_>], used: &mut [bool]) {
     let mut enables = BTreeMap::new();
     let mut ending = Vec::new();
     for (index, directive) in directives.iter().enumerate().rev() {
-        let rule = directive.rule.map(|rule| rule.name);
+        let rule = directive.rule_key();
         match (directive.action, rule) {
             (Action::Enable, None) => {
                 enables.clear();
@@ -195,7 +216,7 @@ fn mark_used_enables(directives: &[Directive<'_>], used: &mut [bool]) {
             (Action::Disable, Some(_)) => {
                 ending.extend(enables.get(&rule).or_else(|| enables.get(&None)));
             }
-            (Action::DisableLine | Action::DisableNextLine, _) => {}
+            (Action::DisableLine | Action::DisableNextLine | Action::TurnOff, _) => {}
         }
     }
     for index in ending {
@@ -283,7 +304,7 @@ fn disabled_lines(source: &str, directives: &[Directive<'_>]) -> Vec<DisabledRan
             let start = line_end(directive.comment.end) + 1;
             Some(DisabledRange { start, end: line_end(start), directive: index })
         }
-        Action::Disable | Action::Enable => None,
+        Action::Disable | Action::Enable | Action::TurnOff => None,
     });
     let mut covered = covered.collect::<Vec<_>>();
     covered.sort_by_key(|range| range.start);
@@ -365,6 +386,16 @@ fn start_tag_comment(attribute: &Attribute<'_>) -> Option<Span> {
 fn read<'a>(content: &'a str, start: u32, comment: Span, directives: &mut Vec<Directive<'a>>) {
     // What follows `--` explains the directive
     let text = content.split(" --").next().unwrap_or_default().trim();
+    // As in ESLint, not in a `//` comment, which ends with its content
+    let is_block = start + offset(content.len()) < comment.end;
+    let settings = text.strip_prefix("eslint").filter(|it| it.starts_with(char::is_whitespace));
+    if let Some(settings) = settings.filter(|_| is_block) {
+        directives.extend(rules_off(settings).map(|written| {
+            let rule = Some(RuleName { name: rule_name(written), written, span: comment });
+            Directive { action: Action::TurnOff, rule, comment, linter: "eslint" }
+        }));
+        return;
+    }
     let named = ["eslint", "oxlint"]
         .into_iter()
         .find_map(|linter| Some((linter, text.strip_prefix(linter)?.strip_prefix('-')?)));
@@ -393,6 +424,15 @@ fn read<'a>(content: &'a str, start: u32, comment: Span, directives: &mut Vec<Di
     if directives.len() == before {
         directives.push(Directive { action, rule: None, comment, linter });
     }
+}
+
+/// The rules that settings such as `eqeqeq: off, "max-len": ["off", 80]` turn off.
+fn rules_off(settings: &str) -> impl Iterator<Item = &str> {
+    settings.split(',').filter_map(|setting| {
+        let (rule, level) = setting.split_once(':')?;
+        let is_around = |it: char| it.is_whitespace() || matches!(it, '"' | '\'' | '[' | ']');
+        matches!(level.trim_matches(is_around), "off" | "0").then(|| rule.trim_matches(is_around))
+    })
 }
 
 /// Sources are at most [`oxlint_angular_template_syntax::limits::SOURCE_BYTES_MAX`] long, which fits.
