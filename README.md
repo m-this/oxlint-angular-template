@@ -30,16 +30,41 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 | Rule | Default | Options |
 | --- | --- | --- |
+| `attributes-order` | off | `alphabetical`, `order`, `customGroups` |
 | `banana-in-box` | error | |
 | `button-has-type` | off | `ignoreWithDirectives`, names only |
+| `conditional-complexity` | off | `maxComplexity` |
+| `cyclomatic-complexity` | off | `maxComplexity`, `variant` |
 | `eqeqeq` | error | `allowNullOrUndefined` |
+| `i18n` | off | `allowMarkupInContent`, `boundTextAllowedPattern`, `checkAttributes`, `checkDuplicateId`, `checkId`, `checkText`, `ignoreAttributes`, `ignoreTags`, `requireDescription`, `requireMeaning` |
+| `no-any` | off | |
+| `no-call-expression` | off | `allowList`, `allowPrefix`, `allowSuffix` |
+| `no-duplicate-attributes` | off | `allowTwoWayDataBinding`, `allowStylePrecedenceDuplicates`, `ignore` |
+| `no-empty-control-flow` | off | |
+| `no-inline-styles` | off | `allowNgStyle`, `allowBindToStyle` |
 | `no-interpolation-in-attributes` | off | `allowSubstringInterpolation` |
+| `no-multi-token-class-key` | off | |
 | `no-negated-async` | error | |
+| `no-nested-tags` | off | |
+| `no-non-null-assertion` | off | |
+| `no-outerhtml` | off | |
+| `no-positive-tabindex` | off | |
 | `prefer-at-else` | off | |
+| `prefer-at-empty` | off | |
+| `prefer-built-in-pipes` | off | `disallowList`, `allowInOutputHandlers` |
+| `prefer-class-binding` | off | |
 | `prefer-contextual-for-variables` | off | `allowedAliases` |
 | `prefer-control-flow` | error | |
+| `prefer-let-for-async-pipe` | off | |
+| `prefer-ngsrc` | off | |
+| `prefer-self-closing-tags` | off | |
 | `prefer-static-string-properties` | off | `ignore` |
+| `prefer-style-binding` | off | `bindUnits` |
+| `prefer-template-literal` | off | |
 | `require-switch-default` | off | |
+| `use-track-by-function` | off | `alias` |
+
+`attributeNamePattern` in `customGroups`, and `boundTextAllowedPattern`, take the [syntax of the `regex` crate](https://docs.rs/regex/latest/regex/#syntax), which has no lookaround and no backreferences.
 
 `oxlint-angular-template.json` in the current directory, or the file given to `--config`, changes them. The `@angular-eslint/template/` prefix is optional.
 
@@ -56,8 +81,8 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 ## What is missing
 
-- 34 of the 44 rules angular-eslint has in version 22.9.0, all the accessibility ones included.
-- Fixes and suggestions. angular-eslint has them for `banana-in-box`, `eqeqeq`, `no-negated-async` and the `prefer-` rules but `prefer-control-flow`, and for `no-interpolation-in-attributes`.
+- The 11 accessibility rules, of the 44 rules angular-eslint has in version 22.9.0: `alt-text`, `click-events-have-key-events`, `elements-content`, `interactive-supports-focus`, `label-has-associated-control`, `mouse-events-have-key-events`, `no-autofocus`, `no-distracting-elements`, `role-has-required-aria`, `table-scope` and `valid-aria`.
+- Fixes and suggestions. angular-eslint has them for `attributes-order`, `banana-in-box`, `eqeqeq`, `i18n`, `no-any`, `no-duplicate-attributes`, `no-interpolation-in-attributes`, `no-multi-token-class-key`, `no-negated-async`, `no-outerhtml`, `no-positive-tabindex`, and the `prefer-` rules but `prefer-built-in-pipes`, `prefer-class-binding`, `prefer-control-flow` and `prefer-let-for-async-pipe`.
 - Editor integration.
 - Regular expressions in `ignoreWithDirectives`.
 - `overrides`, `extends` and `ignorePatterns` in the configuration.
@@ -68,12 +93,20 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.
 
-Some reports cover a different range than angular-eslint's, from the same start: a missing button type marks the start tag instead of the whole element, and `prefer-control-flow` stops at the end of the expression.
+Some reports cover a different range than angular-eslint's, from the same start:
 
-Three rules find a little less than angular-eslint's:
+- `button-has-type`, `i18n`, `no-inline-styles` and `no-nested-tags` mark the start tag instead of the whole element.
+- `cyclomatic-complexity` marks the head of the block.
+- `no-empty-control-flow` and `prefer-at-empty` leave out the space after the name of the block.
+- `prefer-control-flow` stops at the end of the expression.
+
+`no-multi-token-class-key` marks the key even when the attribute has character references, where angular-eslint marks the whole value.
+
+Four rules find a little less than angular-eslint's:
 
 - `prefer-at-else` accepts `@if (a.length === 0) {} @if (b.length > 0) {}`, which tests two arrays, and two `@if` with `&nbsp;` between them.
 - `no-interpolation-in-attributes` misses braces written as character references (`&#123;&#123; a }}`).
+- `i18n` knows the character references of accented letters and ligatures (`&eacute;`, `&#233;`), not of other alphabets (`&alpha;`).
 - `prefer-contextual-for-variables` does not take `1 - $count` for `$count - 1`.
 
 ## Speed
