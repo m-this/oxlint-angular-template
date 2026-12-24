@@ -24,4 +24,4 @@ pub use error::SyntaxError;
 pub use expression::{ExpressionError, ExpressionKind, check_expression};
 pub use oxc_allocator::Allocator;
 pub use oxc_htmlish_parser::{Span, ast};
-pub use template::Template;
+pub use template::{MessageCode, Template};

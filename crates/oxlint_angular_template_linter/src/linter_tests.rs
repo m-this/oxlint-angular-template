@@ -64,6 +64,20 @@ fn refuses_expressions_the_compiler_does_not_read() {
     assert_eq!(linter().lint_template("{{ }}").len(), 1);
 }
 
+/// angular-eslint does not look into them.
+#[test]
+fn no_rule_checks_icu_messages() {
+    let names = crate::rules::ALL.iter().map(|rule| format!(r#""{}": "error""#, rule.name));
+    let config = format!(r#"{{ "rules": {{ {} }} }}"#, names.collect::<Vec<_>>().join(", "));
+    let linter = Linter::new(Config::from_json(&config).unwrap());
+    let faults = "<img src=\"a\"><button (click)=\"b(c == !(d | async))\"><h1></h1></button>\
+                  <a href=\"e {{ f == g }}\" style=\"h\"></a>{{ i() + 'j' }}<p *ngIf=\"k\" ([l])=\"m n\"></p>";
+    let lint = |source: &str| describe(source, &linter.lint_template(source));
+    let message = format!("<p i18n=\"a@@b\">{{n, plural, =0 {{{faults}}} other {{{faults}}}}}</p>");
+    assert_eq!(lint(&message), "");
+    assert_eq!(lint(faults).lines().filter(|line| line.contains("alt-text")).count(), 1);
+}
+
 #[test]
 fn checks_code_only_angular_accepts() {
     let report =

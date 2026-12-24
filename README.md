@@ -194,6 +194,8 @@ Some reports cover a different range than angular-eslint's, from the same start:
 
 `no-multi-token-class-key` marks the key even when the attribute has character references, where angular-eslint marks the whole value.
 
+As in angular-eslint, no rule looks into an ICU message (`{n, plural, =0 {…}}`), neither at its elements nor at its expressions. What Angular refuses there is still reported as `syntax`.
+
 Four rules find a little less than angular-eslint's:
 
 - `prefer-at-else` accepts `@if (a.length === 0) {} @if (b.length > 0) {}`, which tests two arrays, and two `@if` with `&nbsp;` between them.

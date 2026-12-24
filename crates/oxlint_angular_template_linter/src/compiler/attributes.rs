@@ -118,7 +118,7 @@ fn check_value(
     })
 }
 
-pub(super) fn check_interpolations(
+fn check_interpolations(
     template: &Template<'_>,
     interpolations: &[AngularValueInterpolation<'_>],
     refusals: &mut Refusals,

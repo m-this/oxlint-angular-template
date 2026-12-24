@@ -3,7 +3,7 @@
 
 use oxlint_angular_template_syntax::{
     ExpressionKind, Span, Template,
-    ast::{self, AngularAttribute, AttributeKind, Node, NodeId, NodeKind},
+    ast::{self, Node, NodeId, NodeKind},
     check_expression,
 };
 
@@ -40,8 +40,6 @@ impl Refusals {
 struct Content {
     /// Not at all, or as plain text.
     is_skipped: bool,
-    /// Of an ICU message, where it only reads the `{{ }}`.
-    is_message: bool,
     /// In an element marked with `i18n`.
     is_translated: bool,
 }
@@ -77,15 +75,6 @@ fn check_node(
             let expression = ast::Interpolation::expression(node.span);
             refusals.check_code(template, expression, ExpressionKind::Interpolation);
         }
-        NodeKind::Element(element) if around.is_message => {
-            for attribute in &element.attributes {
-                if let AttributeKind::Angular(AngularAttribute::Interpolation(interpolations)) =
-                    &attribute.kind
-                {
-                    attributes::check_interpolations(template, interpolations, refusals);
-                }
-            }
-        }
         NodeKind::Element(element) => {
             let has_attribute =
                 |name| element.attributes.iter().any(|it| it.name.slice(template.source) == name);
@@ -105,7 +94,7 @@ fn check_node(
                 content.is_skipped = has_attribute("ngNonBindable");
             }
         }
-        NodeKind::AngularBlock(block) if !around.is_message => {
+        NodeKind::AngularBlock(block) => {
             blocks::check(template, id, block, refusals);
         }
         NodeKind::AngularLetDeclaration(declaration)
@@ -113,16 +102,24 @@ fn check_node(
         {
             refusals.add(node.span, "@let declaration value cannot be empty");
         }
-        NodeKind::AngularLetDeclaration(declaration) if !around.is_message => {
+        NodeKind::AngularLetDeclaration(declaration) => {
             refusals.check_code(template, declaration.value, ExpressionKind::Block);
         }
-        NodeKind::AngularIcu(icu) => {
-            refusals.check_code(template, icu.expression, ExpressionKind::Block);
-            content.is_message = true;
+        NodeKind::AngularIcu(_) => {
+            check_message(template, node.span, refusals);
         }
         _ => {}
     }
     content
+}
+
+fn check_message(template: &Template<'_>, message: Span, refusals: &mut Refusals) {
+    let codes = &template.message_codes;
+    let first = codes.partition_point(|code| code.span.start < message.start);
+    let codes = codes.get(first..).unwrap_or_default().iter();
+    for code in codes.take_while(|code| code.span.end <= message.end) {
+        refusals.check_code(template, code.span, code.kind);
+    }
 }
 
 /// Whether an expression has nothing but a comment.

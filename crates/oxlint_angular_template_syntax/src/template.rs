@@ -2,7 +2,7 @@ use oxc_allocator::Allocator;
 use oxc_htmlish_parser::{
     Dialect, Parser, Span,
     ast::{
-        AngularAttribute, AngularBlock, AngularBlockKind, AngularBlockParameter,
+        self, AngularAttribute, AngularBlock, AngularBlockKind, AngularBlockParameter,
         AngularBlockParameterKind, AngularExpression, AngularTemplateBinding, Attribute,
         AttributeKind, Element, NodeId, NodeKind, Root,
     },
@@ -11,7 +11,7 @@ use oxc_htmlish_parser::{
 use crate::{
     SyntaxError,
     code::{self, Code, CodeSite},
-    expression::trim,
+    expression::{ExpressionKind, trim},
     limits,
 };
 
@@ -24,6 +24,15 @@ pub struct Template<'a> {
     pub codes: Vec<Code<'a>>,
     /// Bindings whose code Angular or TypeScript does not accept: they are in no [`Code`].
     pub rejected: Vec<Span>,
+    /// What Angular reads in ICU messages, by its start. The rest of a message is not in `root`,
+    /// where its nodes are blank: nothing checks it, as in angular-eslint.
+    pub message_codes: Vec<MessageCode>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct MessageCode {
+    pub span: Span,
+    pub kind: ExpressionKind,
 }
 
 impl<'a> Template<'a> {
@@ -31,12 +40,14 @@ impl<'a> Template<'a> {
     /// When a limit is exceeded, or the markup is broken.
     pub fn parse(allocator: &'a Allocator, source: &'a str) -> Result<Self, SyntaxError> {
         limits::check(source)?;
-        let root = Parser::new(allocator, source, Dialect::Angular).parse().map_err(|error| {
-            let at = format!(" at {}..{}", error.span.start, error.span.end);
-            let message = error.to_string();
-            let message = message.strip_suffix(&at).unwrap_or(&message).to_owned();
-            SyntaxError::Template { message, span: error.span }
-        })?;
+        let mut root =
+            Parser::new(allocator, source, Dialect::Angular).parse().map_err(|error| {
+                let at = format!(" at {}..{}", error.span.start, error.span.end);
+                let message = error.to_string();
+                let message = message.strip_suffix(&at).unwrap_or(&message).to_owned();
+                SyntaxError::Template { message, span: error.span }
+            })?;
+        let message_codes = take_messages(&mut root);
         let mut sites = Sites::default();
         for node in &root.nodes {
             sites.node(source, &node.kind, node.span);
@@ -47,7 +58,7 @@ impl<'a> Template<'a> {
             code::read(allocator, source, site, &mut codes, &mut rejected);
         }
         rejected.sort_unstable_by_key(|span| span.start);
-        Ok(Self { source, root, codes, rejected })
+        Ok(Self { source, root, codes, rejected, message_codes })
     }
 
     pub fn elements(&self) -> impl Iterator<Item = &Element<'a>> {
@@ -79,6 +90,45 @@ impl<'a> Template<'a> {
         let is_readable = self.rejected.get(first).is_none_or(|it| it.start > code.span.start);
         is_readable.then_some(code)
     }
+}
+
+/// Blanks what is in the ICU messages of `root`, and returns the code that was there.
+fn take_messages(root: &mut Root<'_>) -> Vec<MessageCode> {
+    let mut codes = Vec::new();
+    let mut add = |span, kind| codes.push(MessageCode { span, kind });
+    // For each node, whether its children are in a message. Nodes come after their parent
+    let mut holds_message = Vec::<bool>::with_capacity(root.nodes.len());
+    for node in &mut root.nodes {
+        let parent = node.parent.and_then(|parent| holds_message.get(parent.index()));
+        let is_in_message = parent.copied().unwrap_or(false);
+        let is_message = matches!(node.kind, NodeKind::AngularIcu(_));
+        holds_message.push(is_in_message || is_message);
+        match &node.kind {
+            NodeKind::AngularIcu(icu) => add(icu.expression, ExpressionKind::Block),
+            NodeKind::Interpolation(_) if is_in_message => {
+                add(ast::Interpolation::expression(node.span), ExpressionKind::Interpolation);
+            }
+            NodeKind::Element(element) if is_in_message => {
+                let attributes = element.attributes.iter();
+                let interpolations = attributes.filter_map(|attribute| match &attribute.kind {
+                    AttributeKind::Angular(AngularAttribute::Interpolation(all)) => Some(all),
+                    _ => None,
+                });
+                for interpolation in interpolations.flat_map(|all| all.iter()) {
+                    add(interpolation.expression, ExpressionKind::Interpolation);
+                }
+            }
+            _ => {}
+        }
+        if is_message {
+            node.first_child = None;
+            node.last_child = None;
+        }
+        if is_in_message {
+            node.kind = NodeKind::Cdata;
+        }
+    }
+    codes
 }
 
 /// Blocks whose first parameter is an expression, or starts with one.
@@ -119,7 +169,7 @@ impl Sites {
     fn node(&mut self, source: &str, kind: &NodeKind<'_>, span: Span) {
         match kind {
             NodeKind::Interpolation(interpolation) => {
-                let expression = oxc_htmlish_parser::ast::Interpolation::expression(span);
+                let expression = ast::Interpolation::expression(span);
                 self.expression(source, interpolation.angular.as_deref(), expression, true);
             }
             NodeKind::Element(element) => {
