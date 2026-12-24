@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check that the tag is the version in Cargo.toml
+        run: |
+          version=$(cargo metadata --no-deps --locked --format-version 1 |
+            jq --raw-output '.packages[] | select(.name == "oxlint_angular_template").version')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, Cargo.toml has version $version"
+            exit 1
+          fi
+
+  build:
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-24.04 }
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup target add "$TARGET"
+      - run: cargo test --workspace --locked --target "$TARGET"
+      - run: cargo build --release --locked --package oxlint_angular_template --target "$TARGET"
+      - name: Pack the binary with its licenses
+        run: |
+          name="oxlint-angular-template-$TARGET"
+          binary="target/$TARGET/release/oxlint-angular-template"
+          mkdir "$name"
+          cp LICENSE README.md THIRD-PARTY-NOTICES.md "$name"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "$binary.exe" "$name"
+            7z a "$name.zip" "$name"
+          else
+            cp "$binary" "$name"
+            tar -czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            oxlint-angular-template-*.tar.gz
+            oxlint-angular-template-*.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: archives
+          merge-multiple: true
+      - name: Write the checksums
+        working-directory: archives
+        run: sha256sum -- * | tee SHA256SUMS
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" archives/* --verify-tag --generate-notes
