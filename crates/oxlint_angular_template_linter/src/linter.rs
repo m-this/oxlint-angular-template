@@ -1,5 +1,5 @@
 use oxlint_angular_template_syntax::{
-    Allocator, InlineTemplate, Span, SyntaxError, Template, inline_templates,
+    Allocator, InlineTemplate, Span, SyntaxError, Template, component_file,
 };
 
 use crate::{Config, Context, Diagnostic, Severity, suppression};
@@ -82,11 +82,16 @@ impl Linter {
     /// Lints the templates written in the components of a TypeScript file.
     #[must_use]
     pub fn lint_component(&self, source: &str) -> Vec<Diagnostic> {
-        let templates = match inline_templates(source) {
-            Ok(templates) => templates,
+        let file = match component_file(source) {
+            Ok(file) => file,
             Err(error) => return vec![syntax_diagnostic(&error)],
         };
-        templates.iter().flat_map(|template| self.lint_inline_template(template)).collect()
+        let templates = file.templates.iter();
+        let mut diagnostics =
+            templates.flat_map(|it| self.lint_inline_template(it)).collect::<Vec<_>>();
+        diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
+        suppression::apply_component(source, &file, &mut diagnostics);
+        diagnostics
     }
 
     fn lint_inline_template(&self, template: &InlineTemplate) -> Vec<Diagnostic> {
@@ -113,7 +118,6 @@ impl Linter {
                 span: template.source_span(*hole),
             });
         }
-        diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
         diagnostics
     }
 }

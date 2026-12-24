@@ -1,19 +1,36 @@
 use oxc_allocator::Allocator;
-use oxc_ast::ast::{Argument, Decorator, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, Decorator, Expression, ObjectProperty, ObjectPropertyKind};
 use oxc_ast_visit::{Visit, walk};
 use oxc_parser::Parser;
 use oxc_span::{GetSpan, SourceType};
 
 use crate::{
     Span, SyntaxError, limits,
+    source_text::from_oxc,
     static_text::{Evaluator, StaticText},
 };
+
+/// What a TypeScript file has for the linter.
+#[derive(Debug, Default)]
+pub struct ComponentFile {
+    pub templates: Vec<InlineTemplate>,
+    pub comments: Vec<TypeScriptComment>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct TypeScriptComment {
+    pub span: Span,
+    /// Without the `//`, or the `/*` and `*/`.
+    pub content: Span,
+}
 
 /// The `template` of an `@Component()`.
 #[derive(Debug)]
 pub struct InlineTemplate {
     /// The value of `template` in the file.
     pub span: Span,
+    /// The whole `template` property, or the value of the constant it names.
+    pub definition: Span,
     text: Option<StaticText>,
 }
 
@@ -42,13 +59,13 @@ impl InlineTemplate {
     }
 }
 
-/// The templates written in the components of a TypeScript file.
+/// Reads the templates written in the components of a TypeScript file.
 ///
 /// # Errors
 /// When a limit is exceeded, or the file is not TypeScript.
-pub fn inline_templates(source: &str) -> Result<Vec<InlineTemplate>, SyntaxError> {
+pub fn component_file(source: &str) -> Result<ComponentFile, SyntaxError> {
     if !source.contains("Component") {
-        return Ok(Vec::new());
+        return Ok(ComponentFile::default());
     }
     limits::check(source)?;
     let allocator = Allocator::default();
@@ -63,7 +80,11 @@ pub fn inline_templates(source: &str) -> Result<Vec<InlineTemplate>, SyntaxError
     let evaluator = Evaluator::new(source, &parsed.program);
     let mut finder = TemplateFinder { evaluator, templates: Vec::new() };
     finder.visit_program(&parsed.program);
-    Ok(finder.templates)
+    let comments = parsed.program.comments.iter().map(|comment| TypeScriptComment {
+        span: from_oxc(comment.span),
+        content: from_oxc(comment.content_span()),
+    });
+    Ok(ComponentFile { templates: finder.templates, comments: comments.collect() })
 }
 
 struct TemplateFinder<'p, 'a> {
@@ -73,18 +94,19 @@ struct TemplateFinder<'p, 'a> {
 
 impl<'a> Visit<'a> for TemplateFinder<'_, 'a> {
     fn visit_decorator(&mut self, decorator: &Decorator<'a>) {
-        if let Some(template) = component_template(decorator) {
-            let node = template.span();
+        if let Some(property) = component_template(decorator) {
+            let constant = self.evaluator.constant(&property.value);
             self.templates.push(InlineTemplate {
-                span: Span::new(node.start, node.end),
-                text: self.evaluator.text(template),
+                span: from_oxc(property.value.span()),
+                definition: from_oxc(constant.map_or(property.span, GetSpan::span)),
+                text: self.evaluator.text(constant.unwrap_or(&property.value)),
             });
         }
         walk::walk_decorator(self, decorator);
     }
 }
 
-fn component_template<'d, 'a>(decorator: &'d Decorator<'a>) -> Option<&'d Expression<'a>> {
+fn component_template<'d, 'a>(decorator: &'d Decorator<'a>) -> Option<&'d ObjectProperty<'a>> {
     let Expression::CallExpression(call) = &decorator.expression else { return None };
     let Expression::Identifier(callee) = &call.callee else { return None };
     if callee.name != "Component" {
@@ -95,7 +117,7 @@ fn component_template<'d, 'a>(decorator: &'d Decorator<'a>) -> Option<&'d Expres
         ObjectPropertyKind::ObjectProperty(property)
             if property.key.static_name().is_some_and(|name| name == "template") =>
         {
-            Some(&property.value)
+            Some(&**property)
         }
         _ => None,
     })
@@ -108,7 +130,7 @@ mod tests {
     use super::*;
 
     fn templates(source: &str) -> Vec<Option<String>> {
-        let templates = inline_templates(source).unwrap();
+        let templates = component_file(source).unwrap().templates;
         templates.iter().map(|template| template.source().map(str::to_owned)).collect()
     }
 
@@ -194,7 +216,7 @@ mod tests {
             @Component({ template: '\t<p title="it\'s {{ a == b }}">' + `{{ ${é} }}</p>${d}` })
             class A {}
         "#;
-        let templates = inline_templates(source).unwrap();
+        let templates = component_file(source).unwrap().templates;
         let [template] = templates.as_slice() else { panic!("one template") };
         let text = template.source().unwrap();
         assert_eq!(text, "\t<p title=\"it's {{ a == b }}\">{{ b == c }}</p>oxlint0");
@@ -214,7 +236,7 @@ mod tests {
 
     #[test]
     fn rejects_what_is_not_typescript() {
-        let error = inline_templates("@Component({ class").unwrap_err();
+        let error = component_file("@Component({ class").unwrap_err();
         assert!(matches!(error, SyntaxError::TypeScript { .. }));
     }
 }

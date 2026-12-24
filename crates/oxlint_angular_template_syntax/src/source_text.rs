@@ -131,6 +131,10 @@ impl SourceText {
     }
 }
 
+pub(crate) fn from_oxc(span: oxc_span::Span) -> Span {
+    Span::new(span.start, span.end)
+}
+
 /// Sources are at most [`crate::limits::SOURCE_BYTES_MAX`] long, which fits.
 pub(crate) fn offset(bytes: usize) -> u32 {
     u32::try_from(bytes).unwrap_or(u32::MAX)

@@ -80,6 +80,44 @@ fn lint_inline(config: &str, before: &str, template: &str) -> String {
 }
 
 #[test]
+fn typescript_comments_disable_rules_in_inline_templates() {
+    let component = |before: &str, template: &str| {
+        format!("@Component({{\n  {before}template: {template},\n}}) class A {{}}\n")
+    };
+    let lines = "`\n  {{ a == b }}\n  {{ !(c | async) }}\n`";
+    let cases = [
+        component("// eslint-disable-next-line @angular-eslint/template/eqeqeq -- why\n  ", lines),
+        component("/* oxlint-disable-next-line */\n  ", lines),
+        component("// eslint-disable-next-line eqeqeq\n  ", lines),
+        component(
+            "// eslint-disable-next-line angular-template/eqeqeq, no-negated-async\n  ",
+            lines,
+        ),
+        component("// eslint-disable-next-line\n  selector: 'a',\n  ", lines),
+        component("/* eslint-disable-line */ ", "'{{ a == b }}'"),
+        component("/* eslint-disable-line */ ", lines),
+        format!("/* eslint-disable @angular-eslint/template/eqeqeq */\n{}", component("", lines)),
+        format!(
+            "/* eslint-disable */\n{}/* eslint-enable */\n{}",
+            component("", lines),
+            component("", "'{{ d == e }}'")
+        ),
+        format!(
+            "{}{}",
+            component("", "'<!-- eslint-disable -->{{ a == b }}'"),
+            component("", "'{{ d == e }}'")
+        ),
+        format!("// eslint-disable-next-line\nconst text = {lines};\n{}", component("", "text")),
+        component("// eslint-disable-next-line\n  ", "`{{ a == b }}\n${unknown}`"),
+    ];
+    let reports = cases.map(|source| {
+        let report = describe(&source, &linter().lint_component(&source));
+        format!("{source}=> {report}")
+    });
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
+#[test]
 fn lints_inline_templates_with_escape_sequences_and_constants() {
     let cases = [
         ("", r#"'<p title="{{ a == \'b\' }}">\n{{ é == c }}</p>'"#),

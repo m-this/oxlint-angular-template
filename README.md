@@ -54,6 +54,8 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
+They work in the TypeScript comments of a component as well, for its inline template. `eslint-disable-next-line` above the `template` property, or above the `const` it names, covers the whole template. The rules need their prefix there, `@angular-eslint/template/` or `angular-template/`: `eqeqeq` alone is the rule for TypeScript code.
+
 ### Inline templates
 
 A `template` can be a string, a template literal or a sum of them, with escape sequences. A `${}` is replaced by its value when it holds a literal, or a `const` of the same file that is a string, a whole number or a template literal of those. Reports stay at their place in the file; one inside an inserted value covers the whole `${}`.
@@ -73,7 +75,6 @@ This assumes that a value is whole: one that opens a comment or a quote closed b
 - Editor integration.
 - Regular expressions in `ignoreWithDirectives`.
 - `overrides`, `extends` and `ignorePatterns` in the configuration.
-- Directives in TypeScript comments: they do not apply to the inline template below them.
 - What the Angular compiler checks beyond syntax, such as nested `i18n` markers. The build reports those.
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.

@@ -12,7 +12,7 @@ use oxc_span::GetSpan;
 use crate::{
     Span,
     limits::{CONSTANT_CHAIN_MAX, SOURCE_BYTES_MAX},
-    source_text::{SourceText, offset},
+    source_text::{SourceText, from_oxc, offset},
 };
 
 /// A string with its positions in the file.
@@ -50,13 +50,7 @@ impl<'p, 'a> Evaluator<'p, 'a> {
     /// The text of `expression`, or `None` when nothing of it is known.
     pub(crate) fn text(&mut self, expression: &Expression<'a>) -> Option<StaticText> {
         let mut text = StaticText::default();
-        match expression.get_inner_expression() {
-            Expression::Identifier(identifier) => {
-                let initializer = self.initializer(identifier.name.as_str())?;
-                self.append(initializer, &mut text)?;
-            }
-            expression => self.append(expression, &mut text)?,
-        }
+        self.append(expression, &mut text)?;
         (!text.is_unknown()).then_some(text)
     }
 
@@ -77,7 +71,7 @@ impl<'p, 'a> Evaluator<'p, 'a> {
                         let value = self.value(expression, 0);
                         self.insert(value, expression, Span::new(start, quasi.span.start), to);
                     }
-                    cook(self.source, span(quasi.span), &mut to.text)?;
+                    cook(self.source, from_oxc(quasi.span), &mut to.text)?;
                     end = Some(quasi.span.end);
                 }
             }
@@ -89,7 +83,7 @@ impl<'p, 'a> Evaluator<'p, 'a> {
                 // Numbers may be added to one another before they are part of a string
                 let value = self.value(expression, 0);
                 let text = value.filter(|text| !text.bytes().all(|byte| byte.is_ascii_digit()));
-                self.insert(text, expression, span(expression.span()), to);
+                self.insert(text, expression, from_oxc(expression.span()), to);
             }
         }
         Some(())
@@ -105,7 +99,7 @@ impl<'p, 'a> Evaluator<'p, 'a> {
     ) {
         match value.filter(|value| self.spend(value)) {
             Some(value) => to.text.replace(whole, &value),
-            None => to.insert_placeholder(self.source, whole, span(expression.span())),
+            None => to.insert_placeholder(self.source, whole, from_oxc(expression.span())),
         }
     }
 
@@ -142,13 +136,13 @@ impl<'p, 'a> Evaluator<'p, 'a> {
         let mut text = SourceText::default();
         let mut expressions = literal.expressions.iter();
         for quasi in &literal.quasis {
-            cook(self.source, span(quasi.span), &mut text)?;
+            cook(self.source, from_oxc(quasi.span), &mut text)?;
             if let Some(expression) = expressions.next() {
                 let value = self.value(expression, depth + 1)?;
                 if !self.spend(&value) {
                     return None;
                 }
-                text.replace(span(expression.span()), &value);
+                text.replace(from_oxc(expression.span()), &value);
             }
         }
         Some(Rc::from(text.text))
@@ -168,9 +162,12 @@ impl<'p, 'a> Evaluator<'p, 'a> {
         value
     }
 
-    /// What the constant `name` is declared with.
-    fn initializer(&mut self, name: &str) -> Option<&'p Expression<'a>> {
-        match self.constants().get(name)? {
+    /// What the constant that `expression` names is declared with.
+    pub(crate) fn constant(&mut self, expression: &Expression<'a>) -> Option<&'p Expression<'a>> {
+        let Expression::Identifier(identifier) = expression.get_inner_expression() else {
+            return None;
+        };
+        match self.constants().get(identifier.name.as_str())? {
             Constant::Initializer(initializer) => Some(initializer),
             Constant::Value(_) => None,
         }
@@ -309,10 +306,6 @@ fn unicode_escape(text: &str) -> Option<(u32, usize)> {
 fn hexadecimal(digits: &str) -> Option<u32> {
     let is_number = digits.bytes().all(|byte| byte.is_ascii_hexdigit());
     if is_number { u32::from_str_radix(digits, 16).ok() } else { None }
-}
-
-fn span(span: oxc_span::Span) -> Span {
-    Span::new(span.start, span.end)
 }
 
 #[cfg(test)]
