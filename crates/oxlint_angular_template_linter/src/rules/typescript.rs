@@ -8,13 +8,14 @@ mod classes;
 mod element_selector;
 mod lifecycle;
 mod metadata;
+mod naming_convention;
 mod native_events;
 mod no_undef_init;
 mod prefer_inject;
 mod signals;
 mod spaced_comment;
 
-pub(super) const ALL: [RuleDefinition; 22] = [
+pub(super) const ALL: [RuleDefinition; 23] = [
     RuleDefinition {
         name: "component-class-suffix",
         plugin: Plugin::Angular,
@@ -51,6 +52,14 @@ pub(super) const ALL: [RuleDefinition; 22] = [
         is_recommended: false,
         build: Build::Listed(|options| {
             Ok(Box::new(element_selector::ElementSelector::new("Directive", options)?))
+        }),
+    },
+    RuleDefinition {
+        name: "naming-convention",
+        plugin: Plugin::TypeScript,
+        is_recommended: false,
+        build: Build::Listed(|options| {
+            Ok(Box::new(naming_convention::NamingConvention::new(options)?))
         }),
     },
     RuleDefinition {
