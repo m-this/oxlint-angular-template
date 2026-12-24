@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/label_has_associated_control.rs
+expression: "invalid(&only(\"label-has-associated-control\", \"\"),\n&[\"\n        <label>Label</label>\n      \",\n\"\n        <LABEL>Label</LABEL>\n      \",],)"
+---
+
+        <label>Label</label>
+      
+label-has-associated-control "A label component must be associated with a form element"
+  at `<label>`
+
+
+        <LABEL>Label</LABEL>
+      
+label-has-associated-control "A label component must be associated with a form element"
+  at `<LABEL>`

@@ -12,6 +12,7 @@ mod elements_content;
 mod eqeqeq;
 mod expressions;
 mod interactive_supports_focus;
+mod label_has_associated_control;
 mod no_interpolation_in_attributes;
 mod no_negated_async;
 mod prefer_at_else;
@@ -31,7 +32,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 14] = [
+pub(crate) const ALL: [RuleDefinition; 15] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -69,6 +70,13 @@ pub(crate) const ALL: [RuleDefinition; 14] = [
         is_recommended: false,
         build: |options| {
             Ok(Box::new(interactive_supports_focus::InteractiveSupportsFocus::new(options)?))
+        },
+    },
+    RuleDefinition {
+        name: "label-has-associated-control",
+        is_recommended: false,
+        build: |options| {
+            Ok(Box::new(label_has_associated_control::LabelHasAssociatedControl::new(options)?))
         },
     },
     RuleDefinition {
