@@ -79,10 +79,35 @@ An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression,
 
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
+## Fixes
+
+`--fix` writes the fixes that keep the meaning of a template, `--fix-suggestions` the changes that may not. Both report what is left. The split is angular-eslint's:
+
+| Rule | `--fix` | `--fix-suggestions` |
+| --- | --- | --- |
+| `banana-in-box` | yes | |
+| `eqeqeq` | against a string that is not a number | otherwise |
+| `no-interpolation-in-attributes` | a value that is one interpolation | |
+| `no-negated-async` | | `!a \| async` only |
+| `prefer-at-else` | yes | |
+| `prefer-contextual-for-variables` | yes | |
+| `prefer-static-string-properties` | yes | |
+
+`!(a | async)` has three suggestions, comparing with `false`, `null` or `undefined`: none of them is picked.
+
+As in ESLint, fixes that overlap or touch are not made together: the file is linted again, at most 10 times. A pass that would leave something unreadable is dropped.
+
+No fix is made, unlike in angular-eslint, when it would:
+
+- end the string literal of an inline template, with its quote, a `\`, a `${` or a new line;
+- drop what surrounds the brackets in `(a[b])`;
+- turn a `{{` in a string literal into an interpolation;
+- use a `@for` variable where it does not exist: in `@empty`, or other than `$index` in `track`;
+- replace an alias that the loop declares again, with `@let` or `#name`, say.
+
 ## What is missing
 
 - 34 of the 44 rules angular-eslint has in version 22.9.0, all the accessibility ones included.
-- Fixes and suggestions. angular-eslint has them for `banana-in-box`, `eqeqeq`, `no-negated-async` and the `prefer-` rules but `prefer-control-flow`, and for `no-interpolation-in-attributes`.
 - Editor integration.
 - Configuration files in nested directories.
 - Directives in TypeScript comments: they do not apply to the inline template below them.

@@ -2,7 +2,7 @@ use std::fmt::Debug;
 
 use oxlint_angular_template_syntax::{Code, Span, Template, ast::Element};
 
-use crate::{Diagnostic, Severity};
+use crate::{Diagnostic, Fix, Remedy, Severity, Suggestion};
 
 /// A lint rule, called on each part of a template it has a hook for.
 pub trait Rule: Debug + Send + Sync {
@@ -29,12 +29,46 @@ impl<'a> Context<'_, 'a> {
     }
 
     pub fn report(&mut self, span: Span, message: impl Into<String>, help: &'static str) {
+        self.report_with(span, message.into(), help, None);
+    }
+
+    /// [`Context::report`] with a fix that keeps the meaning of the template.
+    pub fn report_fix(
+        &mut self,
+        span: Span,
+        message: impl Into<String>,
+        help: &'static str,
+        fix: Option<Fix>,
+    ) {
+        self.report_with(span, message.into(), help, fix.map(Remedy::Fix));
+    }
+
+    /// [`Context::report`] with changes that may alter what the template does.
+    pub fn report_suggestions(
+        &mut self,
+        span: Span,
+        message: impl Into<String>,
+        help: &'static str,
+        suggestions: Vec<Suggestion>,
+    ) {
+        let remedy = (!suggestions.is_empty()).then_some(Remedy::Suggestions(suggestions));
+        self.report_with(span, message.into(), help, remedy);
+    }
+
+    fn report_with(
+        &mut self,
+        span: Span,
+        message: String,
+        help: &'static str,
+        remedy: Option<Remedy>,
+    ) {
         self.diagnostics.push(Diagnostic {
             rule: self.rule,
             severity: self.severity,
-            message: message.into(),
+            message,
             help: Some(help),
             span,
+            remedy,
         });
     }
 }

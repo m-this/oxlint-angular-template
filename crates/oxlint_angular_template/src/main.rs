@@ -25,6 +25,8 @@ Arguments:
 Options:
   -c, --config <FILE>    Configuration [default: oxlint-angular-template.json, when it exists]
   -f, --format <FORMAT>  default, json or unix
+      --fix              Make the fixes that keep the meaning of the templates
+      --fix-suggestions  Make the changes suggested for diagnostics that have only one
       --threads <N>      Number of threads [default: one per core]
   -h, --help             Print this help
   -V, --version          Print the version

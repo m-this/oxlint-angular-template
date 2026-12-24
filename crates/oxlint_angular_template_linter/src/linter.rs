@@ -4,12 +4,15 @@ use oxlint_angular_template_syntax::{
     Allocator, InlineTemplateContent, Span, SyntaxError, Template, inline_templates,
 };
 
-use crate::{Config, Context, Diagnostic, Severity, config::ConfiguredRule, suppression};
+use crate::{
+    Config, Context, Diagnostic, Edit, Fix, Remedy, Severity, Suggestion, config::ConfiguredRule,
+    suppression,
+};
 
 /// Reported when a file or a template could not be parsed.
-const SYNTAX: &str = "syntax";
+pub(crate) const SYNTAX: &str = "syntax";
 /// Reported for a binding or a template that no rule could check.
-const UNCHECKED: &str = "unchecked";
+pub(crate) const UNCHECKED: &str = "unchecked";
 
 /// Runs the configured rules on files.
 ///
@@ -67,9 +70,14 @@ impl Linter {
         for template in templates {
             match template.content {
                 InlineTemplateContent::Verbatim => {
+                    let delimiter = template.span.start.checked_sub(1);
+                    let delimiter = delimiter.and_then(|at| source.as_bytes().get(at as usize));
                     let found = lint_with(&rules, template.span.slice(source));
                     diagnostics.extend(found.into_iter().map(|diagnostic| Diagnostic {
                         span: shift(diagnostic.span, template.span.start),
+                        remedy: diagnostic.remedy.and_then(|remedy| {
+                            inline_remedy(remedy, template.span.start, delimiter)
+                        }),
                         ..diagnostic
                     }));
                 }
@@ -79,6 +87,7 @@ impl Linter {
                     message: "This template is not a plain literal, no rule checked it".to_owned(),
                     help: Some("Write it without escape sequences or `${}`"),
                     span: template.span,
+                    remedy: None,
                 }),
             }
         }
@@ -114,6 +123,7 @@ fn lint_with(rules: &[&ConfiguredRule], source: &str) -> Vec<Diagnostic> {
         message: "This expression could not be parsed, no rule checked it".to_owned(),
         help: None,
         span,
+        remedy: None,
     }));
     diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
     suppression::apply(&template, &mut diagnostics);
@@ -127,6 +137,35 @@ fn syntax_diagnostic(error: &SyntaxError) -> Diagnostic {
         message: error.to_string(),
         help: None,
         span: error.span(),
+        remedy: None,
+    }
+}
+
+/// The remedy of an inline template in its file, without the changes that would break the literal
+/// it is in.
+fn inline_remedy(remedy: Remedy, by: u32, delimiter: Option<&u8>) -> Option<Remedy> {
+    let delimiter = char::from(*delimiter?);
+    let shifted = |fix: Fix| {
+        let breaks = |text: &str| {
+            text.contains(['\\', delimiter])
+                || (delimiter == '`' && text.contains("${"))
+                || (delimiter != '`' && text.contains(['\n', '\r']))
+        };
+        if fix.0.iter().any(|edit| breaks(&edit.text)) {
+            return None;
+        }
+        let edits = fix.0.into_iter();
+        Some(Fix(edits.map(|edit| Edit { span: shift(edit.span, by), ..edit }).collect()))
+    };
+    match remedy {
+        Remedy::Fix(fix) => shifted(fix).map(Remedy::Fix),
+        Remedy::Suggestions(suggestions) => {
+            let suggestions = suggestions.into_iter();
+            let suggestions = suggestions
+                .filter_map(|it| Some(Suggestion { fix: shifted(it.fix)?, ..it }))
+                .collect::<Vec<_>>();
+            (!suggestions.is_empty()).then_some(Remedy::Suggestions(suggestions))
+        }
     }
 }
 

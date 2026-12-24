@@ -1,8 +1,8 @@
-use oxlint_angular_template_syntax::ast::{AngularAttribute, AttributeKind, Element};
+use oxlint_angular_template_syntax::ast::{AngularAttribute, Attribute, AttributeKind, Element};
 use serde_json::Value;
 
 use super::{Options, known_options};
-use crate::{Context, Rule};
+use crate::{Context, Fix, Rule};
 
 /// `title="{{ a }}"`, which turns the value into a string where `[title]="a"` does not.
 #[derive(Debug)]
@@ -38,11 +38,39 @@ impl Rule for NoInterpolationInAttributes {
             if self.allow_substring && has_text {
                 continue;
             }
-            context.report(
+            let is_one_expression = !has_text && interpolations.len() == 1;
+            let fix = is_one_expression.then(|| binding(element, attribute, context)).flatten();
+            context.report_fix(
                 value,
                 "Use property binding [attribute]=\"value\" instead of interpolation {{ value }} for an attribute.",
                 "An interpolation always gives a string, a property binding keeps the value as it is",
+                fix,
             );
         }
     }
+}
+
+/// `name="{{ a }}"` as `[name]="a"`.
+fn binding<'a>(
+    element: &Element<'a>,
+    attribute: &Attribute<'a>,
+    context: &Context<'_, 'a>,
+) -> Option<Fix> {
+    let name = context.text(attribute.name);
+    // The fix would drop what `i18n-name` asks to translate
+    let translation = format!("i18n-{name}");
+    if name.starts_with('[')
+        || name.starts_with("bind-")
+        || element.attributes.iter().any(|it| context.text(it.name) == translation)
+    {
+        return None;
+    }
+    let value = context.text(attribute.value?.span);
+    let expression = value.strip_prefix("{{")?.strip_suffix("}}")?.trim();
+    // Angular does not decode character references the same way in both
+    if expression.is_empty() || value.contains('&') {
+        return None;
+    }
+    let quote = if expression.contains('"') { '\'' } else { '"' };
+    Some(Fix::replace(attribute.span(), format!("[{name}]={quote}{expression}{quote}")))
 }

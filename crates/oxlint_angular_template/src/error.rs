@@ -11,6 +11,8 @@ pub(crate) enum CliError {
     Config { path: PathBuf, source: ConfigError },
     #[error("{path}: {source}", path = path.display())]
     Read { path: PathBuf, source: io::Error },
+    #[error("cannot write {path}: {source}", path = path.display())]
+    Write { path: PathBuf, source: io::Error },
     #[error("{path}: the file is larger than {bytes_max} bytes", path = path.display())]
     FileTooLarge { path: PathBuf, bytes_max: usize },
     #[error("cannot list the files: {0}")]

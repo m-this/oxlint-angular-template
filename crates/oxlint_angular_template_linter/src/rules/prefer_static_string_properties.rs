@@ -1,7 +1,7 @@
-use oxlint_angular_template_syntax::ast::{AngularAttribute, AttributeKind, Element};
+use oxlint_angular_template_syntax::ast::{AngularAttribute, Attribute, AttributeKind, Element};
 
 use super::{Options, expressions::string_value, known_options, names};
-use crate::{Context, Rule};
+use crate::{Context, Fix, Rule};
 
 /// Properties that do not do what the attribute of the same name does.
 const PROPERTIES_ONLY: [&str; 5] =
@@ -36,13 +36,33 @@ impl Rule for PreferStaticStringProperties {
             {
                 continue;
             }
-            if context.template.attribute_code(attribute).and_then(string_value).is_some() {
-                context.report(
+            if let Some(literal) = context.template.attribute_code(attribute).and_then(string_value)
+            {
+                let fix = plain(attribute, name, literal, context);
+                context.report_fix(
                     attribute.span(),
                     "Using a property is more efficient than binding a static string.",
                     "Write it as a plain attribute, without the brackets and the inner quotes",
+                    fix,
                 );
             }
         }
     }
+}
+
+/// `[name]="'literal'"` as `name="literal"`.
+fn plain<'a>(
+    attribute: &Attribute<'a>,
+    name: &str,
+    literal: &str,
+    context: &Context<'_, 'a>,
+) -> Option<Fix> {
+    // A plain attribute would read them as an interpolation
+    if literal.contains("{{") {
+        return None;
+    }
+    let is_double = context.text(attribute.value?.span).trim_start().starts_with('"');
+    let (quote, entity) = if is_double { ('\'', "&#39;") } else { ('"', "&quot;") };
+    let literal = literal.replace('&', "&amp;").replace(quote, entity);
+    Some(Fix::replace(attribute.span(), format!("{name}={quote}{literal}{quote}")))
 }

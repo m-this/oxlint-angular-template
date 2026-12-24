@@ -4,12 +4,14 @@
 
 mod config;
 mod diagnostic;
+mod fix;
 mod linter;
 mod rule;
 mod rules;
 mod suppression;
 
 pub use config::{Config, ConfigError};
-pub use diagnostic::{Diagnostic, Severity};
+pub use diagnostic::{Diagnostic, Edit, Fix, Remedy, Severity, Suggestion};
+pub use fix::{FixKinds, Fixed};
 pub use linter::Linter;
 pub use rule::{Context, Rule};

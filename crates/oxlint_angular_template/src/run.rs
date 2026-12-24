@@ -1,5 +1,5 @@
 use std::{
-    fs::File,
+    fs::{self, File},
     io::{self, Read},
     num::NonZeroUsize,
     path::Path,
@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use oxlint_angular_template_linter::{Config, Diagnostic, Linter, Severity};
+use oxlint_angular_template_linter::{Config, Diagnostic, FixKinds, Fixed, Linter, Severity};
 use oxlint_angular_template_syntax::limits::{SOURCE_BYTES_MAX, STACK_BYTES_MIN};
 
 use crate::{
@@ -59,7 +59,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<Outcome, CliError> {
         .map_or(1, NonZeroUsize::get)
         .min(files.len())
         .clamp(1, THREADS_MAX);
-    let reports = lint_all(&linter, &files, threads_count)?;
+    let reports = lint_all(&linter, &files, arguments.fix, threads_count)?;
     Ok(Outcome {
         reports,
         files_count: files.len(),
@@ -84,6 +84,7 @@ fn config(path: Option<&Path>) -> Result<Config, CliError> {
 fn lint_all(
     linter: &Linter,
     files: &[LintedFile],
+    fix: FixKinds,
     threads_count: usize,
 ) -> Result<Vec<FileReport>, CliError> {
     let next = AtomicUsize::new(0);
@@ -93,7 +94,7 @@ fn lint_all(
             let index = next.fetch_add(1, Ordering::Relaxed);
             files.get(index).map(|file| (index, file))
         } {
-            reports.push((index, lint_file(linter, file)));
+            reports.push((index, lint_file(linter, file, fix)));
         }
         reports
     };
@@ -111,14 +112,33 @@ fn lint_all(
     reports.into_iter().filter_map(|(_, report)| report.transpose()).collect()
 }
 
-/// The report of a file, or `None` when nothing is wrong with it.
-fn lint_file(linter: &Linter, file: &LintedFile) -> Result<Option<FileReport>, CliError> {
-    let source = read(&file.path)?;
-    let diagnostics = match file.kind {
-        FileKind::Template => linter.lint_template_at(&file.path, &source),
-        FileKind::Component => linter.lint_component_at(&file.path, &source),
+/// The report of a file, or `None` when nothing is wrong with it. Writes the file back when fixes
+/// changed it.
+fn lint_file(
+    linter: &Linter,
+    file: &LintedFile,
+    fix: FixKinds,
+) -> Result<Option<FileReport>, CliError> {
+    let path = &file.path;
+    let mut source = read(path)?;
+    let diagnostics = if fix == FixKinds::default() {
+        match file.kind {
+            FileKind::Template => linter.lint_template_at(path, &source),
+            FileKind::Component => linter.lint_component_at(path, &source),
+        }
+    } else {
+        let Fixed { source: fixed, diagnostics } = match file.kind {
+            FileKind::Template => linter.fix_template_at(path, source.clone(), fix),
+            FileKind::Component => linter.fix_component_at(path, source.clone(), fix),
+        };
+        if fixed != source {
+            fs::write(path, &fixed)
+                .map_err(|source| CliError::Write { path: path.clone(), source })?;
+            source = fixed;
+        }
+        diagnostics
     };
-    let name = file.path.display().to_string();
+    let name = path.display().to_string();
     Ok((!diagnostics.is_empty()).then_some(FileReport { name, source, diagnostics }))
 }
 
