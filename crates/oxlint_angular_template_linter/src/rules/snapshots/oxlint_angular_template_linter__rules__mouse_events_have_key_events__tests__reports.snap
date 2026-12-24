@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/mouse_events_have_key_events.rs
+expression: "invalid(&only(\"mouse-events-have-key-events\", \"\"),\n&[r#\"\n      <div (mouseover)=\"onMouseOver()\"></div>\n    \"#,\nr#\"\n      <div (mouseout)=\"onMouseOut()\" (focus)=\"onFocus()\"></div>\n    \"#,],)"
+---
+
+      <div (mouseover)="onMouseOver()"></div>
+    
+mouse-events-have-key-events "`mouseover` must be accompanied by `focus` for accessibility (https://www.w3.org/WAI/WCAG21/Understanding/keyboard)"
+  at `<div (mouseover)="onMouseOver()">`
+
+
+      <div (mouseout)="onMouseOut()" (focus)="onFocus()"></div>
+    
+mouse-events-have-key-events "`mouseout` must be accompanied by `blur` for accessibility (https://www.w3.org/WAI/WCAG21/Understanding/keyboard)"
+  at `<div (mouseout)="onMouseOut()" (focus)="onFocus()">`

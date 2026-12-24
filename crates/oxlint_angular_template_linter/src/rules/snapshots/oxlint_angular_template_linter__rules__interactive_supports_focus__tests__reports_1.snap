@@ -1,0 +1,81 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/interactive_supports_focus.rs
+expression: "invalid(&only(\"interactive-supports-focus\", \"\"),\n&[r#\"\n      <div aria-hidden=\"false\" (click)=\"onClick()\"></div>\n    \"#,\nr#\"\n      <div [attr.aria-hidden]=\"false\" (click)=\"onClick()\"></div>\n    \"#,\nr#\"\n      <div role=\"button\" aria-disabled=\"false\" (click)=\"onClick()\"></div>\n    \"#,\nr#\"\n      <div [attr.aria-disabled]=\"false\" (click)=\"onClick()\"></div>\n    \"#,\nr#\"\n      <div role=\"button\" (click)=\"onClick()\"></div>\n    \"#,\nr#\"\n      <span (click)=\"onClick()\">Submit</span>\n    \"#,\nr#\"\n      <SPAN (click)=\"onClick()\">Submit</SPAN>\n    \"#,\nr#\"\n      <div (click)=\"onClick()\" [attr.aria-label]=\"clickableThing\"></div>\n    \"#,\nr#\"\n      <div (click)=\"onClick()\" role=\"invalid\"></div>\n    \"#,\nr#\"\n      <area (click)=\"onClick()\" class=\"foo\">\n    \"#,\nr#\"\n      <a (click)=\"onClick()\">Click me</a>\n    \"#,\nr#\"\n      <div (keyup)=\"onKeyUp()\" (keydown)=\"onKeyDown()\" (keypress)=\"onKeyPress()\">Cannot be focused</div>\n    \"#,\nr#\"\n      <div [attr.contenteditable]=\"false\" (keyup)=\"onKeyUp()\">Cannot be focused</div>\n    \"#,],)"
+---
+
+      <div aria-hidden="false" (click)="onClick()"></div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div aria-hidden="false" (click)="onClick()">`
+
+
+      <div [attr.aria-hidden]="false" (click)="onClick()"></div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div [attr.aria-hidden]="false" (click)="onClick()">`
+
+
+      <div role="button" aria-disabled="false" (click)="onClick()"></div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div role="button" aria-disabled="false" (click)="onClick()">`
+
+
+      <div [attr.aria-disabled]="false" (click)="onClick()"></div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div [attr.aria-disabled]="false" (click)="onClick()">`
+
+
+      <div role="button" (click)="onClick()"></div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div role="button" (click)="onClick()">`
+
+
+      <span (click)="onClick()">Submit</span>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<span (click)="onClick()">`
+
+
+      <SPAN (click)="onClick()">Submit</SPAN>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<SPAN (click)="onClick()">`
+
+
+      <div (click)="onClick()" [attr.aria-label]="clickableThing"></div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div (click)="onClick()" [attr.aria-label]="clickableThing">`
+
+
+      <div (click)="onClick()" role="invalid"></div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div (click)="onClick()" role="invalid">`
+
+
+      <area (click)="onClick()" class="foo">
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<area (click)="onClick()" class="foo">`
+
+
+      <a (click)="onClick()">Click me</a>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<a (click)="onClick()">`
+
+
+      <div (keyup)="onKeyUp()" (keydown)="onKeyDown()" (keypress)="onKeyPress()">Cannot be focused</div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div (keyup)="onKeyUp()" (keydown)="onKeyDown()" (keypress)="onKeyPress()">`
+
+
+      <div [attr.contenteditable]="false" (keyup)="onKeyUp()">Cannot be focused</div>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<div [attr.contenteditable]="false" (keyup)="onKeyUp()">`

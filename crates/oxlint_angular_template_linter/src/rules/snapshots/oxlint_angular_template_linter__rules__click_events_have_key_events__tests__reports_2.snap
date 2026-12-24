@@ -1,0 +1,9 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/click_events_have_key_events.rs
+expression: "invalid(&only(\"click-events-have-key-events\",\nr#\", {\"ignoreWithDirectives\":[\"testDirective\",\"otherDirective\"]}\"#),\n&[r#\"\n      <div myDirective (click)=\"onClick()\"></div>\n    \"#,],)"
+---
+
+      <div myDirective (click)="onClick()"></div>
+    
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div myDirective (click)="onClick()">`

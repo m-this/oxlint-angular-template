@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/click_events_have_key_events.rs
+expression: "invalid(&only(\"click-events-have-key-events\", r#\", {\"requireKeyCode\":true}\"#),\n&[r#\"\n      <div (click)=\"onClick()\" (keydown)=\"onKeydown()\"></div>\n    \"#,\nr#\"\n      <div (click)=\"onClick()\"></div>\n    \"#,],)"
+---
+
+      <div (click)="onClick()" (keydown)="onKeydown()"></div>
+    
+click-events-have-key-events "click must be accompanied by a keyup, keydown or keypress event that specifies a key (e.g. `(keydown.enter)`) for accessibility."
+  at `<div (click)="onClick()" (keydown)="onKeydown()">`
+
+
+      <div (click)="onClick()"></div>
+    
+click-events-have-key-events "click must be accompanied by either keyup, keydown or keypress event for accessibility."
+  at `<div (click)="onClick()">`

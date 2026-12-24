@@ -1,0 +1,15 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/role_has_required_aria.rs
+expression: "invalid(&only(\"role-has-required-aria\", \"\"),\n&[r#\"\n        <div role=\"combobox\"></div>\n      \"#,\nr#\"\n        <DIV role=\"combobox\"></DIV>\n      \"#,],)"
+---
+
+        <div role="combobox"></div>
+      
+role-has-required-aria "The div with role=\"combobox\" does not have required ARIA properties: aria-controls, aria-expanded"
+  at `role="combobox"`
+
+
+        <DIV role="combobox"></DIV>
+      
+role-has-required-aria "The DIV with role=\"combobox\" does not have required ARIA properties: aria-controls, aria-expanded"
+  at `role="combobox"`

@@ -1,0 +1,9 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/label_has_associated_control.rs
+expression: "invalid(&only(\"label-has-associated-control\",\nr#\", {\"labelComponents\":[{\"inputs\":[\"id\"],\"selector\":\"app-label\"}]}\"#),\n&[r#\"\n        <app-label anotherAttribute=\"id\"></app-label>\n      \"#,],)"
+---
+
+        <app-label anotherAttribute="id"></app-label>
+      
+label-has-associated-control "A label component must be associated with a form element"
+  at `<app-label anotherAttribute="id">`

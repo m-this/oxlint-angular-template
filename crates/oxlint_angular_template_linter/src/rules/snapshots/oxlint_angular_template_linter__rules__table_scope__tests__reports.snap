@@ -1,0 +1,21 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/table_scope.rs
+expression: "invalid(&only(\"table-scope\", \"\"),\n&[\"\n        {{ test }}<div scope></div>\n      \",\nr#\"\n        <div [attr.scope]=\"scope\"></div><p></p>\n      \"#,\nr#\"\n        <DIV [attr.scope]=\"scope\"></DIV><P></P>\n      \"#,],)"
+---
+
+        {{ test }}<div scope></div>
+      
+table-scope "The `scope` attribute should only be on the `<th>` element"
+  at `scope`
+
+
+        <div [attr.scope]="scope"></div><p></p>
+      
+table-scope "The `scope` attribute should only be on the `<th>` element"
+  at `[attr.scope]="scope"`
+
+
+        <DIV [attr.scope]="scope"></DIV><P></P>
+      
+table-scope "The `scope` attribute should only be on the `<th>` element"
+  at `[attr.scope]="scope"`

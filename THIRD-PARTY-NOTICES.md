@@ -55,3 +55,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+## aria-query and axobject-query
+
+`crates/oxlint_angular_template_linter/src/rules/aria_tables.rs` is generated from [`aria-query`](https://github.com/A11yance/aria-query) 5.3.2 and [`axobject-query`](https://github.com/A11yance/axobject-query) 4.1.0, both Copyright 2020 A11yance and under the [Apache License 2.0](LICENSE).

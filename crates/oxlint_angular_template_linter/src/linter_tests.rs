@@ -189,6 +189,29 @@ fn reports_what_an_unknown_value_does_not_change() {
 }
 
 #[test]
+fn accessibility_rules_run_next_to_an_unknown_value_when_a_tag_is_enough() {
+    let config = r#"{ "rules": {
+        "alt-text": "error",
+        "no-autofocus": "error",
+        "no-distracting-elements": "error",
+        "role-has-required-aria": "error",
+        "table-scope": "error",
+        "valid-aria": "error"
+    } }"#;
+    let template = "`<blink></blink><div role=\"slider\"></div><td scope=\"row\"></td>\
+                    <p aria-labell=\"a\"></p>`";
+    let reports = "Error no-distracting-elements at `<blink>`\n\
+                   Error role-has-required-aria at `role=\"slider\"`\n\
+                   Error table-scope at `scope=\"row\"`\n\
+                   Error valid-aria at `aria-labell=\"a\"`\n";
+    assert_eq!(lint_inline(config, "", template), reports);
+    // An `<object>` may get its text from the value, and `autofocus` its `<dialog>`
+    let with_value = template.replacen('`', "`<object>${x}</object><input autofocus>", 1);
+    let expected = format!("Warning unchecked at `${{x}}`\n{reports}");
+    assert_eq!(lint_inline(config, "", &with_value), expected);
+}
+
+#[test]
 fn ignores_files_without_a_component() {
     assert_eq!(linter().lint_component("const a = b == c; ((("), []);
 }

@@ -1,0 +1,21 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/no_distracting_elements.rs
+expression: "invalid(&only(\"no-distracting-elements\", \"\"),\n&[\"\n        <marquee></marquee>{{ test }}\n      \",\n\"\n        <MARQUEE></MARQUEE>{{ test }}\n      \",\n\"\n        <div></div><blink></blink>\n      \",],)"
+---
+
+        <marquee></marquee>{{ test }}
+      
+no-distracting-elements "Do not use <marquee> elements as they can create visual accessibility issues and are deprecated"
+  at `<marquee>`
+
+
+        <MARQUEE></MARQUEE>{{ test }}
+      
+no-distracting-elements "Do not use <MARQUEE> elements as they can create visual accessibility issues and are deprecated"
+  at `<MARQUEE>`
+
+
+        <div></div><blink></blink>
+      
+no-distracting-elements "Do not use <blink> elements as they can create visual accessibility issues and are deprecated"
+  at `<blink>`

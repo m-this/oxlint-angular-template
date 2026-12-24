@@ -1,0 +1,100 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/valid_aria.rs
+expression: "invalid(&only(\"valid-aria\", \"\"),\n&[r#\"\n        <div aria-roledescriptio=\"text\">Text</div>\n        <input [aria-labelby]=\"label\">\n        <input [attr.aria-requiredIf]=\"required\">\n      \"#,\nr#\"\n        <INPUT [aria-labelby]=\"label\">\n      \"#,\nr#\"\n        <div aria-expanded=\"notABoolean\">notABoolean</div>\n        <div aria-haspopup=\"notAToken\">notAToken</div>\n        <input [attr.aria-rowcount]=\"{ a: 2 }\">notAnInteger\n        <div aria-relevant=\"notATokenList\">notATokenList</div>\n        <div aria-checked=\"notATristate\">notATristate</div>\n        <div role=\"slider\" [attr.aria-valuemin]=\"[1, 2]\">notANumber</div>\n        <input [attr.aria-placeholder]=\"4\">notAPlaceholder\n               @@@@@@@@@@@@@@@@@@@@@@@@@@@\n      \"#,\nr#\"\n        <div aria-relevant=\"additions notAToken\">Text</div>\n        <div aria-dropeffect=\"copy notAToken\">Text</div>\n        <div aria-relevant=\"   \">Text</div>\n      \"#,\nr#\"\n        <div [attr.ariaLabel]=\"label\"></div>\n      \"#,\nr#\"\n        <app-foo [attr.ariaLabel]=\"x\"></app-foo>\n      \"#,\nr#\"\n        <div [attr.ariaDescribedBy]=\"x\"></div>\n      \"#,\nr#\"\n        <div [attr.ariaLabelby]=\"x\"></div>\n      \"#,\nr#\"\n        <div [attr.aria-labelby]=\"x\"></div>\n      \"#,\nr#\"\n        <div [attr.ARIA-labelx]=\"x\"></div>\n      \"#,\nr#\"\n        <div aria-Hidden=\"notABoolean\"></div>\n      \"#,],)"
+---
+
+        <div aria-roledescriptio="text">Text</div>
+        <input [aria-labelby]="label">
+        <input [attr.aria-requiredIf]="required">
+      
+valid-aria "The `aria-roledescriptio` is an invalid ARIA attribute"
+  at `aria-roledescriptio="text"`
+valid-aria "The `aria-labelby` is an invalid ARIA attribute"
+  at `[aria-labelby]="label"`
+valid-aria "The `aria-requiredIf` is an invalid ARIA attribute"
+  at `[attr.aria-requiredIf]="required"`
+
+
+        <INPUT [aria-labelby]="label">
+      
+valid-aria "The `aria-labelby` is an invalid ARIA attribute"
+  at `[aria-labelby]="label"`
+
+
+        <div aria-expanded="notABoolean">notABoolean</div>
+        <div aria-haspopup="notAToken">notAToken</div>
+        <input [attr.aria-rowcount]="{ a: 2 }">notAnInteger
+        <div aria-relevant="notATokenList">notATokenList</div>
+        <div aria-checked="notATristate">notATristate</div>
+        <div role="slider" [attr.aria-valuemin]="[1, 2]">notANumber</div>
+        <input [attr.aria-placeholder]="4">notAPlaceholder
+               @@@@@@@@@@@@@@@@@@@@@@@@@@@
+      
+valid-aria "The `aria-expanded` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `aria-expanded="notABoolean"`
+valid-aria "The `aria-haspopup` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `aria-haspopup="notAToken"`
+valid-aria "The `aria-rowcount` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `[attr.aria-rowcount]="{ a: 2 }"`
+valid-aria "The `aria-relevant` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `aria-relevant="notATokenList"`
+valid-aria "The `aria-checked` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `aria-checked="notATristate"`
+valid-aria "The `aria-valuemin` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `[attr.aria-valuemin]="[1, 2]"`
+valid-aria "The `aria-placeholder` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `[attr.aria-placeholder]="4"`
+
+
+        <div aria-relevant="additions notAToken">Text</div>
+        <div aria-dropeffect="copy notAToken">Text</div>
+        <div aria-relevant="   ">Text</div>
+      
+valid-aria "The `aria-relevant` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `aria-relevant="additions notAToken"`
+valid-aria "The `aria-dropeffect` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `aria-dropeffect="copy notAToken"`
+valid-aria "The `aria-relevant` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `aria-relevant="   "`
+
+
+        <div [attr.ariaLabel]="label"></div>
+      
+valid-aria "`attr.ariaLabel` sets a literal attribute named `ariaLabel`; use the hyphenated `attr.aria-label` instead"
+  at `[attr.ariaLabel]="label"`
+
+
+        <app-foo [attr.ariaLabel]="x"></app-foo>
+      
+valid-aria "`attr.ariaLabel` sets a literal attribute named `ariaLabel`; use the hyphenated `attr.aria-label` instead"
+  at `[attr.ariaLabel]="x"`
+
+
+        <div [attr.ariaDescribedBy]="x"></div>
+      
+valid-aria "`attr.ariaDescribedBy` sets a literal attribute named `ariaDescribedBy`; use the hyphenated `attr.aria-describedby` instead"
+  at `[attr.ariaDescribedBy]="x"`
+
+
+        <div [attr.ariaLabelby]="x"></div>
+      
+valid-aria "The `ariaLabelby` is an invalid ARIA attribute"
+  at `[attr.ariaLabelby]="x"`
+
+
+        <div [attr.aria-labelby]="x"></div>
+      
+valid-aria "The `aria-labelby` is an invalid ARIA attribute"
+  at `[attr.aria-labelby]="x"`
+
+
+        <div [attr.ARIA-labelx]="x"></div>
+      
+valid-aria "The `ARIA-labelx` is an invalid ARIA attribute"
+  at `[attr.ARIA-labelx]="x"`
+
+
+        <div aria-Hidden="notABoolean"></div>
+      
+valid-aria "The `aria-Hidden` has an invalid value. Check the valid values at https://raw.githack.com/w3c/aria/stable/#roles"
+  at `aria-Hidden="notABoolean"`

@@ -1,0 +1,9 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/elements_content.rs
+expression: "invalid(&only(\"elements-content\", r#\", {\"allowList\":[\"aria-labelledby\"]}\"#),\n&[r#\"\n        <button [ariaLabelledBy]=\"label\"></button>\n      \"#,],)"
+---
+
+        <button [ariaLabelledBy]="label"></button>
+      
+elements-content "<button> should have content"
+  at `<button [ariaLabelledBy]="label">`

@@ -1,0 +1,9 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/interactive_supports_focus.rs
+expression: "invalid(&only(\"interactive-supports-focus\", r#\", {\"allowList\":[]}\"#),\n&[r#\"\n      <form (keydown)=\"onKeyDown()\"></form>\n    \"#,],)"
+---
+
+      <form (keydown)="onKeyDown()"></form>
+    
+interactive-supports-focus "Elements with interaction handlers must be focusable."
+  at `<form (keydown)="onKeyDown()">`
