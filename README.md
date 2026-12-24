@@ -157,6 +157,19 @@ An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression,
 
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
+They also work in the `//` and `/* */` comments that Angular accepts between the attributes of a start tag, since 22.0:
+
+```html
+<button
+  // eslint-disable-next-line eqeqeq -- the API sends numbers as strings
+  [disabled]="count == 0"
+  /* eslint-disable-next-line no-call-expression */
+  [title]="label()"
+></button>
+```
+
+They cover what they do in HTML comments: `eslint-disable-next-line` the line after the comment, not the whole attribute, and `eslint-disable` everything up to an `eslint-enable`, past the end of the tag. A report on the element itself, such as that of `button-has-type`, is where its tag starts. To disable it, put `eslint-disable-line` on the line of the `<`, or an HTML comment before the tag. As in HTML comments, `eslint-disable` and `eslint-enable` work after `//` too, where ESLint only takes them in `/* */`.
+
 They work in the TypeScript comments of a component as well, for its inline template. `eslint-disable-next-line` above the `template` property, or above the `const` it names, covers the whole template. The rules need their prefix there, `@angular-eslint/template/` or `angular-template/`: `eqeqeq` alone is the rule for TypeScript code.
 
 `--report-unused-disable-directives` warns about the comments that disable nothing, as `unused-disable-directive`. `--report-unused-disable-directives-severity` takes `off`, `warn` or `error` instead. A name that is not of a rule here counts as unused in a template. In TypeScript comments, only the names with a prefix are looked at. A template with a `syntax` or `unchecked` report is left out, since a comment may be there for what was not checked.

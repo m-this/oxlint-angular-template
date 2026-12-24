@@ -35,6 +35,82 @@ fn comments_disable_rules() {
     insta::assert_snapshot!(reports.join("\n"));
 }
 
+#[test]
+fn comments_in_start_tags_disable_rules() {
+    let two = "Error eqeqeq at `b == c`\nError eqeqeq at `e == f`\n";
+    let first = "Error eqeqeq at `b == c`\n";
+    let last = "Error eqeqeq at `e == f`\n";
+    let cases = [
+        // The next attribute
+        ("<p\n// eslint-disable-next-line eqeqeq\n[a]='b == c'\n[d]='e == f'></p>", last),
+        ("<p\n/* oxlint-disable-next-line */\n[a]='b == c'\n[d]='e == f'></p>", last),
+        (
+            "<p\n/* eslint-disable-next-line eqeqeq --\nwhy */\n[a]='b == c'\n[d]='e == f'></p>",
+            last,
+        ),
+        ("<p\n// eslint-disable-next-line alt-text\n[a]='b == c'\n[d]='e == f'></p>", two),
+        // Its line
+        ("<p\n[a]='b == c' // eslint-disable-line eqeqeq -- why\n[d]='e == f'></p>", last),
+        ("<p\n[a]='b == c'/* eslint-disable-line */\n[d]='e == f'></p>", last),
+        ("<p [a]='b == c'\n// eslint-disable-line >\n>{{ e == f }}</p>", two),
+        // What follows it, until a comment of any kind enables the rule
+        ("<p [a]='b == c' /* eslint-disable eqeqeq */ [d]='e == f'>{{ g == h }}</p>", first),
+        ("<p\n// eslint-disable\n[a]='b == c'\n// eslint-enable eqeqeq\n[d]='e == f'></p>", last),
+        ("<p /* eslint-disable */ [a]='b == c'><!-- eslint-enable -->{{ e == f }}</p>", last),
+        ("<!-- eslint-disable --><br [a]='b == c' /* eslint-enable */ [d]='e == f' />", last),
+    ];
+    for (source, expected) in cases {
+        assert_eq!(lint(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn a_report_on_a_tag_is_where_the_tag_starts() {
+    let json = r#"{ "rules": { "button-has-type": "error" } }"#;
+    let linter = Linter::new(Config::from_json(json).unwrap());
+    let is_reported = |source: &str| !linter.lint_template(source).is_empty();
+    assert!(!is_reported("<button // eslint-disable-line button-has-type\n[a]='b'></button>"));
+    assert!(!is_reported("<!-- eslint-disable-next-line -->\n<button\n[a]='b'></button>"));
+    assert!(is_reported("<button\n// eslint-disable-next-line button-has-type\n[a]='b'></button>"));
+    assert!(is_reported("<button\n/* eslint-disable button-has-type */></button>"));
+}
+
+#[test]
+fn only_comments_in_start_tags_hold_directives() {
+    for source in [
+        "<a title='// eslint-disable-line' [b]='a == b'></a>",
+        "<a title='/* eslint-disable */' [b]='a == b'></a>",
+        "<a href='https://a.b//eslint-disable-line' [b]='a == b'></a>",
+        "<a href='https://a.b/\n// eslint-disable-next-line\n' [b]='a == b'></a>",
+        "<a [/*eslint-disable*/]='c' [b]='a == b'></a>",
+        "<p // about eslint-disable\n[b]='a == b'></p>",
+        "<p>// eslint-disable-line {{ a == b }}</p>",
+        "<p>/* eslint-disable */ {{ a == b }}</p>",
+    ] {
+        assert_eq!(lint(source), "Error eqeqeq at `a == b`\n", "{source}");
+    }
+}
+
+#[test]
+fn a_comment_does_not_hide_that_a_tag_is_not_closed() {
+    for source in [
+        "<p // eslint-disable-line>{{ a == b }}</p>",
+        "<p /* eslint-disable [b]='a == b'></p>",
+        "<p /* eslint-disable */ [b]='a == b'",
+    ] {
+        let diagnostics = linter().lint_template(source);
+        let rules = diagnostics.iter().map(|it| it.rule).collect::<Vec<_>>();
+        assert_eq!(rules, ["syntax"], "{source}");
+    }
+}
+
+#[test]
+fn comments_in_start_tags_disable_rules_in_inline_templates() {
+    let source = "@Component({ template: `<p\n// eslint-disable-next-line eqeqeq\n[a]='b == c'\n[d]='e == f'></p>` }) class A {}";
+    let report = describe(source, &linter().lint_component(source));
+    assert_eq!(report, "Error eqeqeq at `e == f`\n");
+}
+
 /// The diagnostics of unused directives, with everything else off or on.
 fn unused(source: &str, lint: fn(&Linter, &str) -> Vec<Diagnostic>) -> String {
     let config = r#"{ "options": { "reportUnusedDisableDirectives": "warn" } }"#;
@@ -64,6 +140,22 @@ fn reports_unused_directives() {
         "<!-- eslint-disable eqeqeq -->\n<!-- eslint-disable-next-line eqeqeq -->\n{{ a == b }}",
         // Nothing tells what is wrong in what is not read
         "<!-- eslint-disable eqeqeq -->\n{{ 1.5.2 }}",
+    ];
+    let reports =
+        cases.map(|source| format!("{source}\n=> {}", unused(source, Linter::lint_template)));
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
+#[test]
+fn reports_unused_directives_in_start_tags() {
+    let cases = [
+        "<p\n// eslint-disable-next-line eqeqeq -- why\n[a]='b'></p>",
+        "<p /* eslint-disable-line */ [a]='b'></p>",
+        "<p\n// eslint-disable-next-line eqeqeq\n[a]='b == c'></p>",
+        "<p\n/* eslint-disable-next-line eqeqeq, alt-text */\n[a]='b == c'></p>",
+        "<p\n[a]='b == c'\n// eslint-disable-next-line eqeqeq\n></p>",
+        "<p /* eslint-enable eqeqeq */></p>",
+        "<p title='// eslint-disable-line'></p>",
     ];
     let reports =
         cases.map(|source| format!("{source}\n=> {}", unused(source, Linter::lint_template)));
