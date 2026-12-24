@@ -27,6 +27,7 @@ mod prefer_built_in_pipes;
 mod prefer_class_binding;
 mod prefer_contextual_for_variables;
 mod prefer_control_flow;
+mod prefer_let_for_async_pipe;
 mod prefer_ngsrc;
 mod prefer_self_closing_tags;
 mod prefer_static_string_properties;
@@ -36,6 +37,7 @@ mod require_switch_default;
 #[cfg(test)]
 mod tests;
 mod use_track_by_function;
+mod views;
 
 type Options = Map<String, Value>;
 
@@ -46,7 +48,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 30] = [
+pub(crate) const ALL: [RuleDefinition; 31] = [
     RuleDefinition {
         name: "banana-in-box",
         is_recommended: true,
@@ -169,6 +171,11 @@ pub(crate) const ALL: [RuleDefinition; 30] = [
         name: "prefer-control-flow",
         is_recommended: true,
         build: |options| no_options(options, prefer_control_flow::PreferControlFlow),
+    },
+    RuleDefinition {
+        name: "prefer-let-for-async-pipe",
+        is_recommended: false,
+        build: |options| no_options(options, prefer_let_for_async_pipe::PreferLetForAsyncPipe),
     },
     RuleDefinition {
         name: "prefer-ngsrc",

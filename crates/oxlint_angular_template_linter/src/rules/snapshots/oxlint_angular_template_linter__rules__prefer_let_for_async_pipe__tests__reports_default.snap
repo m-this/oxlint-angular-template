@@ -1,0 +1,248 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/prefer_let_for_async_pipe_tests.rs
+expression: "invalid(&only(\"prefer-let-for-async-pipe\", \"\"), INVALID_DEFAULT)"
+---
+{{ user$ | async }}
+{{ user$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+{{ user$ | async }}
+{{ this.user$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `this.user$ | async`
+
+@if (condition) {
+  {{ user$ | async }}
+  {{ user$ | async }}
+}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+@for (item of items; track item) {
+  {{ user$ | async }}
+  {{ user$ | async }}
+}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+{{ user$ | async }}
+{{ user$ | async }}
+{{ user$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+{{ getUser$() | async }}
+{{ getUser$() | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `getUser$() | async`
+
+<div *ngIf="user$ | async"></div>
+<div *ngIf="user$ | async"></div>
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+<li *ngFor="let user of users$ | async"></li>
+<li *ngFor="let user of users$ | async"></li>
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `users$ | async`
+
+@if (user$ | async) {}
+@if (user$ | async) {}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+{{ (items$ | async)?.length }}
+@for (item of items$ | async; track item) {}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `items$ | async`
+
+{{ state$ | async }}
+@switch (state$ | async) {
+  @case ('ready') { <p>Ready</p> }
+}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `state$ | async`
+
+@switch (mode) {
+  @case ('first') {
+    {{ user$ | async }}
+    {{ user$ | async }}
+  }
+}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+{{ ready$ | async }}
+@defer (when ready$ | async) { <p>Ready</p> }
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `ready$ | async`
+
+@defer {
+  {{ user$ | async }}
+  {{ user$ | async }}
+}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+@defer { <p>Loaded</p> } @placeholder {
+  {{ user$ | async }}
+  {{ user$ | async }}
+}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+@let first = user$ | async;
+@let second = user$ | async;
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+<div [title]="user$ | async"></div>
+<div [title]="user$ | async"></div>
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+<div [title]="user$ | async" [attr.aria-label]="user$ | async"></div>
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+@if (condition) {
+  @let user$ = selectedUser$;
+}
+{{ user$ | async }}
+{{ this.user$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `this.user$ | async`
+
+@let user$ = selectedUser$;
+{{ user$ | async }}
+{{ this.user$ | async }}
+{{ user$ | async }}
+{{ this.user$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `this.user$ | async`
+
+<section *ngIf="visible" [title]="user$ | async" [attr.aria-label]="user$ | async"></section>
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+@boundary { <p>Loaded</p> } @error {
+  {{ user$ | async }}
+  {{ user$ | async }}
+}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+<ng-content>
+  {{ user$ | async }}
+  {{ user$ | async }}
+</ng-content>
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+<ng-content>@let user$ = selectedUser$;</ng-content>
+{{ user$ | async }}
+{{ this.user$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `this.user$ | async`
+
+{{ retryable$ | async }}
+@boundary { <p>Loaded</p> } @error (when retryable$ | async) { <p>Failed</p> }
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `retryable$ | async`
+
+{{ $error.user$ | async }}
+@boundary { <p>Loaded</p> } @error (when this.$error.user$ | async) { <p>Failed</p> }
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `this.$error.user$ | async`
+
+@boundary { <p>Loaded</p> } @error (when ($error.a$ | async) || ($error.a$ | async)) { <p>Failed</p> }
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `$error.a$ | async`
+
+{{ (user$) | async }}
+{{ (user$) | async }}
+{{ user$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `(user$) | async`
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+{{ (enabled ? first$ : second$) | async }}
+{{ (enabled ? first$ : second$) | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `(enabled ? first$ : second$) | async`
+
+{{ (user?.profile).stream$ | async }}
+{{ ((user?.profile)).stream$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `((user?.profile)).stream$ | async`
+
+{{ get$(`users/${id}`) | async }}
+{{ get$(`users/${id}`) | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `get$(`users/${id}`) | async`
+
+{{ stream`users/${id}` | async }}
+{{ stream`users/${id}` | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `stream`users/${id}` | async`
+
+<user-card>
+  @content(header) {
+    {{ user$ | async }}
+    {{ user$ | async }}
+  }
+</user-card>
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user$ | async`
+
+@let user$ = other$;
+{{ this.user$ | async }}
+{{ (this).user$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `(this).user$ | async`
+
+{{ streams[id] | async }}
+{{ streams[id] | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `streams[id] | async`
+
+{{ user!.stream$ | async }}
+{{ user!.stream$ | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `user!.stream$ | async`
+
+{{ get$(!a) | async }}
+{{ get$(!a) | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `get$(!a) | async`
+
+{{ get$(-a) | async }}
+{{ get$(-a) | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `get$(-a) | async`
+
+{{ get$(a + b) | async }}
+{{ get$(a + b) | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `get$(a + b) | async`
+
+{{ get$([a, b]) | async }}
+{{ get$([a, b]) | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `get$([a, b]) | async`
+
+{{ get$(typeof a) | async }}
+{{ get$(typeof a) | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `get$(typeof a) | async`
+
+{{ get$({ id: 1, ...rest }) | async }}
+{{ get$({ 'id': 1, ...rest }) | async }}
+prefer-let-for-async-pipe "The same async pipe expression is used more than once in this template view. Assign its result to an `@let` variable and reuse it."
+  at `get$({ 'id': 1, ...rest }) | async`
