@@ -7,8 +7,9 @@ use super::{
         syntax_tree::Value,
     },
     classes::metadata_property,
+    implements::add_interface,
 };
-use crate::{Rule, TypeScriptContext};
+use crate::{Remedy, Rule, TypeScriptContext};
 
 #[derive(Debug)]
 pub(crate) struct PreferOnPush {
@@ -103,8 +104,15 @@ impl Rule for UsePipeTransformInterface {
             let class = decorator.class;
             if tree.interfaces(class).all(|name| name != "PipeTransform") {
                 let named = tree.child(class, "id").unwrap_or(class);
-                context
-                    .report(tree.span(named), "Pipes should implement `PipeTransform` interface");
+                // Its parameters are `any`: every method has the type of its `transform`
+                let fix = (!tree.public_method(class, "transform").is_empty())
+                    .then(|| add_interface(context, class, "PipeTransform", true))
+                    .flatten();
+                context.report_with(
+                    tree.span(named),
+                    "Pipes should implement `PipeTransform` interface".to_owned(),
+                    fix.map(Remedy::Fix),
+                );
             }
         }
     }

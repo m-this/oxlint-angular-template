@@ -6,6 +6,7 @@ mod bindings;
 mod class_suffix;
 mod classes;
 mod element_selector;
+mod implements;
 mod lifecycle;
 mod metadata;
 mod naming_convention;
