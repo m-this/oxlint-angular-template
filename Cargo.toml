@@ -16,6 +16,8 @@ fast-glob = "1.1.1"
 ignore = "0.4.35"
 insta = "1.49.0"
 lexopt = "0.3.2"
+lsp-server = "0.10.0"
+lsp-types = "0.97.0"
 oxc-htmlish-parser = "0.0.21"
 oxc_allocator = "0.164.0"
 oxc_ast = { version = "0.164.0", features = ["serialize"] }

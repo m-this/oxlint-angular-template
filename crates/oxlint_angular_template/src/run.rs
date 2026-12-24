@@ -19,7 +19,7 @@ use crate::{
     files::{self, FileKind, LintedFile},
 };
 
-const CONFIG_FILE: &str = "oxlint-angular-template.json";
+pub(crate) const CONFIG_FILE: &str = "oxlint-angular-template.json";
 const THREADS_MAX: usize = 64;
 
 #[derive(Debug)]
@@ -68,14 +68,8 @@ impl Outcome {
 
 pub(crate) fn run(arguments: &Arguments) -> Result<Outcome, CliError> {
     let start = Instant::now();
-    let mut config = config(arguments.config.as_deref())?;
-    let options = &mut config.options;
-    options.deny_warnings |= arguments.deny_warnings;
-    options.warnings_max = arguments.warnings_max.or(options.warnings_max);
-    if let Some(level) = arguments.unused_directives {
-        options.unused_directives = level.0;
-    }
-    let options = options.clone();
+    let config = config(arguments, Path::new(""))?;
+    let options = config.options.clone();
     let linter = Linter::new(config);
     let mut files = files::find(&arguments.paths)?;
     files.retain(|file| !linter.is_ignored(&file.path));
@@ -96,14 +90,23 @@ pub(crate) fn run(arguments: &Arguments) -> Result<Outcome, CliError> {
     })
 }
 
-fn config(path: Option<&Path>) -> Result<Config, CliError> {
-    let default = Path::new(CONFIG_FILE);
-    let (path, config) = match path {
+/// The configuration of a run in `directory`.
+pub(crate) fn config(arguments: &Arguments, directory: &Path) -> Result<Config, CliError> {
+    let default = directory.join(CONFIG_FILE);
+    let (path, config) = match arguments.config.as_deref() {
         Some(path) => (path, Config::from_file(path)),
-        None if default.is_file() => (default, Config::from_file(default)),
-        None => (default, Config::recommended()),
+        None if default.is_file() => (&*default, Config::from_file(&default)),
+        None => (&*default, Config::recommended()),
     };
-    config.map_err(|source| CliError::Config { path: path.to_path_buf(), source })
+    let mut config =
+        config.map_err(|source| CliError::Config { path: path.to_path_buf(), source })?;
+    let options = &mut config.options;
+    options.deny_warnings |= arguments.deny_warnings;
+    options.warnings_max = arguments.warnings_max.or(options.warnings_max);
+    if let Some(level) = arguments.unused_directives {
+        options.unused_directives = level.0;
+    }
+    Ok(config)
 }
 
 /// Lints `files` on threads with the stack the parsers need. Fails on the first file, by path,
@@ -149,10 +152,7 @@ fn lint_file(
     let path = &file.path;
     let mut source = read(path)?;
     let diagnostics = if fix == FixKinds::default() {
-        match file.kind {
-            FileKind::Template => linter.lint_template_at(path, &source),
-            FileKind::Component => linter.lint_component_at(path, &source),
-        }
+        lint_source(linter, path, file.kind, &source)
     } else {
         let Fixed { source: fixed, diagnostics } = match file.kind {
             FileKind::Template => linter.fix_template_at(path, source.clone(), fix),
@@ -167,6 +167,18 @@ fn lint_file(
     };
     let name = path.display().to_string();
     Ok((!diagnostics.is_empty()).then_some(FileReport { name, source, diagnostics }))
+}
+
+pub(crate) fn lint_source(
+    linter: &Linter,
+    path: &Path,
+    kind: FileKind,
+    source: &str,
+) -> Vec<Diagnostic> {
+    match kind {
+        FileKind::Template => linter.lint_template_at(path, source),
+        FileKind::Component => linter.lint_component_at(path, source),
+    }
 }
 
 fn read(path: &Path) -> Result<String, CliError> {

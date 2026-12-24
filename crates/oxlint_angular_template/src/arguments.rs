@@ -8,6 +8,8 @@ pub(crate) enum Command {
     Help,
     Version,
     Lint(Arguments),
+    /// Only with the arguments a language server has a use for.
+    Serve(Arguments),
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -34,6 +36,7 @@ pub(crate) enum Format {
 
 pub(crate) fn parse(mut parser: lexopt::Parser) -> Result<Command, lexopt::Error> {
     let mut arguments = Arguments::default();
+    let mut is_server = false;
     while let Some(argument) = parser.next()? {
         match argument {
             Arg::Short('h') | Arg::Long("help") => return Ok(Command::Help),
@@ -44,6 +47,7 @@ pub(crate) fn parse(mut parser: lexopt::Parser) -> Result<Command, lexopt::Error
             Arg::Short('f') | Arg::Long("format") => {
                 arguments.format = parser.value()?.parse_with(format)?;
             }
+            Arg::Long("lsp") => is_server = true,
             Arg::Long("threads") => arguments.threads = Some(parser.value()?.parse()?),
             Arg::Long("fix") => arguments.fix.fixes = true,
             Arg::Long("fix-suggestions") => arguments.fix.suggestions = true,
@@ -64,7 +68,18 @@ pub(crate) fn parse(mut parser: lexopt::Parser) -> Result<Command, lexopt::Error
             argument => return Err(argument.unexpected()),
         }
     }
-    Ok(Command::Lint(arguments))
+    if !is_server {
+        return Ok(Command::Lint(arguments));
+    }
+    let taken = Arguments {
+        config: arguments.config.clone(),
+        unused_directives: arguments.unused_directives,
+        ..Arguments::default()
+    };
+    if arguments != taken {
+        return Err("--lsp only takes --config and the options about unused directives".into());
+    }
+    Ok(Command::Serve(arguments))
 }
 
 fn set_unused_directives(arguments: &mut Arguments, level: Level) -> Result<(), lexopt::Error> {
@@ -122,6 +137,17 @@ mod tests {
     }
 
     #[test]
+    fn serves_with_the_options_about_the_configuration() {
+        let expected = Arguments {
+            config: Some("lint.json".into()),
+            unused_directives: Some(Level(Some(Severity::Warning))),
+            ..Arguments::default()
+        };
+        let arguments = ["--lsp", "-c", "lint.json", "--report-unused-disable-directives"];
+        assert_eq!(parse_all(&arguments).unwrap(), Command::Serve(expected));
+    }
+
+    #[test]
     fn rejects_what_it_does_not_know() {
         for arguments in [
             &["--fix-dangerously"][..],
@@ -129,6 +155,8 @@ mod tests {
             &["--threads", "0"],
             &["--config"],
             &["--max-warnings", "-1"],
+            &["--lsp", "src"],
+            &["--fix", "--lsp"],
             &["--report-unused-disable-directives-severity", "2"],
             &[
                 "--report-unused-disable-directives",

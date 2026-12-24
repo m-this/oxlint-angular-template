@@ -650,3 +650,29 @@ fn refuses_invalid_options() {
     });
     insta::assert_snapshot!(errors.join("\n"));
 }
+
+/// Editors lint at any moment.
+#[test]
+fn takes_code_cut_anywhere() {
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let rules = crate::rules::all().map(|it| format!(r#""{}": "error""#, it.name));
+    let rules = rules.collect::<Vec<_>>().join(", ");
+    let linter =
+        Linter::new(Config::from_json(&format!(r#"{{ "rules": {{ {rules} }} }}"#)).unwrap());
+    for (name, is_component) in
+        [("counter.component.ts", true), ("reading-list.html", false), ("weather.html", false)]
+    {
+        let source = std::fs::read_to_string(examples.join(name)).unwrap();
+        for (end, _) in source.char_indices() {
+            let source = &source[..end];
+            let diagnostics = if is_component {
+                linter.lint_component(source)
+            } else {
+                linter.lint_template(source)
+            };
+            for Diagnostic { rule, span, .. } in diagnostics {
+                assert!(span.end as usize <= end, "{rule} goes past the end of {source}");
+            }
+        }
+    }
+}

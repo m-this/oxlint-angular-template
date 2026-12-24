@@ -23,4 +23,12 @@ pub(crate) enum CliError {
     Render(#[from] std::fmt::Error),
     #[error("a worker thread panicked, this is a bug")]
     Worker,
+    #[error("cannot lint {path}: a rule panicked, this is a bug", path = .0.display())]
+    Rule(PathBuf),
+    #[error("language server: {0}")]
+    Protocol(#[from] lsp_server::ProtocolError),
+    #[error("language server: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("the editor left without a shutdown request")]
+    Disconnected,
 }

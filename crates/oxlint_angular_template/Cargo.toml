@@ -17,10 +17,13 @@ path = "src/main.rs"
 [dependencies]
 ignore.workspace = true
 lexopt.workspace = true
+lsp-server.workspace = true
+lsp-types.workspace = true
 oxlint_angular_template_linter.workspace = true
 oxlint_angular_template_syntax.workspace = true
 oxc_diagnostics.workspace = true
 oxc_span.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

@@ -3,6 +3,7 @@
 mod arguments;
 mod error;
 mod files;
+mod lsp;
 mod report;
 mod run;
 
@@ -18,6 +19,7 @@ const HELP: &str = "\
 Lints Angular templates, in .html files and inline in components, and TypeScript code.
 
 Usage: oxlint-angular-template [OPTIONS] [PATH]...
+       oxlint-angular-template --lsp [OPTIONS]
 
 Arguments:
   [PATH]...              Files or directories to lint [default: .]
@@ -34,6 +36,8 @@ Options:
       --report-unused-disable-directives-severity <SEVERITY>
                          The same as off, warn or error
       --threads <N>      Number of threads [default: one per core]
+      --lsp              Start a language server on stdin and stdout, for editors. Takes --config
+                         and the options about unused directives
   -h, --help             Print this help
   -V, --version          Print the version
 
@@ -55,18 +59,19 @@ fn main() -> ExitCode {
 
 /// Whether the templates pass.
 fn execute() -> Result<bool, CliError> {
-    let mut stdout = io::stdout().lock();
     match arguments::parse(lexopt::Parser::from_env())? {
-        Command::Help => stdout.write_all(HELP.as_bytes())?,
-        Command::Version => writeln!(stdout, "{}", env!("CARGO_PKG_VERSION"))?,
-        Command::Lint(arguments) => return lint(&arguments, &mut stdout),
+        Command::Help => io::stdout().write_all(HELP.as_bytes())?,
+        Command::Version => writeln!(io::stdout(), "{}", env!("CARGO_PKG_VERSION"))?,
+        Command::Lint(arguments) => return lint(&arguments),
+        Command::Serve(arguments) => lsp::serve(&arguments)?,
     }
     Ok(true)
 }
 
-fn lint(arguments: &Arguments, stdout: &mut impl Write) -> Result<bool, CliError> {
+fn lint(arguments: &Arguments) -> Result<bool, CliError> {
     let outcome = run::run(arguments)?;
     let output = report::render(&outcome, arguments.format)?;
+    let mut stdout = io::stdout().lock();
     stdout.write_all(output.as_bytes())?;
     stdout.flush()?;
     Ok(!outcome.is_failure())

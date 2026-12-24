@@ -14,7 +14,7 @@ use crate::{
     run::{FileReport, Outcome},
 };
 
-const PLUGIN: &str = "angular-template";
+pub(crate) const PLUGIN: &str = "angular-template";
 
 pub(crate) fn render(outcome: &Outcome, format: Format) -> Result<String, CliError> {
     match format {

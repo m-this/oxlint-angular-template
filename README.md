@@ -26,6 +26,46 @@ Warnings do not fail a run, except with the options of oxlint: `--deny-warnings`
 
 It skips hidden files, files ignored by git and `node_modules`.
 
+## Editors
+
+`oxlint-angular-template --lsp` is a language server on stdin and stdout, as `oxlint --lsp` is. It reports on the `.html` and `.ts` files open in the editor what the command line reports, with the same configuration: when a file opens, 150 ms after the last change, and when it is saved.
+
+It uses the closest `oxlint-angular-template.json` above the file, within the folder open in the editor, as the command line does from that directory. `--config` gives one for all files instead. The default rules apply without any. A change of the configuration shows at once in an editor that watches files for the server, and otherwise the next time a file changes or is saved. This is also how a change of a file it `extends` shows.
+
+Files over 4 MiB are not linted, nor are those opened after 128 others. A file shows 1,000 reports at most.
+
+### Neovim
+
+With 0.11 or later, in `init.lua`:
+
+```lua
+vim.lsp.config('oxlint_angular_template', {
+  cmd = { 'oxlint-angular-template', '--lsp' },
+  filetypes = { 'html', 'htmlangular', 'typescript' },
+  root_markers = { 'oxlint-angular-template.json' },
+  workspace_required = true,
+})
+vim.lsp.enable('oxlint_angular_template')
+```
+
+On Linux, Neovim does not watch files for servers by default.
+
+### VS Code
+
+VS Code only starts a language server from an extension, and this project has none yet. [Generic LSP Client (v2)](https://marketplace.visualstudio.com/items?itemName=zsol.vscode-glspc), which is not part of this project, starts any server. In `.vscode/settings.json`:
+
+```json
+{
+  "glspc.server.command": "/path/to/oxlint-angular-template",
+  "glspc.server.commandArguments": ["--lsp"],
+  "glspc.server.languageId": ["html", "typescript"]
+}
+```
+
+### Zed
+
+Zed only starts a language server from an extension too, and there is none for this one yet. A [local extension](https://zed.dev/docs/extensions/languages#language-servers) can: list `HTML`, `Angular` and `TypeScript` as the `languages` of a server in its `extension.toml`, and return the path of this binary with `--lsp` from `language_server_command`. This has not been tried.
+
 ## Rules
 
 ### Templates
@@ -327,7 +367,8 @@ No fix is made, unlike in angular-eslint, when it would:
 - The options of rules for TypeScript that need types or scopes, listed [above](#typescript).
 - The fixes and suggestions angular-eslint has for `attributes-order`, `i18n`, `no-any`, `no-autofocus`, `no-distracting-elements`, `no-duplicate-attributes`, `no-multi-token-class-key`, `no-outerhtml`, `no-positive-tabindex`, `prefer-at-empty`, `prefer-ngsrc`, `prefer-self-closing-tags`, `prefer-style-binding`, `prefer-template-literal`, `role-has-required-aria`, `table-scope` and `valid-aria`.
 - The suggestions of angular-eslint for `no-empty-lifecycle-method`, `no-input-rename` and `no-output-rename`, and what it changes for `prefer-on-push-component-change-detection` and `prefer-standalone`.
-- Editor integration.
+- Fixes and suggestions in editors: the [language server](#editors) only reports.
+- Extensions for VS Code and Zed.
 - Configuration files in nested directories.
 - What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate. The build reports those, and all that takes types.
 
@@ -383,7 +424,7 @@ ESLint's time leaves out its start. This binary's includes the 698 `.html` files
 | --- | --- |
 | `oxlint_angular_template_syntax` | Parses templates and finds them in components |
 | `oxlint_angular_template_linter` | Runs the rules, reads the configuration and the `eslint-disable` comments |
-| `oxlint_angular_template` | The command line |
+| `oxlint_angular_template` | The command line and the language server |
 
 The markup is parsed by [`oxc-htmlish-parser`](https://github.com/oxc-project/oxc-htmlish-parser), the parser of oxfmt, and the expressions by [`oxc_parser`](https://crates.io/crates/oxc_parser). Angular's pipes are taken out before TypeScript parses the rest, because it would read `a | b` as a bitwise or. What Angular accepts and TypeScript does not is rewritten first: template literals as keys (``{ `a b`: c }``), names reserved in TypeScript only (`delete(item)`), `??` next to `||` or `&&` without parentheses, and strings over several lines.
 

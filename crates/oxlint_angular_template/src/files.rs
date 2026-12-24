@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use ignore::WalkBuilder;
+use ignore::{Walk, WalkBuilder};
 
 use crate::error::CliError;
 
@@ -23,10 +23,7 @@ pub(crate) fn find(paths: &[PathBuf]) -> Result<Vec<LintedFile>, CliError> {
     let paths = if paths.is_empty() { &current } else { paths };
     let mut files = Vec::new();
     for path in paths {
-        let walk = WalkBuilder::new(path)
-            .filter_entry(|entry| entry.file_name() != "node_modules")
-            .build();
-        for entry in walk {
+        for entry in walk(path, |_| true) {
             let path = entry?.into_path();
             if let Some(kind) = kind(&path)
                 && path.is_file()
@@ -41,7 +38,20 @@ pub(crate) fn find(paths: &[PathBuf]) -> Result<Vec<LintedFile>, CliError> {
     Ok(files)
 }
 
-fn kind(path: &Path) -> Option<FileKind> {
+/// Whether [`find`] takes `path` when it lists `directory`, which has it.
+pub(crate) fn is_listed(directory: &Path, path: &Path) -> bool {
+    let target = path.to_path_buf();
+    let mut entries = walk(directory, move |path| target.starts_with(path)).flatten();
+    entries.any(|entry| entry.path() == path)
+}
+
+fn walk(path: &Path, is_wanted: impl Fn(&Path) -> bool + Send + Sync + 'static) -> Walk {
+    WalkBuilder::new(path)
+        .filter_entry(move |entry| entry.file_name() != "node_modules" && is_wanted(entry.path()))
+        .build()
+}
+
+pub(crate) fn kind(path: &Path) -> Option<FileKind> {
     match path.extension()?.to_str()? {
         "ts" => Some(FileKind::Component),
         "html" => Some(FileKind::Template),
