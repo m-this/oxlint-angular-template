@@ -2,6 +2,18 @@
 
 The releases before 0.3.0 are described on [GitHub](https://github.com/m-this/oxlint-angular-template/releases).
 
+## 0.3.1
+
+### Added
+
+- `externalRules`, in `options`, names the rules that oxlint or ESLint run on the same files. With it, `--report-unused-disable-directives` reports the comments in TypeScript code for rules that no tool runs. With an empty list, it reports those without names too. Without it, nothing changes. The [README](README.md#unused-comments) has the details.
+- `--fix` adds the interface that `use-pipe-transform-interface` and `use-lifecycle-interface` ask for, with its import, and removes an alias that repeats the name of its property for `no-input-rename` and `no-output-rename`. Where the fix of angular-eslint could leave code that does not compile, there is only the report.
+- `/* eslint max-len: "off" */` turns a rule off in the whole file.
+
+### Fixed
+
+- `.d.ts` files are checked, as ESLint does. Before, they were skipped, even when named on the command line. To leave them out, add `*.d.ts` to `ignorePatterns`.
+
 ## 0.3.0
 
 ### Added

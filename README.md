@@ -24,7 +24,7 @@ cargo run -p oxlint_angular_template -- examples
 
 Warnings do not fail a run, except with the options of oxlint: `--deny-warnings` for any, `--max-warnings <N>` for more than `N`.
 
-It skips hidden files, files ignored by git, `node_modules` and `.d.ts` files.
+It skips hidden files, files ignored by git and `node_modules`.
 
 ## Rules
 
@@ -121,7 +121,7 @@ The other kinds are in `KINDS`, in `crates/oxlint_angular_template_linter/src/ru
 
 ### TypeScript
 
-These run on the code of `.ts` files. They are rules of [`@angular-eslint/eslint-plugin`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin) 22.9.0, ESLint 10.17.0 and typescript-eslint 8.77.0 that oxlint 1.99.0 does not have, with their names, options and messages. All are off by default.
+These run on the code of `.ts` files, `.d.ts` included. They are rules of [`@angular-eslint/eslint-plugin`](https://github.com/angular-eslint/angular-eslint/tree/main/packages/eslint-plugin) 22.9.0, ESLint 10.17.0 and typescript-eslint 8.77.0 that oxlint 1.99.0 does not have, with their names, options and messages. All are off by default.
 
 | Rule | Options |
 | --- | --- |
@@ -207,7 +207,7 @@ The tests run the test cases of the three projects and compare messages and posi
 - `ignorePatterns` follows the `.gitignore` syntax, from the same directory, also for files named on the command line. As in oxlint, extended files do not pass theirs on.
 - Unlike oxlint, which only refuses cycles, a chain of more than 16 extensions or more than 64 extended files is refused too.
 
-`options` takes `denyWarnings`, `maxWarnings` and `reportUnusedDisableDirectives`, as in oxlint. The command line goes first.
+`options` takes `denyWarnings`, `maxWarnings` and `reportUnusedDisableDirectives`, as in oxlint, and [`externalRules`](#unused-comments). The command line goes first.
 
 The configuration files of nested directories are not looked for, and `overrides` takes `files`, `excludeFiles` and `rules` only.
 
@@ -232,7 +232,28 @@ They work in the TypeScript comments of a component as well, for its inline temp
 
 The rules for TypeScript code go by the names ESLint has for them, such as `max-len`, `@angular-eslint/prefer-inject` or `@typescript-eslint/naming-convention`. When both `max-len` rules are on, `max-len` in such a comment covers both.
 
-`--report-unused-disable-directives` warns about the comments that disable nothing, as `unused-disable-directive`. `--report-unused-disable-directives-severity` takes `off`, `warn` or `error` instead. A name that is not of a rule here counts as unused in a template. In TypeScript comments, only the names with a prefix are looked at. A template with a `syntax` or `unchecked` report is left out, since a comment may be there for what was not checked.
+`/* eslint max-len: "off" */`, or `0`, turns a rule off in the whole file, in TypeScript and in templates, but not in a `//` comment. Other severities and options in such a comment are not read: set them in the configuration.
+
+#### Unused comments
+
+`--report-unused-disable-directives` warns about the comments that disable nothing, as `unused-disable-directive`. `--report-unused-disable-directives-severity` takes `off`, `warn` or `error` instead. A name that is not of a rule here counts as unused in a template. A template with a `syntax` or `unchecked` report is left out, since a comment may be there for what was not checked.
+
+In TypeScript comments, a rule that does not run here may be one of oxlint or ESLint, and nothing tells whether it had something to report. Such a name is left alone, and so is a comment without names. `externalRules` tells which rules the other tools run, as names or globs, and the rest is then reported:
+
+```json
+{
+  "options": {
+    "reportUnusedDisableDirectives": "warn",
+    "externalRules": ["no-console", "@typescript-eslint/*"]
+  }
+}
+```
+
+- A name that is in the list is never reported.
+- A name that is not in it, and is not of a rule that runs here, is unused: no tool has a use for it.
+- A comment without names is reported when it disables nothing here and the list is empty, `[]`. With other tools, it may be for one of their rules.
+
+Names are compared as the comments have them, plugin included. `*` does not go past a `/`. The list of a file replaces those of the files it extends.
 
 ### Syntax
 
@@ -278,6 +299,8 @@ This assumes that a value is whole: one that opens a comment or a quote closed b
 | `prefer-output-readonly` | | yes |
 | `prefer-signals` | the missing `readonly` | |
 | `spaced-comment` | yes | |
+| `no-input-rename`, `no-output-rename` | an alias that is the name of the property | |
+| `use-lifecycle-interface`, `use-pipe-transform-interface` | the interface and its import | |
 
 What a comment disables is not fixed either.
 
@@ -293,12 +316,17 @@ No fix is made, unlike in angular-eslint, when it would:
 - drop what surrounds the brackets in `(a[b])`;
 - turn a `{{` in a string literal into an interpolation;
 - use a `@for` variable where it does not exist: in `@empty`, or other than `$index` in `track`;
-- replace an alias that the loop declares again, with `@let` or `#name`, say.
+- replace an alias that the loop declares again, with `@let` or `#name`, say;
+- add an interface that the class could not implement: its method is missing, not public, static, optional, or has other parameters than those of the interface;
+- add an interface to a class without a name, or one that extends `A<B>` or `(A)`;
+- import an interface when the file has something else with its name, or imports it under another one;
+- leave a comma alone, as in `@Input('a',) a`, or an `input<string>(undefined)` whose type needs its options.
 
 ## What is missing
 
 - The options of rules for TypeScript that need types or scopes, listed [above](#typescript).
 - The fixes and suggestions angular-eslint has for `attributes-order`, `i18n`, `no-any`, `no-autofocus`, `no-distracting-elements`, `no-duplicate-attributes`, `no-multi-token-class-key`, `no-outerhtml`, `no-positive-tabindex`, `prefer-at-empty`, `prefer-ngsrc`, `prefer-self-closing-tags`, `prefer-style-binding`, `prefer-template-literal`, `role-has-required-aria`, `table-scope` and `valid-aria`.
+- The suggestions of angular-eslint for `no-empty-lifecycle-method`, `no-input-rename` and `no-output-rename`, and what it changes for `prefer-on-push-component-change-detection` and `prefer-standalone`.
 - Editor integration.
 - Configuration files in nested directories.
 - What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate. The build reports those, and all that takes types.
