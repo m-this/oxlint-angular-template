@@ -2,13 +2,15 @@
 
 use super::{Build, Plugin, RuleDefinition, no_options};
 
+mod bindings;
 mod class_suffix;
 mod classes;
 mod element_selector;
+mod native_events;
 mod no_undef_init;
 mod spaced_comment;
 
-pub(super) const ALL: [RuleDefinition; 6] = [
+pub(super) const ALL: [RuleDefinition; 12] = [
     RuleDefinition {
         name: "component-class-suffix",
         plugin: Plugin::Angular,
@@ -39,6 +41,48 @@ pub(super) const ALL: [RuleDefinition; 6] = [
         is_recommended: false,
         build: Build::Listed(|options| {
             Ok(Box::new(element_selector::ElementSelector::new("Directive", options)?))
+        }),
+    },
+    RuleDefinition {
+        name: "no-input-rename",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| Ok(Box::new(bindings::NoRename::inputs(options)?))),
+    },
+    RuleDefinition {
+        name: "no-inputs-metadata-property",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| {
+            let message = "Use `@Input` rather than the `inputs` metadata property";
+            no_options(options, bindings::NoMetadataProperty::new("inputs", message)?)
+        }),
+    },
+    RuleDefinition {
+        name: "no-output-native",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| no_options(options, bindings::NoOutputNative::new()?)),
+    },
+    RuleDefinition {
+        name: "no-output-on-prefix",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| no_options(options, bindings::NoOutputOnPrefix::new()?)),
+    },
+    RuleDefinition {
+        name: "no-output-rename",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| Ok(Box::new(bindings::NoRename::outputs(options)?))),
+    },
+    RuleDefinition {
+        name: "no-outputs-metadata-property",
+        plugin: Plugin::Angular,
+        is_recommended: false,
+        build: Build::Named(|options| {
+            let message = "Use `@Output` rather than the `outputs` metadata property";
+            no_options(options, bindings::NoMetadataProperty::new("outputs", message)?)
         }),
     },
     RuleDefinition {
