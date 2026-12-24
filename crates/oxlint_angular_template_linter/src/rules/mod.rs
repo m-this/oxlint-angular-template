@@ -11,6 +11,7 @@ mod conditional_complexity;
 mod cyclomatic_complexity;
 mod eqeqeq;
 mod expressions;
+mod i18n;
 mod no_any;
 mod no_call_expression;
 mod no_duplicate_attributes;
@@ -51,7 +52,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 32] = [
+pub(crate) const ALL: [RuleDefinition; 33] = [
     RuleDefinition {
         name: "attributes-order",
         is_recommended: false,
@@ -81,6 +82,11 @@ pub(crate) const ALL: [RuleDefinition; 32] = [
         name: "eqeqeq",
         is_recommended: true,
         build: |options| Ok(Box::new(eqeqeq::Eqeqeq::new(options)?)),
+    },
+    RuleDefinition {
+        name: "i18n",
+        is_recommended: false,
+        build: |options| Ok(Box::new(i18n::I18n::new(options)?)),
     },
     RuleDefinition {
         name: "no-any",

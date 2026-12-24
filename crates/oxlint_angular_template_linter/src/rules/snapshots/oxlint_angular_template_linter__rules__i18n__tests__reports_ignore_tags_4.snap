@@ -1,0 +1,31 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/i18n_tests.rs
+expression: "invalid(&only(\"i18n\", r#\", {\"ignoreTags\": []}\"#), INVALID_IGNORE_TAGS_4)"
+---
+<div>
+  <span>test{{data_from_backend}}</span>
+</div>
+i18n "Each element containing text node should have an i18n attribute. See more at https://angular.dev/guide/i18n-common-prepare#icu-expressions and https://angular.dev/guide/i18n-common-prepare#mark-text-in-component-template"
+  at `test{{data_from_backend}}`
+
+<h3 i18n="@@myId">Hello</h3>
+<p i18n="@@myId">Good bye</p>
+i18n "Duplicate custom ID \"@@myId\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `<h3 i18n="@@myId">`
+i18n "Duplicate custom ID \"@@myId\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `<p i18n="@@myId">`
+
+<h1 i18n="@@uniqueId">Title</h1>
+<h3 i18n="@@myId">Hello</h3>
+<p i18n="@@myId">Good bye</p>
+i18n "Duplicate custom ID \"@@myId\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `<h3 i18n="@@myId">`
+i18n "Duplicate custom ID \"@@myId\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `<p i18n="@@myId">`
+
+<h3 i18n="@@myId">Hello</h3>
+<ng-template i18n="@@myId">Good bye</ng-template>
+i18n "Duplicate custom ID \"@@myId\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `<h3 i18n="@@myId">`
+i18n "Duplicate custom ID \"@@myId\". See more at https://angular.dev/guide/i18n-optional-manage-marked-text#define-unique-custom-ids"
+  at `<ng-template i18n="@@myId">`

@@ -1,0 +1,17 @@
+---
+source: crates/oxlint_angular_template_linter/src/rules/i18n_tests.rs
+expression: "invalid(&only(\"i18n\",\nr#\", {\"allowMarkupInContent\": false, \"checkId\": false}\"#),\nINVALID_ALLOW_MARKUP_IN_CONTENT_FALSE_CHECK_ID_FALSE)"
+---
+<div i18n>
+  Text to translate
+  <foo></foo>
+</div>
+i18n "Avoid HTML markup in an element with an i18n attribute."
+  at `<foo>`
+
+<ng-template i18n>
+  Text to translate
+  <foo></foo>
+</ng-template>
+i18n "Avoid HTML markup in an element with an i18n attribute."
+  at `<foo>`
