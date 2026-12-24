@@ -52,6 +52,29 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 }
 ```
 
+`extends`, `overrides` and `ignorePatterns` work as in [oxlint's configuration](https://oxc.rs/docs/guide/usage/linter/config.html):
+
+```json
+{
+  "extends": ["./config/angular-template.json"],
+  "ignorePatterns": ["dist", "src/generated/**"],
+  "overrides": [
+    {
+      "files": ["src/legacy/**"],
+      "excludeFiles": ["src/legacy/new/**"],
+      "rules": { "prefer-control-flow": "off" }
+    }
+  ]
+}
+```
+
+- `extends` takes paths, relative to the file that has it. Extended files apply from the first to the last, then the file itself. A rule's severity and options are replaced together. Names such as `recommended` are refused.
+- `overrides` apply in order, those of extended files first. A glob without a `/` matches in every directory. Globs are relative to the directory of the first configuration file.
+- `ignorePatterns` follows the `.gitignore` syntax, from the same directory, also for files named on the command line. As in oxlint, extended files do not pass theirs on.
+- Unlike oxlint, which only refuses cycles, a chain of more than 16 extensions or more than 64 extended files is refused too.
+
+The configuration files of nested directories are not looked for, and `overrides` takes `files`, `excludeFiles` and `rules` only.
+
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
 ## What is missing
@@ -60,7 +83,7 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 - Fixes and suggestions. angular-eslint has them for `banana-in-box`, `eqeqeq`, `no-negated-async` and the `prefer-` rules but `prefer-control-flow`, and for `no-interpolation-in-attributes`.
 - Editor integration.
 - Regular expressions in `ignoreWithDirectives`.
-- `overrides`, `extends` and `ignorePatterns` in the configuration.
+- Configuration files in nested directories.
 - Directives in TypeScript comments: they do not apply to the inline template below them.
 - Inline templates with an escape sequence or a `${}`. They are reported as `unchecked`, with a warning.
 - Expressions Angular accepts but TypeScript does not, such as `{ \`a b\`: c }`. They are reported as `unchecked` too.

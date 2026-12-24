@@ -12,6 +12,7 @@ license = "Apache-2.0"
 oxlint_angular_template_linter = { path = "crates/oxlint_angular_template_linter" }
 oxlint_angular_template_syntax = { path = "crates/oxlint_angular_template_syntax" }
 
+fast-glob = "1.1.1"
 ignore = "0.4.35"
 insta = "1.49.0"
 lexopt = "0.3.2"

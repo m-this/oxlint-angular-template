@@ -51,7 +51,8 @@ impl Outcome {
 pub(crate) fn run(arguments: &Arguments) -> Result<Outcome, CliError> {
     let start = Instant::now();
     let linter = Linter::new(config(arguments.config.as_deref())?);
-    let files = files::find(&arguments.paths)?;
+    let mut files = files::find(&arguments.paths)?;
+    files.retain(|file| !linter.is_ignored(&file.path));
     let threads_count = arguments
         .threads
         .or_else(|| thread::available_parallelism().ok())
@@ -70,12 +71,12 @@ pub(crate) fn run(arguments: &Arguments) -> Result<Outcome, CliError> {
 
 fn config(path: Option<&Path>) -> Result<Config, CliError> {
     let default = Path::new(CONFIG_FILE);
-    let (path, json) = match path {
-        Some(path) => (path, read(path)?),
-        None if default.is_file() => (default, read(default)?),
-        None => (default, "{}".to_owned()),
+    let (path, config) = match path {
+        Some(path) => (path, Config::from_file(path)),
+        None if default.is_file() => (default, Config::from_file(default)),
+        None => (default, Config::recommended()),
     };
-    Config::from_json(&json).map_err(|source| CliError::Config { path: path.to_path_buf(), source })
+    config.map_err(|source| CliError::Config { path: path.to_path_buf(), source })
 }
 
 /// Lints `files` on threads with the stack the parsers need. Fails on the first file, by path,
@@ -114,8 +115,8 @@ fn lint_all(
 fn lint_file(linter: &Linter, file: &LintedFile) -> Result<Option<FileReport>, CliError> {
     let source = read(&file.path)?;
     let diagnostics = match file.kind {
-        FileKind::Template => linter.lint_template(&source),
-        FileKind::Component => linter.lint_component(&source),
+        FileKind::Template => linter.lint_template_at(&file.path, &source),
+        FileKind::Component => linter.lint_component_at(&file.path, &source),
     };
     let name = file.path.display().to_string();
     Ok((!diagnostics.is_empty()).then_some(FileReport { name, source, diagnostics }))
