@@ -1,0 +1,17 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "errors.join(\"\\n\")"
+---
+"i18n": ["error", { "boundTextAllowedPattern": "(" }]
+=> rule "i18n": "boundTextAllowedPattern": regex parse error:
+    (
+    ^
+error: unclosed group
+"i18n": ["error", { "checkIds": true }]
+=> rule "i18n": unknown option "checkIds"
+"attributes-order": ["error", { "order": ["INPUT_BINDING"] }]
+=> rule "attributes-order": "order" must have "STRUCTURAL_DIRECTIVE" once
+"attributes-order": ["error", { "customGroups": [{ "groupName": "a" }] }]
+=> rule "attributes-order": a custom group needs "groupName" and "attributeNamePattern"
+"conditional-complexity": ["error", { "maxComplexity": 0 }]
+=> rule "conditional-complexity": "maxComplexity" must be a whole number, 1 or more

@@ -85,3 +85,37 @@ fn leaves_the_strings_of_inline_templates_alone() {
     let component = format!("@Component({{ template: `{template}` }}) class A {{}}");
     assert_eq!(linter.lint_component(&component), []);
 }
+
+#[test]
+fn survives_templates_cut_anywhere() {
+    let source = r#"<ng-template #t let-a="b"><p i18n="m|d@@id" i18n-title title="é" *ngIf="a | async as b; else t"
+        [class]="{ 'a b': c!, ...d }" [(ngModel)]="e" (click)="f($any(g))" style="top: 0">é &amp; {{ h?.[0] | i: 'j' }}</p>
+        </ng-template>@for (k of l | async; track k; let m = $index) { {n, plural, =1 {o} other {p}} } @empty {}
+        @let q = r + `s${t}`; @boundary {} @error (when $error | async; let u = $error) { <img [src]="u" /> }"#;
+    let names = crate::rules::ALL.iter().map(|rule| format!("\"{}\": \"error\"", rule.name));
+    let json = format!("{{ \"rules\": {{ {} }} }}", names.collect::<Vec<_>>().join(", "));
+    let linter = Linter::new(Config::from_json(&json).unwrap());
+    for (index, _) in source.char_indices() {
+        let (start, end) = source.split_at(index);
+        for part in [start, end] {
+            let mut spans = linter.lint_template(part).into_iter().map(|it| it.span);
+            assert!(spans.all(|span| part.get(span.start as usize..span.end as usize).is_some()));
+        }
+    }
+}
+
+#[test]
+fn refuses_invalid_options() {
+    let cases = [
+        r#""i18n": ["error", { "boundTextAllowedPattern": "(" }]"#,
+        r#""i18n": ["error", { "checkIds": true }]"#,
+        r#""attributes-order": ["error", { "order": ["INPUT_BINDING"] }]"#,
+        r#""attributes-order": ["error", { "customGroups": [{ "groupName": "a" }] }]"#,
+        r#""conditional-complexity": ["error", { "maxComplexity": 0 }]"#,
+    ];
+    let errors = cases.map(|rule| {
+        let error = Config::from_json(&format!(r#"{{ "rules": {{ {rule} }} }}"#)).unwrap_err();
+        format!("{rule}\n=> {error}")
+    });
+    insta::assert_snapshot!(errors.join("\n"));
+}
