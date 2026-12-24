@@ -18,7 +18,7 @@ fn lint(config: &str, source: &str) -> String {
     report
 }
 
-fn only(rule: &str, options: &str) -> String {
+pub(super) fn only(rule: &str, options: &str) -> String {
     let rules = super::ALL.iter().map(|definition| {
         let level = if definition.name == rule { "error" } else { "off" };
         format!(
@@ -30,14 +30,14 @@ fn only(rule: &str, options: &str) -> String {
     format!(r#"{{ "rules": {{ {} }} }}"#, rules.collect::<Vec<_>>().join(", "))
 }
 
-fn assert_valid(config: &str, sources: &[&str]) {
+pub(super) fn assert_valid(config: &str, sources: &[&str]) {
     for source in sources {
         assert_eq!(lint(config, source), "", "{source}");
     }
 }
 
 /// Each source with what is reported in it.
-fn invalid(config: &str, sources: &[&str]) -> String {
+pub(super) fn invalid(config: &str, sources: &[&str]) -> String {
     let mut reports = String::new();
     for source in sources {
         let report = lint(config, source);

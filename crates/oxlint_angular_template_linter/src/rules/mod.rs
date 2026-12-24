@@ -2,8 +2,11 @@ use serde_json::{Map, Value};
 
 use crate::Rule;
 
+mod alt_text;
+mod aria_tables;
 mod banana_in_box;
 mod button_has_type;
+mod elements;
 mod eqeqeq;
 mod expressions;
 mod no_interpolation_in_attributes;
@@ -25,7 +28,12 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 10] = [
+pub(crate) const ALL: [RuleDefinition; 11] = [
+    RuleDefinition {
+        name: "alt-text",
+        is_recommended: false,
+        build: |options| no_options(options, alt_text::AltText),
+    },
     RuleDefinition {
         name: "banana-in-box",
         is_recommended: true,
@@ -97,6 +105,25 @@ fn known_options(options: &Options, known: &[&str]) -> Result<(), String> {
     match options.keys().find(|key| !known.contains(&key.as_str())) {
         Some(key) => Err(format!("unknown option \"{key}\"")),
         None => Ok(()),
+    }
+}
+
+/// An option that is on or off, off without it.
+fn flag(options: &Options, option: &str) -> Result<bool, String> {
+    match options.get(option) {
+        None => Ok(false),
+        Some(Value::Bool(flag)) => Ok(*flag),
+        Some(_) => Err(format!("\"{option}\" must be true or false")),
+    }
+}
+
+/// The names in `ignoreWithDirectives`.
+fn ignored_directives(options: &Options) -> Result<Vec<String>, String> {
+    const OPTION: &str = "ignoreWithDirectives";
+    let ignored = names(options, OPTION)?;
+    match ignored.iter().find(|name| name.starts_with('/')) {
+        Some(name) => Err(format!("\"{OPTION}\" does not support regular expressions yet: {name}")),
+        None => Ok(ignored),
     }
 }
 

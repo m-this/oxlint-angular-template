@@ -168,7 +168,7 @@ mod tests {
             "{",
             r#"{ "plugins": [] }"#,
             r#"{ "rules": [] }"#,
-            r#"{ "rules": { "alt-text": "error" } }"#,
+            r#"{ "rules": { "not-a-rule": "error" } }"#,
             r#"{ "rules": { "eqeqeq": "fatal" } }"#,
             r#"{ "rules": { "eqeqeq": ["error", {}, {}] } }"#,
             r#"{ "rules": { "eqeqeq": ["error", { "allowNull": true }] } }"#,

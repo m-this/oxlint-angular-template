@@ -10,8 +10,8 @@ expression: "errors.join(\"\\n\")"
   unknown key "plugins", the only one supported is "rules"
 { "rules": [] }
   "rules" must be an object
-{ "rules": { "alt-text": "error" } }
-  unknown rule "alt-text"
+{ "rules": { "not-a-rule": "error" } }
+  unknown rule "not-a-rule"
 { "rules": { "eqeqeq": "fatal" } }
   eqeqeq must be set to "off", "warn" or "error"
 { "rules": { "eqeqeq": ["error", {}, {}] } }
