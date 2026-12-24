@@ -23,6 +23,7 @@ mod prefer_contextual_for_variables;
 mod prefer_control_flow;
 mod prefer_static_string_properties;
 mod require_switch_default;
+mod role_has_required_aria;
 #[cfg(test)]
 mod tests;
 
@@ -35,7 +36,7 @@ pub(crate) struct RuleDefinition {
     pub(crate) build: fn(&Options) -> Result<Box<dyn Rule>, String>,
 }
 
-pub(crate) const ALL: [RuleDefinition; 18] = [
+pub(crate) const ALL: [RuleDefinition; 19] = [
     RuleDefinition {
         name: "alt-text",
         is_recommended: false,
@@ -143,6 +144,11 @@ pub(crate) const ALL: [RuleDefinition; 18] = [
         name: "require-switch-default",
         is_recommended: false,
         build: |options| no_options(options, require_switch_default::RequireSwitchDefault),
+    },
+    RuleDefinition {
+        name: "role-has-required-aria",
+        is_recommended: false,
+        build: |options| no_options(options, role_has_required_aria::RoleHasRequiredAria),
     },
 ];
 
