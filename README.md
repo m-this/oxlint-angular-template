@@ -22,6 +22,8 @@ cargo run -p oxlint_angular_template -- examples
 
 `--format` takes `default`, `json` (the object `oxlint --format json` prints) or `unix`. The exit status is 0 without errors, 1 with errors, and 2 when the run failed.
 
+Warnings do not fail a run, except with the options of oxlint: `--deny-warnings` for any, `--max-warnings <N>` for more than `N`.
+
 It skips hidden files, files ignored by git, `node_modules` and `.d.ts` files.
 
 ## Rules
@@ -111,6 +113,8 @@ The accessibility rules are those of angular-eslint's `templateAccessibility` co
 - `ignorePatterns` follows the `.gitignore` syntax, from the same directory, also for files named on the command line. As in oxlint, extended files do not pass theirs on.
 - Unlike oxlint, which only refuses cycles, a chain of more than 16 extensions or more than 64 extended files is refused too.
 
+`options` takes `denyWarnings`, `maxWarnings` and `reportUnusedDisableDirectives`, as in oxlint. The command line goes first.
+
 The configuration files of nested directories are not looked for, and `overrides` takes `files`, `excludeFiles` and `rules` only.
 
 An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression, with the flags of JavaScript. It runs on the [`regex`](https://docs.rs/regex) crate, so look-around and backreferences are refused, as is the `y` flag.
@@ -118,6 +122,8 @@ An entry of `ignoreWithDirectives` written as `/^tui/i` is a regular expression,
 `eslint-disable`, `eslint-enable`, `eslint-disable-line` and `eslint-disable-next-line` work in HTML comments, with or without rule names. `oxlint-` works as a prefix too.
 
 They work in the TypeScript comments of a component as well, for its inline template. `eslint-disable-next-line` above the `template` property, or above the `const` it names, covers the whole template. The rules need their prefix there, `@angular-eslint/template/` or `angular-template/`: `eqeqeq` alone is the rule for TypeScript code.
+
+`--report-unused-disable-directives` warns about the comments that disable nothing, as `unused-disable-directive`. `--report-unused-disable-directives-severity` takes `off`, `warn` or `error` instead. A name that is not of a rule here counts as unused in a template. In TypeScript comments, only the names with a prefix are looked at. A template with a `syntax` or `unchecked` report is left out, since a comment may be there for what was not checked.
 
 ### Syntax
 

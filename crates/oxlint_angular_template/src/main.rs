@@ -27,11 +27,18 @@ Options:
   -f, --format <FORMAT>  default, json or unix
       --fix              Make the fixes that keep the meaning of the templates
       --fix-suggestions  Make the changes suggested for diagnostics that have only one
+      --deny-warnings    Fail when there are warnings
+      --max-warnings <N> Fail when there are more warnings
+      --report-unused-disable-directives
+                         Warn about the comments that disable nothing
+      --report-unused-disable-directives-severity <SEVERITY>
+                         The same as off, warn or error
       --threads <N>      Number of threads [default: one per core]
   -h, --help             Print this help
   -V, --version          Print the version
 
-Exit status: 0 without errors, 1 with errors in templates, 2 when the run failed.
+Exit status: 0 without errors, 1 with errors in templates or too many warnings, 2 when the run
+failed.
 ";
 
 fn main() -> ExitCode {
@@ -46,7 +53,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// Whether no template has an error.
+/// Whether the templates pass.
 fn execute() -> Result<bool, CliError> {
     let mut stdout = io::stdout().lock();
     match arguments::parse(lexopt::Parser::from_env())? {
@@ -62,5 +69,5 @@ fn lint(arguments: &Arguments, stdout: &mut impl Write) -> Result<bool, CliError
     let output = report::render(&outcome, arguments.format)?;
     stdout.write_all(output.as_bytes())?;
     stdout.flush()?;
-    Ok(!outcome.has_errors())
+    Ok(!outcome.is_failure())
 }

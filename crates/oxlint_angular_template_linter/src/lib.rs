@@ -11,7 +11,7 @@ mod rule;
 mod rules;
 mod suppression;
 
-pub use config::{Config, ConfigError};
+pub use config::{Config, ConfigError, Level, LinterOptions};
 pub use diagnostic::{Diagnostic, Edit, Fix, Remedy, Severity, Suggestion};
 pub use fix::{FixKinds, Fixed};
 pub use linter::Linter;

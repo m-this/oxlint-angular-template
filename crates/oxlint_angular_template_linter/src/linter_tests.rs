@@ -35,6 +35,57 @@ fn comments_disable_rules() {
     insta::assert_snapshot!(reports.join("\n"));
 }
 
+/// The diagnostics of unused directives, with everything else off or on.
+fn unused(source: &str, lint: fn(&Linter, &str) -> Vec<Diagnostic>) -> String {
+    let config = r#"{ "options": { "reportUnusedDisableDirectives": "warn" } }"#;
+    let linter = Linter::new(Config::from_json(config).unwrap());
+    let mut report = String::new();
+    for diagnostic in lint(&linter, source) {
+        let span = diagnostic.span.slice(source);
+        writeln!(report, "{} {} at `{span}`", diagnostic.rule, diagnostic.message).unwrap();
+    }
+    report
+}
+
+#[test]
+fn reports_unused_directives() {
+    let cases = [
+        "<!-- eslint-disable-next-line -->\n{{ a }}",
+        "<!-- eslint-disable-next-line eqeqeq -- why -->\n{{ a }}",
+        "<!-- eslint-disable-next-line eqeqeq -->\n{{ a == b }}",
+        "<!-- eslint-disable-next-line @angular-eslint/template/eqeqeq, alt-text, a/b -->\n{{ a == b }}",
+        "<!-- eslint-disable-next-line eqeqeq, alt-text, a/b -->\n{{ a }}",
+        "{{ a === b }} <!-- oxlint-disable-line eqeqeq -->",
+        "{{ a == b }} <!-- eslint-disable-line eqeqeq -->",
+        "<!-- eslint-disable -->\n{{ a == b }}\n<!-- eslint-enable -->",
+        "<!-- eslint-disable eqeqeq -->\n{{ a }}\n<!-- eslint-enable eqeqeq -->\n{{ a == b }}",
+        "<!-- eslint-enable -->\n<!-- eslint-enable eqeqeq, alt-text -->",
+        "<!-- eslint-disable -->\n<!-- eslint-disable eqeqeq -->\n{{ a == b }}",
+        "<!-- eslint-disable eqeqeq -->\n<!-- eslint-disable-next-line eqeqeq -->\n{{ a == b }}",
+        // Nothing tells what is wrong in what is not read
+        "<!-- eslint-disable eqeqeq -->\n{{ 1.5.2 }}",
+    ];
+    let reports =
+        cases.map(|source| format!("{source}\n=> {}", unused(source, Linter::lint_template)));
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
+#[test]
+fn reports_unused_directives_in_components() {
+    let cases = [
+        "// eslint-disable-next-line angular-template/eqeqeq\n@Component({ template: '{{ a }}' }) class A {}",
+        "// eslint-disable-next-line angular-template/eqeqeq\n@Component({ template: '{{ a == b }}' }) class A {}",
+        // They may be for the rules of TypeScript code
+        "// eslint-disable-next-line\n// eslint-disable-next-line eqeqeq\n@Component({ template: '{{ a }}' }) class A {}",
+        "/* eslint-disable eqeqeq, angular-template/alt-text */\n@Component({ template: '{{ a }}' }) class A {}",
+        "@Component({ template: '<!-- eslint-disable eqeqeq -->{{ a }}' }) class A {}",
+        "// eslint-disable-next-line angular-template/eqeqeq\n@Component({ template: `<!-- eslint-disable eqeqeq -->${a}` }) class A {}",
+    ];
+    let reports =
+        cases.map(|source| format!("{source}\n=> {}", unused(source, Linter::lint_component)));
+    insta::assert_snapshot!(reports.join("\n"));
+}
+
 #[test]
 fn reports_what_it_cannot_check() {
     assert_eq!(lint("@if (a) {"), "Error syntax at `@`\n");

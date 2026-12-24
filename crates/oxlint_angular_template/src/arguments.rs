@@ -1,7 +1,7 @@
 use std::{num::NonZeroUsize, path::PathBuf};
 
 use lexopt::{Arg, ValueExt};
-use oxlint_angular_template_linter::FixKinds;
+use oxlint_angular_template_linter::{FixKinds, Level, Severity};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Command {
@@ -18,6 +18,10 @@ pub(crate) struct Arguments {
     pub(crate) format: Format,
     pub(crate) threads: Option<NonZeroUsize>,
     pub(crate) fix: FixKinds,
+    pub(crate) deny_warnings: bool,
+    pub(crate) warnings_max: Option<usize>,
+    /// The configuration decides without it.
+    pub(crate) unused_directives: Option<Level>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -43,11 +47,31 @@ pub(crate) fn parse(mut parser: lexopt::Parser) -> Result<Command, lexopt::Error
             Arg::Long("threads") => arguments.threads = Some(parser.value()?.parse()?),
             Arg::Long("fix") => arguments.fix.fixes = true,
             Arg::Long("fix-suggestions") => arguments.fix.suggestions = true,
+            Arg::Long("deny-warnings") => arguments.deny_warnings = true,
+            Arg::Long("max-warnings") => {
+                arguments.warnings_max = Some(parser.value()?.parse()?);
+            }
+            Arg::Long("report-unused-disable-directives") => {
+                set_unused_directives(&mut arguments, Level(Some(Severity::Warning)))?;
+            }
+            Arg::Long("report-unused-disable-directives-severity") => {
+                let level = parser.value()?.parse_with(|name| {
+                    Level::from_name(name).ok_or("expected off, warn or error")
+                })?;
+                set_unused_directives(&mut arguments, level)?;
+            }
             Arg::Value(path) => arguments.paths.push(path.into()),
             argument => return Err(argument.unexpected()),
         }
     }
     Ok(Command::Lint(arguments))
+}
+
+fn set_unused_directives(arguments: &mut Arguments, level: Level) -> Result<(), lexopt::Error> {
+    if arguments.unused_directives.replace(level).is_some() {
+        return Err("give --report-unused-disable-directives or its severity once".into());
+    }
+    Ok(())
 }
 
 fn format(name: &str) -> Result<Format, &'static str> {
@@ -75,6 +99,9 @@ mod tests {
             format: Format::Json,
             threads: NonZeroUsize::new(2),
             fix: FixKinds { fixes: true, suggestions: true },
+            deny_warnings: true,
+            warnings_max: Some(3),
+            unused_directives: Some(Level(Some(Severity::Error))),
         };
         let arguments = [
             "--fix",
@@ -86,15 +113,28 @@ mod tests {
             "--threads",
             "2",
             "a.html",
+            "--deny-warnings",
+            "--max-warnings=3",
+            "--report-unused-disable-directives-severity",
+            "error",
         ];
         assert_eq!(parse_all(&arguments).unwrap(), Command::Lint(expected));
     }
 
     #[test]
     fn rejects_what_it_does_not_know() {
-        for arguments in
-            [&["--fix-dangerously"][..], &["-f", "xml"], &["--threads", "0"], &["--config"]]
-        {
+        for arguments in [
+            &["--fix-dangerously"][..],
+            &["-f", "xml"],
+            &["--threads", "0"],
+            &["--config"],
+            &["--max-warnings", "-1"],
+            &["--report-unused-disable-directives-severity", "2"],
+            &[
+                "--report-unused-disable-directives",
+                "--report-unused-disable-directives-severity=error",
+            ],
+        ] {
             assert!(parse_all(arguments).is_err(), "{arguments:?}");
         }
     }

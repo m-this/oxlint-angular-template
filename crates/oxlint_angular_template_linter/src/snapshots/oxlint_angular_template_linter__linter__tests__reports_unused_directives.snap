@@ -1,0 +1,58 @@
+---
+source: crates/oxlint_angular_template_linter/src/linter_tests.rs
+expression: "reports.join(\"\\n\")"
+---
+<!-- eslint-disable-next-line -->
+{{ a }}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported). at `<!-- eslint-disable-next-line -->`
+
+<!-- eslint-disable-next-line eqeqeq -- why -->
+{{ a }}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'eqeqeq'). at `<!-- eslint-disable-next-line eqeqeq -- why -->`
+
+<!-- eslint-disable-next-line eqeqeq -->
+{{ a == b }}
+=> 
+<!-- eslint-disable-next-line @angular-eslint/template/eqeqeq, alt-text, a/b -->
+{{ a == b }}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'alt-text'). at `alt-text`
+unused-disable-directive Unused eslint-disable directive (no problems were reported from 'a/b'). at `a/b`
+
+<!-- eslint-disable-next-line eqeqeq, alt-text, a/b -->
+{{ a }}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'eqeqeq', 'alt-text', or 'a/b'). at `<!-- eslint-disable-next-line eqeqeq, alt-text, a/b -->`
+
+{{ a === b }} <!-- oxlint-disable-line eqeqeq -->
+=> unused-disable-directive Unused oxlint-disable directive (no problems were reported from 'eqeqeq'). at `<!-- oxlint-disable-line eqeqeq -->`
+
+{{ a == b }} <!-- eslint-disable-line eqeqeq -->
+=> 
+<!-- eslint-disable -->
+{{ a == b }}
+<!-- eslint-enable -->
+=> 
+<!-- eslint-disable eqeqeq -->
+{{ a }}
+<!-- eslint-enable eqeqeq -->
+{{ a == b }}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'eqeqeq'). at `<!-- eslint-disable eqeqeq -->`
+eqeqeq Expected `===` but received `==` at `a == b`
+
+<!-- eslint-enable -->
+<!-- eslint-enable eqeqeq, alt-text -->
+=> unused-disable-directive Unused eslint-enable directive (no matching eslint-disable directives were found). at `<!-- eslint-enable -->`
+unused-disable-directive Unused eslint-enable directive (no matching eslint-disable directives were found for 'eqeqeq' or 'alt-text'). at `<!-- eslint-enable eqeqeq, alt-text -->`
+
+<!-- eslint-disable -->
+<!-- eslint-disable eqeqeq -->
+{{ a == b }}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported). at `<!-- eslint-disable -->`
+
+<!-- eslint-disable eqeqeq -->
+<!-- eslint-disable-next-line eqeqeq -->
+{{ a == b }}
+=> unused-disable-directive Unused eslint-disable directive (no problems were reported from 'eqeqeq'). at `<!-- eslint-disable-next-line eqeqeq -->`
+
+<!-- eslint-disable eqeqeq -->
+{{ 1.5.2 }}
+=> unchecked This expression could not be parsed, no rule checked it at `1.5.2`

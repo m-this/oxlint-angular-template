@@ -14,6 +14,9 @@ pub(crate) const SYNTAX: &str = "syntax";
 /// Reported for a binding or a template that no rule could check.
 pub(crate) const UNCHECKED: &str = "unchecked";
 
+/// Reported for a comment that disables nothing.
+pub(crate) const UNUSED_DIRECTIVE: &str = "unused-disable-directive";
+
 /// Runs the configured rules on files.
 ///
 /// Linting recurses on nested code: call it from a thread with a stack of
@@ -50,7 +53,8 @@ impl Linter {
     #[must_use]
     pub fn lint_template_at(&self, path: &Path, source: &str) -> Vec<Diagnostic> {
         let file_name = path.file_name().unwrap_or_default().to_string_lossy();
-        lint(&self.config.rules_for(path), Some(&file_name), source, &[])
+        let unused = self.config.options.unused_directives;
+        lint(&self.config.rules_for(path), Some(&file_name), source, &[], unused)
     }
 
     /// Lints the templates written in the components of a TypeScript file.
@@ -67,11 +71,12 @@ impl Linter {
             Err(error) => return vec![syntax_diagnostic(&error)],
         };
         let rules = self.config.rules_for(path);
+        let unused = self.config.options.unused_directives;
         let templates = file.templates.iter();
         let mut diagnostics =
-            templates.flat_map(|it| lint_inline_template(&rules, it)).collect::<Vec<_>>();
+            templates.flat_map(|it| lint_inline_template(&rules, it, unused)).collect::<Vec<_>>();
         diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
-        suppression::apply_component(source, &file, &mut diagnostics);
+        suppression::apply_component(source, &file, &mut diagnostics, unused);
         diagnostics
     }
 }
@@ -83,6 +88,7 @@ fn lint(
     file_name: Option<&str>,
     source: &str,
     holes: &[Span],
+    unused: Option<Severity>,
 ) -> Vec<Diagnostic> {
     let has_hole = |span: Span| {
         let first = holes.partition_point(|hole| hole.end <= span.start);
@@ -139,11 +145,15 @@ fn lint(
         remedy: None,
     }));
     diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
-    suppression::apply(&template, &mut diagnostics);
+    suppression::apply(&template, &mut diagnostics, unused.filter(|_| holes.is_empty()));
     diagnostics
 }
 
-fn lint_inline_template(rules: &[&ConfiguredRule], template: &InlineTemplate) -> Vec<Diagnostic> {
+fn lint_inline_template(
+    rules: &[&ConfiguredRule],
+    template: &InlineTemplate,
+    unused: Option<Severity>,
+) -> Vec<Diagnostic> {
     let Some(source) = template.source() else {
         return vec![Diagnostic {
             rule: UNCHECKED,
@@ -155,7 +165,7 @@ fn lint_inline_template(rules: &[&ConfiguredRule], template: &InlineTemplate) ->
         }];
     };
     let hole = template.holes().first();
-    let mut diagnostics = lint(rules, None, source, template.holes());
+    let mut diagnostics = lint(rules, None, source, template.holes(), unused);
     for diagnostic in &mut diagnostics {
         diagnostic.span = template.source_span(diagnostic.span);
         // Next to an unknown value, nothing tells whether the template can still be read after it
