@@ -2,6 +2,7 @@
 //!
 //! The rules follow `@angular-eslint/eslint-plugin-template`: same names, options and messages.
 
+mod compiler;
 mod config;
 mod diagnostic;
 mod linter;

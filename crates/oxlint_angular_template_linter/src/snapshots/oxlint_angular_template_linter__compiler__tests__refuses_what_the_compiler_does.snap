@@ -1,0 +1,216 @@
+---
+source: crates/oxlint_angular_template_linter/src/compiler_tests.rs
+expression: reports
+---
+<p i18n>a <b i18n>c</b></p>
+  Cannot mark an element as translatable inside of a translatable section. Please remove the nested i18n marker. at `<b i18n>`
+
+<p i18n>@if (a) { <b i18n="x">c</b> }</p>
+  Cannot mark an element as translatable inside of a translatable section. Please remove the nested i18n marker. at `<b i18n="x">`
+
+<p i18n><i><b i18n>c</b><b i18n>d</b></i></p>
+  Cannot mark an element as translatable inside of a translatable section. Please remove the nested i18n marker. at `<b i18n>`
+  Cannot mark an element as translatable inside of a translatable section. Please remove the nested i18n marker. at `<b i18n>`
+
+<p *ngIf="a" *ngFor="let b of c"></p>
+  Can't have multiple template bindings on one element. Use only one attribute prefixed with * at `*ngFor="let b of c"`
+
+<p let-a></p>
+  "let-" is only supported on ng-template elements. at `let-a`
+
+<ng-template let-a-b></ng-template>
+  "-" is not allowed in variable names at `let-a-b`
+
+<ng-template let-></ng-template>
+  Variable does not have a name at `let-`
+
+<p #a-b></p>
+  "-" is not allowed in reference names at `#a-b`
+
+<p #></p>
+  Reference does not have a name at `#`
+
+<p #a ref-a></p>
+  Reference "#a" is defined more than once at `ref-a`
+
+<ng-container [attr.a]="b"></ng-container>
+  Attribute bindings are not supported on ng-container. Use property bindings instead. at `[attr.a]="b"`
+
+<ng-container attr.a="{{ b }}"></ng-container>
+  Attribute bindings are not supported on ng-container. Use property bindings instead. at `attr.a="{{ b }}"`
+
+<p (a)=""></p>
+  Empty expressions are not allowed at `(a)=""`
+
+<p (a)></p>
+  Empty expressions are not allowed at `(a)`
+
+<p [(a)]=""></p>
+  Empty expressions are not allowed at `[(a)]=""`
+
+<p [(a)]="b()"></p>
+  Unsupported expression in a two-way binding at `[(a)]="b()"`
+
+<p [(a)]="b?.c"></p>
+  Unsupported expression in a two-way binding at `[(a)]="b?.c"`
+
+<p [(a)]="b || c"></p>
+  Unsupported expression in a two-way binding at `[(a)]="b || c"`
+
+<p [(a)]="1"></p>
+  Unsupported expression in a two-way binding at `[(a)]="1"`
+
+<p [(a)]="undefined"></p>
+  Unsupported expression in a two-way binding at `[(a)]="undefined"`
+
+<p [(a)]="'b'"></p>
+  Unsupported expression in a two-way binding at `[(a)]="'b'"`
+
+@if {}
+  Conditional block does not have an expression at `@if {`
+
+@if (a; b) {}
+  Unrecognized conditional parameter "b" at `b`
+
+@if (a; as b; as c) {}
+  Conditional can only have one "as" expression at `as c`
+
+@if (a; as b-c) {}
+  "as" expression must be a valid JavaScript identifier at `as b-c`
+
+@if (a) {} @else if {}
+  Conditional block does not have an expression at `@else if {`
+
+@if (a) {} @else {} @else {}
+  @else block must be last inside the conditional at `@else {`
+  Conditional can only have one @else block at `@else {`
+
+@if (a) {} @else {} @else if (b) {}
+  @else block must be last inside the conditional at `@else {`
+
+@if (a) {} @else (b) {}
+  @else block cannot have parameters at `@else (b) {`
+
+@else {}
+  @else block can only be used after an @if or @else if block. at `@else {`
+
+<p></p>@else if (a) {}
+  @else if block can only be used after an @if or @else if block. at `@else if (a) {`
+
+@if (a) {} b @else {}
+  @else block can only be used after an @if or @else if block. at `@else {`
+
+@for {}
+  @for loop does not have an expression at `@for {`
+
+@for (a) {}
+  Cannot parse expression. @for loop expression must match the pattern "<identifier> of <expression>" at `a`
+
+@for (a in b; track a) {}
+  Cannot parse expression. @for loop expression must match the pattern "<identifier> of <expression>" at `a in b`
+
+@for (a of b) {}
+  @for loop must have a "track" expression at `@for (a of b) {`
+
+@for (a of b;) {}
+  @for loop must have a "track" expression at `@for (a of b;) {`
+
+@for (a of b; track a; track b) {}
+  @for loop can only have one "track" expression at `track b`
+
+@for (a of b; track a | c) {}
+  Cannot use pipes in track expressions at `track a | c`
+
+@for (a of b; track) {}
+  Unrecognized @for loop parameter "track" at `track`
+  @for loop must have a "track" expression at `@for (a of b; track) {`
+
+@for (a of b; track a; c) {}
+  Unrecognized @for loop parameter "c" at `c`
+
+@for ($index of b; track a) {}
+  @for loop item name cannot be one of $index, $first, $last, $even, $odd, $count. at `$index of b`
+
+@for (a of b; track a; let i) {}
+  Invalid @for loop "let" parameter. Parameter should match the pattern "<name> = <variable name>" at `let i`
+
+@for (a of b; track a; let i = index) {}
+  Unknown "let" parameter variable "index". The allowed variables are: $index, $first, $last, $even, $odd, $count at `let i = index`
+
+@for (a of b; track a; let a = $index) {}
+  Invalid @for loop "let" parameter. Variable cannot be called "a" at `let a = $index`
+
+@for (a of b; track a; let i = $index, i = $odd) {}
+  Duplicate "let" parameter variable "$odd" at `let i = $index, i = $odd`
+
+@for (a of b; track a; let i-j = $index) {}
+  "let" parameter must be a valid JavaScript identifier at `let i-j = $index`
+
+@for (a of b; track a) {} @empty {} @empty {}
+  @for loop can only have one @empty block at `@empty {`
+
+@for (a of b; track a) {} @empty (a) {}
+  @empty block cannot have parameters at `@empty (a) {`
+
+@empty {}
+  @empty block can only be used after an @for block. at `@empty {`
+
+@switch {}
+  @switch block must have exactly one parameter at `@switch {`
+
+@switch (a; b) {}
+  @switch block must have exactly one parameter at `@switch (a; b) {`
+
+@switch (a) { b }
+  @switch block can only contain @case and @default blocks at `b`
+
+@switch (a) { <p></p> }
+  @switch block can only contain @case and @default blocks at `<p>`
+
+@switch (a) { @if (b) {} }
+  @switch block can only contain @case and @default blocks at `@if (b) {`
+
+@switch (a) { @case {} }
+  @case block must have exactly one parameter at `@case {`
+
+@switch (a) { @case (1; 2) {} }
+  @case block must have exactly one parameter at `@case (1; 2) {`
+
+@switch (a) { @default {} @default {} }
+  @switch block can only have one @default block at `@default {`
+
+@switch (a) { @default (a) {} }
+  @default block cannot have parameters at `@default (a) {`
+
+@switch (a) { @default never; @case (1) {} }
+  @default block with "never" parameter must be the last case in a switch at `@case (1) {`
+
+@case (1) {}
+  Unrecognized block @case. at `@case (1) {`
+
+@default {}
+  Unrecognized block @default. at `@default {`
+
+@defer {} @placeholder {} @placeholder {}
+  @defer block can only have one @placeholder block at `@placeholder {`
+
+@defer {} @loading {} @loading {}
+  @defer block can only have one @loading block at `@loading {`
+
+@defer {} @error {} @error {}
+  @defer block can only have one @error block at `@error {`
+
+@placeholder {}
+  @placeholder block can only be used after an @defer block. at `@placeholder {`
+
+@loading {}
+  @loading block can only be used after an @defer block. at `@loading {`
+
+@error {}
+  @error block can only be used after an @defer or @boundary block. at `@error {`
+
+@iffy (a) {}
+  Unrecognized block @iffy. at `@iffy (a) {`
+
+@let a = ;
+  @let declaration value cannot be empty at `@let a = ;`

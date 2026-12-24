@@ -2,9 +2,9 @@ use oxlint_angular_template_syntax::{
     Allocator, InlineTemplate, Span, SyntaxError, Template, component_file,
 };
 
-use crate::{Config, Context, Diagnostic, Severity, suppression};
+use crate::{Config, Context, Diagnostic, Severity, compiler, suppression};
 
-/// Reported when a file or a template could not be parsed.
+/// Reported when a file or a template could not be parsed, or the compiler refuses it.
 const SYNTAX: &str = "syntax";
 /// Reported for a binding or a template that no rule could check.
 const UNCHECKED: &str = "unchecked";
@@ -74,6 +74,16 @@ impl Linter {
             help: None,
             span,
         }));
+        if holes.is_empty() {
+            let refusals = compiler::check(&template).into_iter();
+            diagnostics.extend(refusals.map(|refusal| Diagnostic {
+                rule: SYNTAX,
+                severity: Severity::Error,
+                message: refusal.message,
+                help: None,
+                span: refusal.span,
+            }));
+        }
         diagnostics.sort_by_key(|diagnostic| diagnostic.span.start);
         suppression::apply(&template, &mut diagnostics);
         diagnostics

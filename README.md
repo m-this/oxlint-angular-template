@@ -56,6 +56,18 @@ They keep the names, options and messages of [`@angular-eslint/eslint-plugin-tem
 
 They work in the TypeScript comments of a component as well, for its inline template. `eslint-disable-next-line` above the `template` property, or above the `const` it names, covers the whole template. The rules need their prefix there, `@angular-eslint/template/` or `angular-template/`: `eqeqeq` alone is the rule for TypeScript code.
 
+### Syntax
+
+A template that cannot be parsed is reported as `syntax`. So is what the Angular compiler refuses in a template it can parse, with its messages, as far as the template alone tells:
+
+- an `i18n` element inside another one;
+- two `*` directives on an element, `let-` outside of `ng-template`, `attr.` bindings on `ng-container`, and references that are named twice or badly;
+- events without a statement, and two-way bindings to something that cannot be assigned;
+- `@if`, `@for` and `@switch` with missing, unknown or repeated parts, such as a `@for` without `track`;
+- blocks that do not follow the one they go with, repeated blocks of a `@defer`, unknown blocks, and `@let` without a value.
+
+angular-eslint stops at the first of these errors. Here the rules still run, and every error is reported.
+
 ### Inline templates
 
 A `template` can be a string, a template literal or a sum of them, with escape sequences. A `${}` is replaced by its value when it holds a literal, or a `const` of the same file that is a string, a whole number or a template literal of those. Reports stay at their place in the file; one inside an inserted value covers the whole `${}`.
@@ -75,7 +87,7 @@ This assumes that a value is whole: one that opens a comment or a quote closed b
 - Editor integration.
 - Regular expressions in `ignoreWithDirectives`.
 - `overrides`, `extends` and `ignorePatterns` in the configuration.
-- What the Angular compiler checks beyond syntax, such as nested `i18n` markers. The build reports those.
+- What the Angular compiler refuses in `@content` and `@boundary` blocks, in the triggers and timings of `@defer`, and in the attributes `i18n-` cannot translate, and the expressions it refuses but TypeScript accepts, such as `a = b` in a binding. The build reports those, and all that takes types.
 
 Columns count UTF-8 bytes, as oxlint does and ESLint does not.
 
