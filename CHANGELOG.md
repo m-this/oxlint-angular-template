@@ -12,6 +12,7 @@ The releases before 0.3.0 are described on [GitHub](https://github.com/m-this/ox
 ### Changed
 
 - Reports of `eslint/max-len` and `eslint/no-restricted-syntax` say `eslint(max-len)` and `eslint(no-restricted-syntax)`. Before, they said `angular-template(…)`, which is how the configuration names the rules for templates.
+- The checksums of the macOS archives are in `SHA256SUMS-macos`. They come after the others, and `SHA256SUMS` no longer changes once it is published.
 
 ## 0.3.1
 

@@ -94,7 +94,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS
-          sha256sum -- *.tar.gz >> SHA256SUMS
-          sort --key 2 --unique --output SHA256SUMS SHA256SUMS
+          sha256sum -- *.tar.gz | tee SHA256SUMS-macos
           gh release upload "$GITHUB_REF_NAME" ./* --clobber
