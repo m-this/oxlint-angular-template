@@ -632,7 +632,7 @@ dependencies = [
 
 [[package]]
 name = "oxlint_angular_template"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "ignore",
  "insta",
@@ -646,7 +646,7 @@ dependencies = [
 
 [[package]]
 name = "oxlint_angular_template_linter"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "fast-glob",
  "ignore",
@@ -664,7 +664,7 @@ dependencies = [
 
 [[package]]
 name = "oxlint_angular_template_syntax"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "insta",
  "oxc-htmlish-parser",
