@@ -9,6 +9,8 @@ pub enum Severity {
 /// A problem in a file, at `span` of that file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
+    /// What reports write before the rule, as in `plugin(rule)`.
+    pub plugin: &'static str,
     pub rule: &'static str,
     pub severity: Severity,
     pub message: String,

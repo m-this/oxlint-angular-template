@@ -4,7 +4,10 @@ use oxlint_angular_template_syntax::{
     Code, ComponentFile, Span, Template, TypeScriptComment, ast::Element,
 };
 
-use crate::{Diagnostic, Fix, Remedy, Severity, Suggestion, rules::Tree};
+use crate::{
+    Diagnostic, Fix, Remedy, Severity, Suggestion,
+    rules::{REPORTED_PLUGIN, Tree},
+};
 
 /// A lint rule, called on each part of a template it has a hook for, or on a TypeScript file.
 pub trait Rule: Debug + Send + Sync {
@@ -31,6 +34,7 @@ pub struct TypeScriptContext<'f> {
     pub(crate) file: &'f ComponentFile<'f>,
     /// Made for the first rule that needs it.
     pub(crate) tree: &'f OnceCell<Tree>,
+    pub(crate) plugin: &'static str,
     pub(crate) rule: &'static str,
     pub(crate) severity: Severity,
     pub(crate) diagnostics: &'f mut Vec<Diagnostic>,
@@ -57,6 +61,7 @@ impl<'f> TypeScriptContext<'f> {
     /// [`TypeScriptContext::report`] with a way to make it right.
     pub fn report_with(&mut self, span: Span, message: String, remedy: Option<Remedy>) {
         self.diagnostics.push(Diagnostic {
+            plugin: self.plugin,
             rule: self.rule,
             severity: self.severity,
             message,
@@ -119,6 +124,7 @@ impl<'a> Context<'_, 'a> {
         remedy: Option<Remedy>,
     ) {
         self.diagnostics.push(Diagnostic {
+            plugin: REPORTED_PLUGIN,
             rule: self.rule,
             severity: self.severity,
             message,

@@ -138,6 +138,35 @@ fn checks_declaration_files() {
 }
 
 #[test]
+fn tells_apart_the_rules_that_share_a_name() {
+    let directory = directory("shared-names");
+    std::fs::write(directory.join("a.ts"), "await a;\n").unwrap();
+    std::fs::write(directory.join("b.html"), "<b></b>\n").unwrap();
+    std::fs::write(
+        directory.join("rules.json"),
+        r#"{
+            "rules": {
+                "max-len": ["error", 2],
+                "eslint/max-len": ["error", 2],
+                "no-restricted-syntax": ["error", "Element"],
+                "eslint/no-restricted-syntax": ["error", "AwaitExpression"]
+            }
+        }"#,
+    )
+    .unwrap();
+    let report = stdout(&run(&directory, &["-c", "rules.json", "-f", "unix"]));
+    let count = |code: &str| report.matches(&format!("/{code}]")).count();
+    for code in [
+        "eslint(max-len)",
+        "eslint(no-restricted-syntax)",
+        "angular-template(max-len)",
+        "angular-template(no-restricted-syntax)",
+    ] {
+        assert_eq!(count(code), 1, "{code}: {report}");
+    }
+}
+
+#[test]
 fn checks_and_fixes_typescript_code() {
     let directory = directory("typescript");
     std::fs::write(directory.join("a.ts"), "//a\nlet a_b = 1;\n").unwrap();

@@ -18,7 +18,7 @@ mod paths;
 
 /// Prefixes a rule for templates may be written with, ESLint's first.
 const RULE_PREFIXES: [&str; 2] = ["@angular-eslint/template/", REPORTED_PREFIX];
-/// What reports say of every rule, wherever it comes from.
+/// [`rules::REPORTED_PLUGIN`], as a prefix.
 const REPORTED_PREFIX: &str = "angular-template/";
 /// How many configurations an `extends` chain may have below the first one.
 const EXTENDS_DEPTH_MAX: usize = 16;
@@ -90,6 +90,7 @@ impl LinterOptions {
 pub(crate) struct ConfiguredRule {
     pub(crate) name: &'static str,
     pub(crate) plugin: Plugin,
+    pub(crate) reported_plugin: &'static str,
     pub(crate) severity: Severity,
     pub(crate) rule: Box<dyn Rule>,
 }
@@ -403,7 +404,8 @@ fn configure(
     };
     let rule = rule.map_err(|problem| ConfigError::Options { rule: definition.name, problem })?;
     let RuleDefinition { name, plugin, .. } = *definition;
-    Ok(severity.map(|severity| ConfiguredRule { name, plugin, severity, rule }))
+    let reported_plugin = definition.reported_plugin();
+    Ok(severity.map(|severity| ConfiguredRule { name, plugin, reported_plugin, severity, rule }))
 }
 
 fn severity(at: &str, level: &Value) -> Result<Option<Severity>, ConfigError> {

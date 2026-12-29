@@ -171,7 +171,7 @@ The rules read one file at a time, without its types. An option that needs them,
 
 A kind of node or an attribute that TypeScript code never has is a configuration error, which catches typing mistakes.
 
-`max-len` and `no-restricted-syntax` are the names of two rules each. Without `eslint/`, they check templates only, as in 0.2.0. With it, they check the code of `.ts` files only. Each has its own severity and options, so an ESLint configuration that has one of them for both kinds of files needs it twice here. `eslint/max-len` measures every line of a file, those of inline templates too.
+`max-len` and `no-restricted-syntax` are the names of two rules each. Without `eslint/`, they check templates only, as in 0.2.0. With it, they check the code of `.ts` files only. Reports tell them apart, as in `angular-template(max-len)` and `eslint(max-len)`. Each has its own severity and options, so an ESLint configuration that has one of them for both kinds of files needs it twice here. `eslint/max-len` measures every line of a file, those of inline templates too.
 
 The tests run the test cases of the three projects and compare messages and positions with what ESLint reports. `scripts/generate-rule-cases.mjs` writes them.
 
