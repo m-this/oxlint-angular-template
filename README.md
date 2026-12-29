@@ -188,6 +188,8 @@ The tests run the test cases of the three projects and compare messages and posi
 }
 ```
 
+Comments and trailing commas are accepted, as in `.oxlintrc.json`.
+
 `extends`, `overrides` and `ignorePatterns` work as in [oxlint's configuration](https://oxc.rs/docs/guide/usage/linter/config.html):
 
 ```json

@@ -29,6 +29,8 @@ const EXTENDS_FILES_MAX: usize = 64;
 pub enum ConfigError {
     #[error("the configuration is not valid JSON: {0}")]
     Json(#[from] serde_json::Error),
+    #[error("the configuration has a \"/\" that starts no comment")]
+    StraySlash,
     #[error("{at} must be {expected}")]
     Shape { at: String, expected: &'static str },
     #[error("unknown key \"{0}\"")]
@@ -213,7 +215,10 @@ impl Config {
 
 /// Reads a configuration, the ones it extends first.
 fn load_layer(path: &Path, json: &str, loading: &mut Loading) -> Result<(), ConfigError> {
-    let Value::Object(mut root) = serde_json::from_str(json)? else {
+    // Comments and trailing commas become spaces, which keeps the positions of the errors
+    let mut json = json.to_owned();
+    json_strip_comments::strip(&mut json).map_err(|_| ConfigError::StraySlash)?;
+    let Value::Object(mut root) = serde_json::from_str(&json)? else {
         return Err(shape("the configuration", "an object"));
     };
     root.remove("$schema");
@@ -492,6 +497,21 @@ mod tests {
     }
 
     #[test]
+    fn reads_comments_and_trailing_commas_as_oxlint_does() {
+        let json = r#"{
+            // The backend sends numbers as strings
+            "rules": {
+                /* "banana-in-box": "warn", */
+                "eqeqeq": "off", # as in the old configuration
+                "no-restricted-syntax": ["error", "Element[name='a//b,}']",],
+            },
+        }"#;
+        let expected =
+            ["banana-in-box", "no-negated-async", "no-restricted-syntax", "prefer-control-flow"];
+        assert_eq!(enabled(json), expected.map(|name| (name, Severity::Error)));
+    }
+
+    #[test]
     fn applies_overrides_in_order_to_the_files_they_match() {
         let json = r#"{ "overrides": [
             { "files": ["*.html"], "excludeFiles": ["legacy/**"], "rules": {
@@ -535,6 +555,9 @@ mod tests {
         let cases = [
             "[]",
             "{",
+            "{ // a\n  'rules': {} }",
+            "{ /* a",
+            "{ / }",
             r#"{ "plugins": [] }"#,
             r#"{ "extends": "a.json" }"#,
             r#"{ "extends": ["recommended"] }"#,
