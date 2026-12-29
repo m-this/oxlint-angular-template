@@ -6,6 +6,13 @@ expression: "errors.join(\"\\n\")"
   the configuration must be an object
 {
   the configuration is not valid JSON: EOF while parsing an object at line 1 column 1
+{ // a
+  'rules': {} }
+  the configuration is not valid JSON: key must be a string at line 2 column 3
+{ /* a
+  the configuration is not valid JSON: EOF while parsing an object at line 1 column 6
+{ / }
+  the configuration has a "/" that starts no comment
 { "plugins": [] }
   unknown key "plugins"
 { "extends": "a.json" }

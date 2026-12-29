@@ -18,7 +18,7 @@ mod paths;
 
 /// Prefixes a rule for templates may be written with, ESLint's first.
 const RULE_PREFIXES: [&str; 2] = ["@angular-eslint/template/", REPORTED_PREFIX];
-/// What reports say of every rule, wherever it comes from.
+/// [`rules::REPORTED_PLUGIN`], as a prefix.
 const REPORTED_PREFIX: &str = "angular-template/";
 /// How many configurations an `extends` chain may have below the first one.
 const EXTENDS_DEPTH_MAX: usize = 16;
@@ -29,6 +29,8 @@ const EXTENDS_FILES_MAX: usize = 64;
 pub enum ConfigError {
     #[error("the configuration is not valid JSON: {0}")]
     Json(#[from] serde_json::Error),
+    #[error("the configuration has a \"/\" that starts no comment")]
+    StraySlash,
     #[error("{at} must be {expected}")]
     Shape { at: String, expected: &'static str },
     #[error("unknown key \"{0}\"")]
@@ -90,6 +92,7 @@ impl LinterOptions {
 pub(crate) struct ConfiguredRule {
     pub(crate) name: &'static str,
     pub(crate) plugin: Plugin,
+    pub(crate) reported_plugin: &'static str,
     pub(crate) severity: Severity,
     pub(crate) rule: Box<dyn Rule>,
 }
@@ -212,7 +215,10 @@ impl Config {
 
 /// Reads a configuration, the ones it extends first.
 fn load_layer(path: &Path, json: &str, loading: &mut Loading) -> Result<(), ConfigError> {
-    let Value::Object(mut root) = serde_json::from_str(json)? else {
+    // Comments and trailing commas become spaces, which keeps the positions of the errors
+    let mut json = json.to_owned();
+    json_strip_comments::strip(&mut json).map_err(|_| ConfigError::StraySlash)?;
+    let Value::Object(mut root) = serde_json::from_str(&json)? else {
         return Err(shape("the configuration", "an object"));
     };
     root.remove("$schema");
@@ -403,7 +409,8 @@ fn configure(
     };
     let rule = rule.map_err(|problem| ConfigError::Options { rule: definition.name, problem })?;
     let RuleDefinition { name, plugin, .. } = *definition;
-    Ok(severity.map(|severity| ConfiguredRule { name, plugin, severity, rule }))
+    let reported_plugin = definition.reported_plugin();
+    Ok(severity.map(|severity| ConfiguredRule { name, plugin, reported_plugin, severity, rule }))
 }
 
 fn severity(at: &str, level: &Value) -> Result<Option<Severity>, ConfigError> {
@@ -490,6 +497,21 @@ mod tests {
     }
 
     #[test]
+    fn reads_comments_and_trailing_commas_as_oxlint_does() {
+        let json = r#"{
+            // The backend sends numbers as strings
+            "rules": {
+                /* "banana-in-box": "warn", */
+                "eqeqeq": "off", # as in the old configuration
+                "no-restricted-syntax": ["error", "Element[name='a//b,}']",],
+            },
+        }"#;
+        let expected =
+            ["banana-in-box", "no-negated-async", "no-restricted-syntax", "prefer-control-flow"];
+        assert_eq!(enabled(json), expected.map(|name| (name, Severity::Error)));
+    }
+
+    #[test]
     fn applies_overrides_in_order_to_the_files_they_match() {
         let json = r#"{ "overrides": [
             { "files": ["*.html"], "excludeFiles": ["legacy/**"], "rules": {
@@ -533,6 +555,9 @@ mod tests {
         let cases = [
             "[]",
             "{",
+            "{ // a\n  'rules': {} }",
+            "{ /* a",
+            "{ / }",
             r#"{ "plugins": [] }"#,
             r#"{ "extends": "a.json" }"#,
             r#"{ "extends": ["recommended"] }"#,

@@ -72,6 +72,9 @@ type BuildResult = Result<Box<dyn Rule>, String>;
 
 pub(crate) use syntax_tree::Tree;
 
+/// The plugin reports name, wherever a rule comes from.
+pub(crate) const REPORTED_PLUGIN: &str = "angular-template";
+
 pub(crate) struct RuleDefinition {
     pub(crate) name: &'static str,
     pub(crate) plugin: Plugin,
@@ -121,6 +124,12 @@ impl RuleDefinition {
     /// Whether a rule for templates has the same name, which is then that one without a plugin.
     pub(crate) fn needs_plugin(&self) -> bool {
         self.plugin.is_for_typescript() && TEMPLATE.iter().any(|it| it.name == self.name)
+    }
+
+    /// The plugin reports name: ESLint for a rule that shares its name with one for templates, as
+    /// a configuration has to.
+    pub(crate) fn reported_plugin(&self) -> &'static str {
+        if self.needs_plugin() { "eslint" } else { REPORTED_PLUGIN }
     }
 }
 

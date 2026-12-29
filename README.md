@@ -8,6 +8,8 @@ oxlint does not lint templates. Its JavaScript plugins cannot bring a parser for
 
 ## Try it
 
+The [releases](https://github.com/m-this/oxlint-angular-template/releases) have binaries for Linux and macOS, on x86-64 and arm64, and for Windows on x86-64. Those of `musl` run on any Linux. From a clone:
+
 ```sh
 cargo run -p oxlint_angular_template -- examples
 ```
@@ -169,7 +171,7 @@ The rules read one file at a time, without its types. An option that needs them,
 
 A kind of node or an attribute that TypeScript code never has is a configuration error, which catches typing mistakes.
 
-`max-len` and `no-restricted-syntax` are the names of two rules each. Without `eslint/`, they check templates only, as in 0.2.0. With it, they check the code of `.ts` files only. Each has its own severity and options, so an ESLint configuration that has one of them for both kinds of files needs it twice here. `eslint/max-len` measures every line of a file, those of inline templates too.
+`max-len` and `no-restricted-syntax` are the names of two rules each. Without `eslint/`, they check templates only, as in 0.2.0. With it, they check the code of `.ts` files only. Reports tell them apart, as in `angular-template(max-len)` and `eslint(max-len)`. Each has its own severity and options, so an ESLint configuration that has one of them for both kinds of files needs it twice here. `eslint/max-len` measures every line of a file, those of inline templates too.
 
 The tests run the test cases of the three projects and compare messages and positions with what ESLint reports. `scripts/generate-rule-cases.mjs` writes them.
 
@@ -185,6 +187,8 @@ The tests run the test cases of the three projects and compare messages and posi
   }
 }
 ```
+
+Comments and trailing commas are accepted, as in `.oxlintrc.json`.
 
 `extends`, `overrides` and `ignorePatterns` work as in [oxlint's configuration](https://oxc.rs/docs/guide/usage/linter/config.html):
 

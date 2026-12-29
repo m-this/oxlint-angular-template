@@ -12,7 +12,7 @@ use crate::{
     Diagnostic, LinterOptions, Severity,
     config::{ConfiguredRule, rule_name},
     linter::{SYNTAX, UNCHECKED, UNUSED_DIRECTIVE},
-    rules,
+    rules::{self, REPORTED_PLUGIN},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -274,6 +274,7 @@ fn unused_directive(span: Span, unused: &[&Directive<'_>], severity: Severity) -
         ),
     };
     Diagnostic {
+        plugin: REPORTED_PLUGIN,
         rule: UNUSED_DIRECTIVE,
         severity,
         message,

@@ -35,6 +35,8 @@ jobs:
         include:
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-24.04 }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
     uses: ./.github/workflows/build.yml
     with:
@@ -63,7 +65,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: archives
-          pattern: "x86_64-{unknown-linux,pc-windows}-*"
+          pattern: "*-{unknown-linux,pc-windows}-*"
           merge-multiple: true
       - name: Write the checksums
         working-directory: archives
@@ -92,7 +94,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS
-          sha256sum -- *.tar.gz >> SHA256SUMS
-          sort --key 2 --unique --output SHA256SUMS SHA256SUMS
+          sha256sum -- *.tar.gz | tee SHA256SUMS-macos
           gh release upload "$GITHUB_REF_NAME" ./* --clobber

@@ -2,6 +2,18 @@
 
 The releases before 0.3.0 are described on [GitHub](https://github.com/m-this/oxlint-angular-template/releases).
 
+## 0.4.0
+
+### Added
+
+- Binaries for Linux on arm64, `aarch64-unknown-linux-gnu` and `aarch64-unknown-linux-musl`, which a container on an Apple Silicon Mac needs.
+- Comments and trailing commas in the configuration, as in `.oxlintrc.json`.
+
+### Changed
+
+- Reports of `eslint/max-len` and `eslint/no-restricted-syntax` say `eslint(max-len)` and `eslint(no-restricted-syntax)`. Before, they said `angular-template(…)`, which is how the configuration names the rules for templates.
+- The checksums of the macOS archives are in `SHA256SUMS-macos`. They come after the others, and `SHA256SUMS` no longer changes once it is published.
+
 ## 0.3.1
 
 ### Added

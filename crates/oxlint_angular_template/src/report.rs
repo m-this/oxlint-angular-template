@@ -14,8 +14,6 @@ use crate::{
     run::{FileReport, Outcome},
 };
 
-const PLUGIN: &str = "angular-template";
-
 pub(crate) fn render(outcome: &Outcome, format: Format) -> Result<String, CliError> {
     match format {
         Format::Graphical => graphical(outcome),
@@ -106,7 +104,7 @@ fn error(diagnostic: &Diagnostic) -> OxcDiagnostic {
         Severity::Warning => OxcDiagnostic::warn(message),
     };
     let span = Span::new(diagnostic.span.start, diagnostic.span.end);
-    let error = error.with_error_code(PLUGIN, diagnostic.rule).with_label(span);
+    let error = error.with_error_code(diagnostic.plugin, diagnostic.rule).with_label(span);
     match diagnostic.help {
         Some(help) => error.with_help(help),
         None => error,

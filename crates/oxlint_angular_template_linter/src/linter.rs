@@ -6,7 +6,7 @@ use oxlint_angular_template_syntax::{
 
 use crate::{
     Config, Context, Diagnostic, Edit, Fix, LinterOptions, Remedy, Severity, Suggestion,
-    TypeScriptContext, compiler, config::ConfiguredRule, suppression,
+    TypeScriptContext, compiler, config::ConfiguredRule, rules::REPORTED_PLUGIN, suppression,
 };
 
 /// Reported when a file or a template could not be parsed, or the compiler refuses it.
@@ -99,6 +99,7 @@ fn lint_typescript(
             source,
             file,
             tree: &tree,
+            plugin: configured.reported_plugin,
             rule: configured.name,
             severity: configured.severity,
             diagnostics,
@@ -155,6 +156,7 @@ fn lint(
     let rejected = template.rejected.iter().copied();
     let rejected = rejected.filter(|span| !has_hole(*span) && !is_refused(*span));
     diagnostics.extend(rejected.map(|span| Diagnostic {
+        plugin: REPORTED_PLUGIN,
         rule: UNCHECKED,
         severity: Severity::Warning,
         message: "This expression could not be parsed, no rule checked it".to_owned(),
@@ -163,6 +165,7 @@ fn lint(
         remedy: None,
     }));
     diagnostics.extend(refusals.into_iter().map(|refusal| Diagnostic {
+        plugin: REPORTED_PLUGIN,
         rule: SYNTAX,
         severity: Severity::Error,
         message: refusal.message,
@@ -182,6 +185,7 @@ fn lint_inline_template(
 ) -> Vec<Diagnostic> {
     let Some(source) = template.source() else {
         return vec![Diagnostic {
+            plugin: REPORTED_PLUGIN,
             rule: UNCHECKED,
             severity: Severity::Warning,
             message: "This template is not known here, no rule checked it".to_owned(),
@@ -200,6 +204,7 @@ fn lint_inline_template(
     }
     if let Some(hole) = hole {
         diagnostics.push(Diagnostic {
+            plugin: REPORTED_PLUGIN,
             rule: UNCHECKED,
             severity: Severity::Warning,
             message: "This value is not known here, what may depend on it was not checked"
@@ -214,6 +219,7 @@ fn lint_inline_template(
 
 fn syntax_diagnostic(error: &SyntaxError) -> Diagnostic {
     Diagnostic {
+        plugin: REPORTED_PLUGIN,
         rule: SYNTAX,
         severity: Severity::Error,
         message: error.to_string(),
