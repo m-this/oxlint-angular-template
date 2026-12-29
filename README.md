@@ -8,6 +8,8 @@ oxlint does not lint templates. Its JavaScript plugins cannot bring a parser for
 
 ## Try it
 
+The [releases](https://github.com/m-this/oxlint-angular-template/releases) have binaries for Linux and macOS, on x86-64 and arm64, and for Windows on x86-64. Those of `musl` run on any Linux. From a clone:
+
 ```sh
 cargo run -p oxlint_angular_template -- examples
 ```
